@@ -1,6 +1,5 @@
 <script>
   import { PUBLIC_IMAGES_URL } from "$env/static/public";
-  import MessageView from "$lib/components/MessageView.svelte";
   export let data;
 </script>
 
@@ -8,14 +7,17 @@
   <title>Home</title>
 </svelte:head>
 
-<h1>Home page</h1>
 <p>This is the homepage.</p>
 
-<!-- These images are stored on our Express server. -->
-<img src={`${PUBLIC_IMAGES_URL}/Dragonite.png`} alt="Dragonite" style="width: 320px" />
-$IMAGE
+<h1 class="text-2xl font-bold mb-4">Articles</h1>
 
-<h2>Messages from server</h2>
-{#each data.messages as message (message.id)}
-  <MessageView {message} />
-{/each}
+<ul>
+  {#each data.articles as article}
+    <li class="mb-4">
+      <a href={`/articles/${article.article_id}`} class="text-blue-600 hover:underline">
+        {article.title}
+      </a>
+      <p class="text-gray-500 text-sm">{article.content}</p>
+    </li>
+  {/each}
+</ul>
