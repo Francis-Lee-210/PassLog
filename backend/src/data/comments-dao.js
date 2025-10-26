@@ -1,0 +1,122 @@
+import { getDatabase } from "./database.js";
+
+//构建树状评论结构（树状结构适合在前端展示嵌套评论），参数comments是一个数组 包含多个comment
+function buildCommentTree(comments) {
+  const map = {};  // 一个对象，{}表示值的类型是键值对结构，通过comment_id快速查找评论
+  const roots = []; // 一个数组，用来存储所有顶级评论（没有父评论的评论）
+
+  comments.forEach((c) => {
+    c.children = [];  // 每个评论对象都有一个children数组，用来存储子评论
+    map[c.comment_id] = c; // 把每个评论对象添加到map中，键是comment_id，值是评论对象本身
+  });
+
+  comments.forEach((c) => {
+    if (c.parent_id) {   // 如果评论有父评论ID
+      const parent = map[c.parent_id]; // 通过map找到父评论
+      if (parent) parent.children.push(c); // 将当前评论添加到父评论的children数组中
+    } else {    // 如果评论没有有父评论ID
+      roots.push(c);   // 将其添加到roots数组
+    }
+  });
+
+  return roots;  // 最后返回 roots 数组，它包含了所有顶级评论，而每个顶级评论的 children 属性中又包含了它的所有直接回复，形成了一个树状结构
+}
+
+/**
+ * 获取指定文章的所有评论（含嵌套、用户名、用户头像、点赞数）
+ * 接收参数 articleId： article_id --文章ID
+ */
+export async function getCommentsByArticleId(articleId) {
+  const db = await getDatabase();  // 获取数据库连接
+  const sql = `
+    SELECT c.*, u.username, u.profile_pic_url,
+           (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.comment_id) AS like_count
+    FROM comments c
+    JOIN users u ON c.user_id = u.user_id
+    WHERE c.article_id = ?
+    ORDER BY c.created_at ASC;
+  `;
+  const comments = await db.all(sql, [articleId]); //执行SQL查询，获取所有匹配的评论， [articleId] 是SQL中 ? 占位符的参数值
+  return buildCommentTree(comments);  //将获取到的扁平评论列表转换为树状结构并返回这个树状结构
+}
+
+/**
+ * 创建新评论（对文章或评论）
+ * 接收一个对象参数，包含：
+ * - content: 评论内容（字符串）
+ * - user_id: 评论用户ID（整数）
+ * - article_id: 所属文章ID（整数）
+ * - parent_id: 父评论ID（可选，整数），默认为null；前端点击“评论”按钮时UI 已经拿到这条评论对象或它的 comment_id；把这个 comment_id 作为 parent_id 一起提交到后端
+ * 或者在API上：req.body携带 parent_id。比如 POST /api/comments，body 中包含 { content, user_id, article_id, parent_id }。顶级评论则把 parent_id 设为 null。
+ */
+export async function createComment({ content, user_id, article_id, parent_id = null }) {
+  const db = await getDatabase();
+  const sql = `
+    INSERT INTO comments (content, user_id, article_id, parent_id)
+    VALUES (?, ?, ?, ?)
+  `;
+  const result = await db.run(sql, [content, user_id, article_id, parent_id]);
+  const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [result.lastID]);
+  return comment;
+}
+
+/**
+ *  删除评论（需先验证权限）
+ *  接收参数 commentId： comment_id --评论ID
+ *  - 权限在哪里验证：在“路由/控制器层”调用这个函数之前进行，比如在删除接口的处理流程中先检查当前用户是否有权删除该评论，常见规则：
+- 当前用户是评论作者（comment.user_id）
+- 或当前用户是文章作者（article.user_id）
+- 或当前用户是管理员（user.is_admin = 1）
+  可以先查询评论和文章作者信息，再决定是否允许删除。这个文件里已有一个getCommentWithArticleAuthor（）会返回评论和文章作者id，可用来在route做校验，然后再调用deleteComment（）函数删除。
+- 额外说明（级联删除）：数据库中comment的 parent_id 有外键且 ON DELETE CASCADE，这意味着删除一条评论会自动级联删除它的子回复，以及依赖它的外键记录（比如该评论的点赞）。因此只要权限校验通过，执行删除即可，数据库会帮你清理相关子评论与关联记录。
+ */
+export async function deleteComment(commentId) {
+  const db = await getDatabase();
+  const sql = `DELETE FROM comments WHERE comment_id = ?`;
+  await db.run(sql, [commentId]);
+  return true;
+}
+
+/**
+ *  获取评论信息（含文章作者）
+ * 返回一条“数据”对象，包含评论信息, 文章作者ID
+ */
+export async function getCommentWithArticleAuthor(commentId) {
+  const db = await getDatabase();
+  const sql = `
+    SELECT c.*, a.user_id AS article_author_id
+    FROM comments c
+    JOIN articles a ON c.article_id = a.article_id
+    WHERE c.comment_id = ?
+  `;
+  return db.get(sql, [commentId]);
+}
+
+/**
+ *  点赞评论（避免重复点赞）
+ *  接收参数 commentId： comment_id --评论ID
+ *  userId： user_id --用户ID
+ */
+export async function likeComment(commentId, userId) {
+  const db = await getDatabase();
+  const sql = `
+    INSERT OR IGNORE INTO comment_likes (comment_id, user_id)
+    VALUES (?, ?)
+  `;
+  await db.run(sql, [commentId, userId]);
+  return true;
+}
+
+/**
+ *  取消点赞
+ *  接收参数 commentId： comment_id --评论ID
+ *  userId： user_id --用户ID
+ */
+export async function unlikeComment(commentId, userId) {
+  const db = await getDatabase();
+  const sql = `
+    DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?
+  `;
+  await db.run(sql, [commentId, userId]);
+  return true;
+}
