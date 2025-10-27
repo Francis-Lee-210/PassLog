@@ -10,23 +10,6 @@ const MESSAGES_URL = `${PUBLIC_API_BASE_URL}/messages`;
 export async function load({ fetch }) {
   const http = makeClient(fetch);
   
-  // 获取消息列表
-  let messages = [];
-  try {
-    const response = await fetch(MESSAGES_URL, { credentials: "include" });
-    // 检查响应是否为JSON类型
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      messages = await response.json();
-    } else {
-      console.log('消息API返回非JSON响应');
-      messages = [];
-    }
-  } catch (error) {
-    console.error('获取消息失败:', error);
-    messages = [];
-  }
-  
   // 获取当前用户信息
   let user = null;
   try {
