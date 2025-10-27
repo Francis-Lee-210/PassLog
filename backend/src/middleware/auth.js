@@ -40,7 +40,7 @@ export function authRequired(req, res, next) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) return res.status(401).json({ code: "UNAUTHORIZED", message: "Missing token" });
     try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        const payload = jwt.verify(token, process.env.JWT_SECRET ?? "default-secret-key");
         // 建议载荷包含 { id, username, isAdmin }
         req.user = payload;
         next();

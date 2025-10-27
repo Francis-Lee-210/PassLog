@@ -59,11 +59,11 @@ CREATE TABLE comments (
 
 
 
---  插入演示数据（注意：password_hash 请换成真实的 bcrypt 结果）
+--  插入演示数据（密码：admin123 和 alice123）
 INSERT OR IGNORE INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
 VALUES
-  ('admin', 'REPLACE_WITH_BCRYPT_HASH_ADMIN', '系统管理员', '1990-01-01', 1, '系统管理员', NULL),
-  ('alice', 'REPLACE_WITH_BCRYPT_HASH_ALICE', 'Alice Chen', '1995-05-15', 0, '演示用户', NULL);
+  ('admin', '$2b$10$55ryVhGW5Uzq.nB.BFt1ROBNEsaOqtEtGkr6DVtXfxSWdVfBzCTqm', '系统管理员', '1990-01-01', 1, '系统管理员', NULL),
+  ('alice', '$2b$10$RSy3hlFa1f9M7JB7LR7CbefWUgrhzEVdVdHVtcxvO6CZwF6QjqQHi', 'Alice Chen', '1995-05-15', 0, '演示用户', NULL);
 
   
 --  articles 表：每个用户一篇文章

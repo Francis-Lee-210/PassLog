@@ -2,7 +2,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { getDatabase } from "../data/database.js";
+import { getDatabase } from "../../data/database.js";
 
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.post("/login", async (req, res) => {
     }
     const token = jwt.sign(
         { user_id: user.user_id, username: user.username, isAdmin: false },
-        process.env.JWT_SECRET
+        process.env.JWT_SECRET ?? "default-secret-key"
     );
     res.json({ token });
 });

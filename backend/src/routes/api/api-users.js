@@ -1,6 +1,6 @@
 import express from "express";
-import { getDatabase } from "../data/database.js";
-import { authRequired } from "../middleware/auth.js";
+import { getDatabase } from "../../data/database.js";
+import { authRequired } from "../../middleware/auth.js";
 
 const router = express.Router();
 

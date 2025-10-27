@@ -52,9 +52,10 @@ export async function getDatabase() {
  * @returns {Promise<Database<sqlite3.Database, sqlite3.Statement>>} the database
  */
 async function openDatabase() {
-  const dbExists = fs.existsSync(process.env.DB_FILENAME);
+  const dbFilename = process.env.DB_FILENAME ?? "project-database.db";
+  const dbExists = fs.existsSync(dbFilename);
   const db = await open({
-    filename: process.env.DB_FILENAME,
+    filename: dbFilename,
     driver: sqlite3.Database
   });
 
@@ -62,7 +63,7 @@ async function openDatabase() {
   await db.exec("PRAGMA foreign_keys = ON");
 
   if (!dbExists) {
-    console.log(`Database ${process.env.DB_FILENAME} doesn't exist.`);
+    console.log(`Database ${dbFilename} doesn't exist.`);
     await initDatabase(db);
   }
 
@@ -75,9 +76,14 @@ async function openDatabase() {
  * @param {Database<sqlite3.Database, sqlite3.Statement>} db the database to initialize
  */
 async function initDatabase(db) {
-  const initScript = process.env.DB_INIT_SCRIPT;
+  const initScript = process.env.DB_INIT_SCRIPT ?? "src/sql/init-db.sql";
   console.log(`Initializing database using init script ${initScript}`);
-  const sql = fs.readFileSync(initScript).toString();
+
+  // 构建完整的文件路径
+  const scriptPath = path.join(__dirname, "..", initScript);
+  console.log(`Full script path: ${scriptPath}`);
+
+  const sql = fs.readFileSync(scriptPath).toString();
   await db.exec(sql);
   console.log("Database initialized successfully!");
 }
