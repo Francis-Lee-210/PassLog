@@ -1,4 +1,17 @@
 /* System Fonts as used by GitHub */
+:root {
+  --IGOR_PINK: #EAB4C4;
+
+  /* article card color */
+  --paper-white: #fefae8;
+  --primary-yellow: #ffd900;
+  --accent-red: #d92b2b;
+  --accent-blue: #2b80d9;
+  --ink-black: #212121;
+  --border-stroke: 0.15em;
+  --dot-color: rgba(0, 0, 0, 0.2);
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";

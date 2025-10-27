@@ -1,21 +1,153 @@
 <script>
-  import { PUBLIC_IMAGES_URL } from "$env/static/public";
-  import MessageView from "$lib/components/MessageView.svelte";
-  export let data;
+  // import { PUBLIC_IMAGES_URL } from "$env/static/public";
+  // import MessageView from "$lib/components/MessageView.svelte";
+  import LoginModal from "$lib/components/login_signup/LoginModal.svelte";
+  import SignUpModal from "$lib/components/login_signup/SignUpModal.svelte";
+  // export let data;
+
+  //10.25
+  let showLoginModal = false;
+  let showSignUpModal = false;
+  
+  // 打开登录弹窗
+  function openLoginModal() {
+    showLoginModal = true;
+  }
+  
+  // 关闭登录弹窗
+  function closeLoginModal() {
+    showLoginModal = false;
+  }
+  
+  // 打开注册弹窗
+  function openSignUpModal() {
+    showSignUpModal = true;
+  }
+  
+  // 关闭注册弹窗
+  function closeSignUpModal() {
+    showSignUpModal = false;
+  }
+
 </script>
 
 <svelte:head>
   <title>Home</title>
 </svelte:head>
 
-<h1>Home page</h1>
-<p>This is the homepage.</p>
+<div class="welcome_container">
+  <div class="welcome_content">
+    <h1 class="welcome_title">Welcome</h1>
+    <h1 class="welcome_title">To</h1>
+    <h1 class="welcome_title">PassLog</h1>
+  </div>
+  <div class="login_container">
+    <div class="loginButton_container">
+      <button class="loginButton" on:click={openLoginModal} on:keydown={(e)=>e.key === 'Enter' && openLoginModal}>Login</button>
+    </div>
+    <div class="signupButton_container">
+      <button class="signupButton" on:click={openSignUpModal} on:keydown={(e)=>e.key === 'Enter' && openSignUpModal}>Sign Up</button>
+    </div>
+  </div>
+</div>
+
+<LoginModal bind:isOpen={showLoginModal} on:close={closeLoginModal} />
+<SignUpModal bind:isOpen={showSignUpModal} on:close={closeSignUpModal} />
 
 <!-- These images are stored on our Express server. -->
-<img src={`${PUBLIC_IMAGES_URL}/Dragonite.png`} alt="Dragonite" style="width: 320px" />
-$IMAGE
+<!-- <img src={`${PUBLIC_IMAGES_URL}/Dragonite.png`} alt="Dragonite" style="width: 320px" />
+$IMAGE -->
 
-<h2>Messages from server</h2>
+<!-- <h2>Messages from server</h2>
 {#each data.messages as message (message.id)}
   <MessageView {message} />
-{/each}
+{/each} -->
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap');
+
+  .welcome_container {
+    width: 100%;
+  }
+
+  .welcome_content {
+    text-align: center;
+  }
+
+  .welcome_title {
+    font-size: 4rem;;
+    margin: 2rem 0;
+    line-height: 1.3;
+    color: #3d3d3d;
+    font-family: 'Rock Salt', cursive;
+    font-weight: 800;
+    font-style: normal;
+  }
+
+  .login_container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4rem;
+    margin-top: 5rem;
+    width: 100%;
+  }
+
+  .loginButton_container, .signupButton_container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .loginButton{
+    cursor: pointer;
+    width: 184px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    background: #644dff;
+    border: 2px solid #4836bb;
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 0 #4836bb;
+    transform: skew(-10deg);
+    transition: all 0.1s ease;
+    filter: drop-shadow(0 15px 20px #654dff63);
+  }
+
+  .loginButton:active {
+    letter-spacing: 0px;
+    transform: skew(-10deg) translateY(8px);
+    box-shadow: 0 0 0 #654dff63;
+  }
+
+  .signupButton{
+    cursor: pointer;
+    width: 184px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    background: #ff6b6b;
+    border: 2px solid #bb4848;
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 0 #bb4848;
+    transform: skew(-10deg);
+    transition: all 0.1s ease;
+    filter: drop-shadow(0 15px 20px #ff6b6b63);
+  }
+
+  .signupButton:active {
+    letter-spacing: 0px;
+    transform: skew(-10deg) translateY(8px);
+    box-shadow: 0 0 0 #ff6b6b63;
+  }
+</style>
