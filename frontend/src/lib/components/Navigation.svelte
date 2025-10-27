@@ -23,17 +23,19 @@
   
   // 登出功能
   async function handleLogout() {
+    // 先清除本地token（最关键的步骤）
+    http.clearToken();
+    
     try {
-      // 调用后端登出接口
+      // 尝试调用后端登出接口（可选）
       await http.post('/api/logout');
     } catch (err) {
-      console.error('Logout error:', err);
-    } finally {
-      // 清除本地token
-      http.clearToken();
-      // 重定向到首页
-      goto('/');
+      console.warn('登出接口调用失败，但已成功清除本地token:', err);
+      // 即使接口调用失败，也继续执行重定向
     }
+    
+    // 强制页面重载以确保所有组件状态更新
+    window.location.href = '/';
   }
 </script>
 

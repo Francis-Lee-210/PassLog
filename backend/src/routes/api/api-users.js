@@ -10,7 +10,7 @@ import { setUserProfilePicUrl } from "../../data/users-dao.js";
 const router = express.Router();
 
 // 检查用户名 GET /api/users/check-username?username=xxx
-router.get("/users/check-username", async (req, res) => {
+router.get("/check-username", async (req, res) => {
   try {
     const { username } = req.query || {};
     if (!username) return res.status(400).json({ code: "BAD_QUERY", message: "username required" });
@@ -56,7 +56,7 @@ const upload = multer({
 });
 
 // 获取当前登录用户信息 GET /api/users/me
-router.get("/users/me", authRequired, async (req, res) => {
+router.get("/me", authRequired, async (req, res) => {
   try {
     // 从认证中间件获取用户ID
     const userId = req.user.id;
@@ -77,7 +77,7 @@ router.get("/users/me", authRequired, async (req, res) => {
 });
 
 // 上传用户头像 POST /api/users/me/profile-pic  (form field: profilePic)
-router.post("/users/me/profile-pic", authRequired, upload.single("profilePic"), async (req, res) => {
+router.post("/me/profile-pic", authRequired, upload.single("profilePic"), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ code: "BAD_REQUEST", message: "no file" });
     // 现在 filename 已含扩展名；用相对路径以便静态访问

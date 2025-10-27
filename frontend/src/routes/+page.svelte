@@ -1,6 +1,4 @@
 <script>
-  import { PUBLIC_IMAGES_URL } from "$env/static/public";
-  import MessageView from "$lib/components/MessageView.svelte";
   import Navigation from "$lib/components/Navigation.svelte";
   import { goto } from "$app/navigation";
   export let data;
@@ -38,16 +36,3 @@
     <button on:click={() => goto('/register')}>去注册</button>
   {/if}
 </div>
-
-<!-- These images are stored on our Express server. -->
-<img src={`${PUBLIC_IMAGES_URL}/Dragonite.png`} alt="Dragonite" style="width: 320px" />
-$IMAGE
-
-<h2>Messages from server</h2>
-{#if data.messages && data.messages.length > 0}
-  {#each data.messages as message (message.id)}
-    <MessageView {message} />
-  {/each}
-{:else}
-  <p>暂无消息</p>
-{/if}

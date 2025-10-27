@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- ② 插入演示数据（注意：password_hash 请换成真实的 bcrypt 结果）
+-- 管理员密码：Admin-123
 INSERT OR IGNORE INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
 VALUES
-  ('admin', 'REPLACE_WITH_BCRYPT_HASH_ADMIN', '系统管理员', '1990-01-01', 1, '系统管理员', NULL),
-  ('alice', 'REPLACE_WITH_BCRYPT_HASH_ALICE', 'Alice Chen', '1995-05-15', 0, '演示用户', NULL);
+  ('Admin', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'Admin', '2002-02-02', 1, 'Blog admin', NULL),
+  ('user1', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'user1', '2002-02-02', 0, 'Blog user1', NULL),
+  ('user2', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'user2', '2002-02-02', 0, 'Blog user2', NULL);
