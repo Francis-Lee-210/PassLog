@@ -134,4 +134,20 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// 登出：POST /api/logout
+// 由于使用的是JWT认证，后端logout接口相对简单
+// 主要是客户端负责清除token，这里提供接口只是为了保持前后端一致性
+router.post("/logout", (req, res) => {
+  try {
+    // 在使用JWT的系统中，服务器端通常不需要特殊处理
+    // 因为JWT是无状态的，客户端负责删除token
+    // 这里可以根据需要添加日志记录或其他清理工作
+    console.log('User logged out');
+    return res.json({ message: 'Logged out successfully' });
+  } catch (e) {
+    console.error('Logout error:', e);
+    return res.status(500).json({ code: "SERVER_ERROR", message: "logout error" });
+  }
+});
+
 export default router;

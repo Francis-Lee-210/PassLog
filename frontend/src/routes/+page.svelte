@@ -38,8 +38,6 @@
   {/if}
 </div>
 
-
-
 <!-- article区域 -->
 <h1 class="text-2xl font-bold mb-4">Articles</h1>
 

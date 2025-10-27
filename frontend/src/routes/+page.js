@@ -4,7 +4,6 @@ const ARTICLES_URL = `${PUBLIC_API_BASE_URL}/articles`;
 import { makeClient } from "$lib/js/http.js";
 import urls from "$lib/js/api-urls.js";
 
-const MESSAGES_URL = `${PUBLIC_API_BASE_URL}/messages`;
 
 /**
  * 加载首页数据，包括消息和当前登录用户信息
@@ -31,22 +30,6 @@ export async function load({ fetch }) {
     console.error("获取文章失败:", error);
     articles = [];
   }
-  // 获取消息列表
-  let messages = [];
-  try {
-    const response = await fetch(MESSAGES_URL, { credentials: "include" });
-    // 检查响应是否为JSON类型
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      messages = await response.json();
-    } else {
-      console.log('消息API返回非JSON响应');
-      messages = [];
-    }
-  } catch (error) {
-    console.error('获取消息失败:', error);
-    messages = [];
-  }
   
   // 获取当前用户信息
   let user = null;
@@ -58,7 +41,6 @@ export async function load({ fetch }) {
   }
   
   return { 
-    messages,
     user,
     articles
   };
