@@ -34,6 +34,15 @@ CREATE TABLE articles (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 文章点赞表
+CREATE TABLE article_likes (
+  user_id     INTEGER NOT NULL,
+  article_id  INTEGER NOT NULL,
+  liked_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, article_id),
+  FOREIGN KEY (user_id)    REFERENCES users(user_id)    ON DELETE CASCADE,
+  FOREIGN KEY (article_id) REFERENCES articles(article_id) ON DELETE CASCADE
+);
 
 --评论表
 CREATE TABLE comments (
@@ -48,15 +57,7 @@ CREATE TABLE comments (
   FOREIGN KEY (parent_id)  REFERENCES comments(comment_id) ON DELETE CASCADE
 );
 
--- 文章点赞表
-CREATE TABLE article_likes (
-  user_id     INTEGER NOT NULL,
-  article_id  INTEGER NOT NULL,
-  liked_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (user_id, article_id),
-  FOREIGN KEY (user_id)    REFERENCES users(user_id)    ON DELETE CASCADE,
-  FOREIGN KEY (article_id) REFERENCES articles(article_id) ON DELETE CASCADE
-);
+
 
 --  插入演示数据（注意：password_hash 请换成真实的 bcrypt 结果）
 INSERT OR IGNORE INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
@@ -64,4 +65,28 @@ VALUES
   ('admin', 'REPLACE_WITH_BCRYPT_HASH_ADMIN', '系统管理员', '1990-01-01', 1, '系统管理员', NULL),
   ('alice', 'REPLACE_WITH_BCRYPT_HASH_ALICE', 'Alice Chen', '1995-05-15', 0, '演示用户', NULL);
 
+  
+--  articles 表：每个用户一篇文章
+INSERT INTO articles (user_id, title, content, header_image)
+VALUES
+(1, 'Exploring the Future of AI', 'Artificial Intelligence is transforming industries around the world...', 'uploads/ai_header.jpg'),
+(2, 'My Journey Through New Zealand', 'New Zealand is one of the most beautiful countries I have ever visited...', 'uploads/nz_header.jpg');
 
+--  article_likes 表：用户点赞文章
+INSERT INTO article_likes (user_id, article_id)
+VALUES
+(1, 2),  -- Alice 点赞 Bob 的文章
+(2, 1);  -- Bob 点赞 Alice 的文章
+
+
+--  comments 表：评论 + 回复示例
+INSERT INTO comments (article_id, user_id, content)
+VALUES
+(1, 2, 'Great article! I totally agree with your point on automation.'),  -- Bob 评论 Alice 的文章
+(2, 1, 'Thanks for sharing your trip! New Zealand sounds amazing.');      -- Alice 评论 Bob 的文章
+
+-- 回复评论（parent_id）
+INSERT INTO comments (article_id, user_id, content, parent_id)
+VALUES
+(1, 1, 'Thanks, Bob! Glad you liked it!', 1),  -- Alice 回复 Bob 的评论
+(2, 2, 'It really is! You should visit someday.', 2); -- Bob 回复 Alice 的评论
