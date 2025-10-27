@@ -79,7 +79,8 @@ router.get("/:id", async (req, res) => {
 
     const likes = await countLikes(db, id);
     let liked = false;
-    if (req.user) {                                      // 登录了才查
+    if (req.user) {
+        // 登录了才查
         const lk = await db.get(
             "SELECT 1 FROM article_likes WHERE article_id = ? AND user_id = ?",
             [id, req.user.user_id]

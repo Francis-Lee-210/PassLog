@@ -20,6 +20,7 @@ const app = express();
  * CORS is configured to allow cookies and these two origins from fetch() requests.
  * Feel free to reconfigure if required, or add your own middleware.
  */
+
 app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
@@ -30,10 +31,15 @@ app.use(
 );
 app.use(express.json());
 app.use(express.static("public"));
+app.use("/uploads", express.static("uploads"));
+
 
 // Import and use our application routes.
 import routes from "./routes/routes.js";
 app.use("/", routes);
+
+import articleRoutes from "./routes/articles.js";
+app.use("/articles", articleRoutes);
 
 // Make sure our database is up and running
 import { getDatabase } from "./data/database.js";

@@ -1,6 +1,18 @@
 import sqlite3 from "sqlite3";
 import { Database, open } from "sqlite";
 import fs from "fs";
+// 修改数据库
+import path from "path";
+import dotenv from "dotenv";
+import { fileURLToPath } from "url";
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const DB_FILENAME = process.env.DB_FILENAME ?? "project-database.db";
+const DB_INIT_SCRIPT = process.env.DB_INIT_SCRIPT ?? "src/sql/init-db.sql";
 
 /** @type Database<sqlite3.Database, sqlite3.Statement> */
 let db;
@@ -10,13 +22,29 @@ let db;
  *
  * @returns {Promise<Database<sqlite3.Database, sqlite3.Statement>>} the database
  */
+// export async function getDatabase() {
+//   if (!db) {
+//     db = await openDatabase();
+//   }
+//   return db;
+// }
 export async function getDatabase() {
   if (!db) {
-    db = await openDatabase();
+    db = await open({
+      filename: DB_FILENAME,
+      driver: sqlite3.Database
+    });
+
+    // 读取初始化 SQL 文件
+    const initSqlPath = path.resolve(__dirname, "../sql/init-db.sql");
+    const initSql = fs.readFileSync(initSqlPath, "utf-8");
+
+    // 执行建表 SQL
+    await db.exec(initSql);
   }
+
   return db;
 }
-
 /**
  * Opens the database identified in the DB_FILENAME env variable.
  * Then, if it didn't already exist, initializes it.
