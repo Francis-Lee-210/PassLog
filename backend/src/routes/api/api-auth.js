@@ -1,25 +1,104 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { findUserByUsername, createUser } from "../../data/users-dao.js";
+import { findUserByUsername, createUser, setUserProfilePicUrl } from "../../data/users-dao.js";
+import multer from "multer";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const router = express.Router();
 
-// 注册：POST /api/register
-router.post("/register", async (req, res) => {
+// 计算默认上传目录
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const defaultDir = path.join(__dirname, "../../uploads/profile");
+// 头像图片类型限制
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+// 配置multer存储
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, process.env.PROFILE_PIC_DIR || defaultDir);
+  },
+  filename: (req, file, cb) => {
+    // 生成唯一文件名，保留原始扩展名
+    const ext = path.extname(file.originalname);
+    const baseName = path.basename(file.originalname, ext);
+    const timestamp = Date.now();
+    cb(null, `${baseName}-${timestamp}${ext}`);
+  }
+});
+
+// 文件过滤器
+// 修改multer配置中的字段名
+const fileFilter = (req, file, cb) => {
+  if (ALLOWED_MIME.has(file.mimetype)) return cb(null, true);
+  cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", "profilePic"));
+};
+
+// 创建multer实例，用于处理单文件上传
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 } // 限制文件大小为10MB
+});
+
+// 注册：POST /api/register - 支持multipart/form-data格式和头像上传
+// 修改路由处理中的字段名
+router.post("/register", upload.single("profilePic"), async (req, res) => {
   try {
-    const { username, password, birthday, bio } = req.body || {};
-    if (!username || !password) {
-      return res.status(422).json({ code: "INVALID", message: "username & password required" });
+    // 调试信息
+    console.log('收到注册请求');
+    console.log('请求头:', req.headers['content-type']);
+    console.log('请求体:', req.body);
+    console.log('上传的文件:', req.file ? req.file.filename : '无文件');
+    
+    const { username, password, real_name, birthday, bio } = req.body || {};
+    
+    // 验证必填字段
+    if (!username || !password || !real_name || !birthday) {
+      return res.status(422).json({ code: "INVALID", message: "username, password, real_name and birthday required" });
     }
+    
+    // 检查用户名是否已存在
     const exists = await findUserByUsername(username);
     if (exists) return res.status(409).json({ code: "CONFLICT", message: "username taken" });
 
-    const hash = bcrypt.hashSync(password, 10); // bcrypt 内置盐
-    const newUserId = await createUser({ username, password_hash: hash, birthday: birthday ?? null, bio: bio ?? "" });
-    return res.status(201).json({ user_id: newUserId, username });
+    // 密码哈希处理
+    const hash = bcrypt.hashSync(password, 10);
+    
+    // 处理头像文件（如果有）
+    let profilePicUrl = null;
+    if (req.file) {
+      // 构建相对路径，用于存储到数据库和前端访问
+      profilePicUrl = `uploads/profile/${req.file.filename}`;
+    }
+    
+    // 创建用户
+    const newUserId = await createUser({ 
+      username, 
+      password_hash: hash, 
+      real_name, 
+      birthday, 
+      bio: bio || "",
+      profile_pic_url: profilePicUrl
+    });
+    
+    // 返回成功响应，包含用户信息和头像URL（如果有）
+    return res.status(201).json({ 
+      user_id: newUserId, 
+      username, 
+      real_name,
+      profile_pic_url: profilePicUrl ? `/${profilePicUrl}` : null
+    });
   } catch (e) {
-    console.error(e);
+    // 处理multer错误
+    if (e instanceof multer.MulterError) {
+      console.error('文件上传错误:', e);
+      return res.status(400).json({ code: "INVALID_FILE", message: "无效的文件格式，请上传图片文件" });
+    }
+    
+    console.error('注册错误:', e);
     return res.status(500).json({ code: "SERVER_ERROR", message: "db error" });
   }
 });
@@ -27,10 +106,16 @@ router.post("/register", async (req, res) => {
 // 登录：POST /api/login
 router.post("/login", async (req, res) => {
   try {
-    const { username, password } = req.body || {};
+    // 检查请求是否为multipart/form-data格式
+    const isMultipart = req.headers['content-type']?.includes('multipart/form-data');
+    const body = isMultipart ? req.body : (req.body || {});
+    
+    const { username, password } = body;
+    
     if (!username || !password) {
       return res.status(422).json({ code: "INVALID", message: "username & password required" });
     }
+    
     const user = await findUserByUsername(username);
     if (!user) return res.status(401).json({ code: "UNAUTHORIZED", message: "invalid credentials" });
 

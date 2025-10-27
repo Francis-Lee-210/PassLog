@@ -13,7 +13,8 @@ router.get("/:articleId", async (req, res) => {
     if (!articleId) {
       return res.status(400).json({ error: "Missing articleId parameter" });
     }
-    const comments = await commentsDao.getCommentsByArticleId(articleId);  // 调用数据访问层（DAO）方法，按文章ID查询该文章的所有评论
+    const user_id = req.user?.user_id || 1; // ⚠️ 登录系统后修改
+    const comments = await commentsDao.getCommentsByArticleId(articleId, user_id);  // 调用数据访问层（DAO）方法，按文章ID查询该文章的所有评论
     res.json(comments);   // 将查询到的评论列表以 JSON 格式返回给客户端。
   } catch (err) {   // 如果在处理过程中出现异常（比如数据库错误），返回 500 服务端错误，并输出错误日志
     console.error("Error fetching comments:", err);

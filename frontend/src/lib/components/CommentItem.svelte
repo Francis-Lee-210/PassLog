@@ -30,12 +30,22 @@
     }
     working = true;
     try {
-      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.id}/like`, {
-        method: "POST",
+      // 根据是否已点赞选择 HTTP 方法
+      const liked = !!comment.liked_by_current_user;
+      const method = liked ? "DELETE" : "POST";
+      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.comment_id}/like`, {
+        method,
         headers: { Authorization: `Bearer ${token}` },
         credentials: "include"
       });
       if (!res.ok) throw new Error(`Operation failed: ${res.status}`);
+
+       // 乐观更新本地 UI
+      comment.liked_by_current_user = !liked;
+      const next = (comment.like_count ?? 0) + (liked ? -1 : 1);
+      comment.like_count = next < 0 ? 0 : next;
+
+      // 通知父组件刷新（重新拉取评论数据，确保最终状态与后端一致）
       dispatch("refresh");
     } catch (e) {
       error = e?.message || "Unknown error";
@@ -54,7 +64,7 @@
     if (!confirm("Are you sure you want to delete this comment?")) return;
     working = true;
     try {
-      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.id}`, {
+      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.comment_id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
         credentials: "include"
@@ -91,7 +101,7 @@
         body: JSON.stringify({
           article_id: articleId,
           content: replyText.trim(),
-          parent_id: comment.id
+          parent_id: comment.comment_id
         })
       });
       if (!res.ok) {
@@ -112,7 +122,7 @@
 
 <div class="ml-4 border-l pl-3 mt-2">
   <div class="flex items-center gap-2">
-    <img src={comment.user?.avatar_url} class="w-6 h-6 rounded-full" alt="avatar" />
+    <img src={comment.user?.profile_pic_url} class="w-6 h-6 rounded-full" alt="avatar" />
     <b>{comment.user?.username || "Anonymous"}</b>
     <small class="text-gray-400">{new Date(comment.created_at).toLocaleString()}</small>
   </div>
@@ -121,7 +131,7 @@
 
   <div class="flex gap-3 text-sm text-blue-600">
     <button on:click={toggleLike} disabled={working}>
-      👍 {comment.likes_count}
+      👍 {comment.like_count}
     </button>
     <button on:click={deleteComment} disabled={working}>🗑️ Delete</button>
     <button on:click={() => (showReply = !showReply)} disabled={working}>

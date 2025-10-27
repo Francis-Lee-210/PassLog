@@ -1,7 +1,23 @@
 <script>
   import CommentSection from "$lib/components/CommentSection.svelte";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
   export let data;
   let { article, comments } = data;
+
+// 局部刷新：重新获取当前文章的评论列表并更新到 comments
+  async function refreshComments() {
+    try {
+      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${article.article_id}`, { credentials: "include" });
+      if (res.ok) {
+        comments = await res.json();
+      } else {
+        console.error("Failed to refresh comments:", res.status);
+      }
+    } catch (e) {
+      console.error("Error refreshing comments:", e);
+    }
+  }
+
 </script>
 
 <article>
@@ -26,5 +42,5 @@
  * - 说明：后续可以把这个策略升级为“局部刷新”（只更新 comments 的状态），体验更好，但目前为了快速实现，采用整页刷新更简单稳定
  */ -->
 
-<CommentSection articleId={article.article_id} {comments} on:refresh={() => location.reload()} />
+<CommentSection articleId={article.article_id} {comments} on:refresh={refreshComments} />
 

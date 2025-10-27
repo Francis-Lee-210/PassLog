@@ -82,7 +82,7 @@
     {#if !comments || comments.length === 0}
       <p class="text-gray-500">No comments yet</p>
     {:else}
-      {#each comments as comment (comment.id)}
+      {#each comments as comment (comment.comment_id)}
         <CommentItem {comment} {articleId} on:refresh={() => dispatch("refresh")} />
       {/each}
     {/if}

@@ -25,18 +25,26 @@ function buildCommentTree(comments) {
 /**
  * 获取指定文章的所有评论（含嵌套、用户名、用户头像、点赞数）
  * 接收参数 articleId： article_id --文章ID
+ * 接收参数 currentUserId： user_id --当前用户ID
+ * 
+ * EXISTS（）：EXISTS 是 SQL 中的一个布尔条件，用于判断子查询是否返回任何结果。如果子查询至少返回一行 → EXISTS 返回 TRUE， 如果子查询没有返回任何行 → EXISTS 返回 FALSE。
+ * SELECT 1 在这里其实是一个 无意义的“占位写法” —— 它不是真的要取出数字 1，而是告诉数据库：“只要能查到符合条件的行，我就认为这个子查询有结果
  */
-export async function getCommentsByArticleId(articleId) {
+export async function getCommentsByArticleId(articleId, currentUserId) {
   const db = await getDatabase();  // 获取数据库连接
   const sql = `
     SELECT c.*, u.username, u.profile_pic_url,
-           (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.comment_id) AS like_count
+           (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.comment_id) AS like_count, 
+           EXISTS(
+             SELECT 1 FROM comment_likes cl2
+             WHERE cl2.comment_id = c.comment_id AND cl2.user_id = ?
+           ) AS liked_by_current_user
     FROM comments c
     JOIN users u ON c.user_id = u.user_id
     WHERE c.article_id = ?
     ORDER BY c.created_at ASC;
   `;
-  const comments = await db.all(sql, [articleId]); //执行SQL查询，获取所有匹配的评论， [articleId] 是SQL中 ? 占位符的参数值
+  const comments = await db.all(sql, [currentUserId, articleId]); //执行SQL查询，获取所有匹配的评论， [articleId] 是SQL中 ? 占位符的参数值
   return buildCommentTree(comments);  //将获取到的扁平评论列表转换为树状结构并返回这个树状结构
 }
 

@@ -7,12 +7,19 @@ import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 
+// 处理头像文件地址上传
+import path from "path";
+import { fileURLToPath } from "url";
+
 // Set's our port to the PORT environment variable, or 3000 by default if the env is not configured.
 const PORT = process.env.PORT ?? 3000;
 
 // Creates the express server
 const app = express();
 
+// 处理头像文件地址上传
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 /**
  * Configure middleware (logging, CORS support, JSON parsing support,
  * static files support, cookie parser)
@@ -24,7 +31,7 @@ app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
   cors({
-    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN],
+    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN, 'http://localhost:5173', 'http://localhost:5174'],
     credentials: true
   })
 );
@@ -43,3 +50,6 @@ await getDatabase();
 app.listen(PORT, () => {
   console.log(`PGCIT Final Project server listening on port ${PORT}`);
 });
+
+// 让 /uploads 下的文件可以被浏览器访问（头像）
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
