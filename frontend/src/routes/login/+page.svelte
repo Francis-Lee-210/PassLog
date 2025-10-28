@@ -104,7 +104,6 @@
   }
 </script>
 
-<<<<<<< HEAD
 <svelte:head>
   <title>登录</title>
 </svelte:head>
@@ -156,26 +155,3 @@
 </form>
 
 <p>还没有账号？<a href="/register">立即注册</a></p>
-=======
-<!-- 登录页面 -->
-<svelte:head><title>Login</title></svelte:head>
-
-<h1>Login</h1>
-
-<form on:submit|preventDefault={handleLogin}>
-  <input bind:value={username} placeholder="Username" required />
-  <input bind:value={password} type="password" placeholder="Password" required />
-  <button type="submit">Login</button>
-</form>
-
-{#if msg}<p style="color:red">{msg}</p>{/if}
-
-<style>
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    max-width: 300px;
-  }
-</style>
->>>>>>> feat/articles-crud-jessie
