@@ -66,7 +66,7 @@ router.get("/:id", async (req, res) => {
         const likes = await articlesDao.countArticleLikes(articleId);
         let liked = false;
         if (req.user) {
-            liked = await articlesDao.isArticleLiked(articleId, req.user.user_id);
+            liked = await articlesDao.isArticleLiked(articleId, req.user.id); // 使用req.user.id匹配JWT载荷中的用户ID字段
         }
 
         res.json({ ...article, likes, liked });
