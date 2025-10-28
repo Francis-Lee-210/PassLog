@@ -12,13 +12,41 @@
   let search = "";
   let sortBy = "date";
   let myOnly = false;
+  let user = null;
+
+  // 新增：解析本地token获取当前用户（载荷形如 { id, username, isAdmin }）
+  function getCurrentUser() {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return null;
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      return payload;
+    } catch {
+      return null;
+    }
+  }
 
   async function loadArticles() {
     loading = true;
     try {
       const listUrl = urls.articles.list({ q: search, sortBy, my: myOnly });
       const data = await http.get(listUrl);
-      articles = Array.isArray(data) ? data : [];
+      let items = Array.isArray(data) ? data : [];
+
+      // 新增：前端本地过滤“只看我的”
+      if (myOnly) {
+        if (!user) {
+          alert("请先登录后再使用‘只看我的’筛选");
+          myOnly = false;
+        } else {
+          const uid = user.id;
+          const uname = user.username;
+          // 优先按 user_id 过滤，载荷没有id时按用户名兜底
+          items = items.filter((a) => (uid ? a.user_id === uid : (uname ? a.username === uname : false)));
+        }
+      }
+
+      articles = items;
     } catch (err) {
       console.error("Load articles failed:", err);
       articles = [];
@@ -27,7 +55,11 @@
     }
   }
 
-  onMount(loadArticles);
+  // 加载时先解析当前用户，再拉取列表
+  onMount(() => {
+    user = getCurrentUser();
+    loadArticles();
+  });
 
   function handleSearch() {
     loadArticles();
@@ -64,6 +96,12 @@
     <option value="title">Sort by Title</option>
     <option value="username">Sort by Author</option>
   </select>
+
+  <!-- 新增：只看我的开关 -->
+  <label style="display:flex;align-items:center;gap:6px;">
+    <input type="checkbox" bind:checked={myOnly} on:change={loadArticles} />
+    只看我的
+  </label>
 
   <button on:click={() => goto("/articles/new")}>New Article</button>
 </div>
