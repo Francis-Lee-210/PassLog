@@ -27,7 +27,6 @@ const __dirname = path.dirname(__filename);
  * CORS is configured to allow cookies and these two origins from fetch() requests.
  * Feel free to reconfigure if required, or add your own middleware.
  */
-
 app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
@@ -40,17 +39,8 @@ app.use(express.json());
 app.use(express.static("public"));
 app.use("/uploads", express.static("uploads"));
 
-
-// Import and use our application routes.
-import routes from "./routes/routes.js";
-app.use("/", routes);
-
-import articleRoutes from "./routes/api/api-articles.js";
-app.use("/articles", articleRoutes);
-
 // 图片上传路由（用于TinyMCE编辑器）
 import multer from "multer";
-import path from "path";
 import fs from "fs";
 import { authRequired } from "./middleware/auth.js";
 
@@ -78,6 +68,13 @@ app.post("/api/upload/image", authRequired, upload.single("image"), async (req, 
   res.json({ url: imageUrl });
 });
 
+// Import and use our application routes.
+import routes from "./routes/routes.js";
+app.use("/", routes);
+
+import articleRoutes from "./routes/api/api-articles.js";
+app.use("/articles", articleRoutes);
+
 // Make sure our database is up and running
 import { getDatabase } from "./data/database.js";
 
@@ -91,6 +88,3 @@ app.listen(PORT, async () => {
     process.exit(1);
   }
 });
-
-// 让 /uploads 下的文件可以被浏览器访问（头像）
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));

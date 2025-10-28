@@ -64,15 +64,15 @@ router.get("/me", authRequired, async (req, res) => {
     const user = await findUserById(userId);
     
     if (!user) {
-      return res.status(404).json({ code: "NOT_FOUND", message: "用户不存在" });
+      return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
     }
     
     // 返回用户信息，排除敏感字段
     const { password, ...userInfo } = user;
     return res.json(userInfo);
   } catch (e) {
-    console.error("获取用户信息失败:", e);
-    return res.status(500).json({ code: "SERVER_ERROR", message: "服务器错误" });
+    console.error("Get user info failed:", e);
+    return res.status(500).json({ code: "SERVER_ERROR", message: "Server error" });
   }
 });
 

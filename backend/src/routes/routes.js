@@ -1,6 +1,4 @@
 import express from "express";
-// 补充的代码
-import articlesRouter from "./api/api-articles.js";
 
 /**
  * Create a new express Router

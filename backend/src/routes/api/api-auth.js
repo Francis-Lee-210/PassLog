@@ -48,10 +48,10 @@ const upload = multer({
 router.post("/register", upload.single("profilePic"), async (req, res) => {
   try {
     // 调试信息
-    console.log('收到注册请求');
-    console.log('请求头:', req.headers['content-type']);
-    console.log('请求体:', req.body);
-    console.log('上传的文件:', req.file ? req.file.filename : '无文件');
+    console.log('Received registration request');
+    console.log('Request headers:', req.headers['content-type']);
+    console.log('Request body:', req.body);
+    console.log('Uploaded file:', req.file ? req.file.filename : 'No file uploaded');
     
     const { username, password, real_name, birthday, bio } = req.body || {};
     
@@ -94,11 +94,11 @@ router.post("/register", upload.single("profilePic"), async (req, res) => {
   } catch (e) {
     // 处理multer错误
     if (e instanceof multer.MulterError) {
-      console.error('文件上传错误:', e);
-      return res.status(400).json({ code: "INVALID_FILE", message: "无效的文件格式，请上传图片文件" });
+      console.error('File upload error:', e);
+      return res.status(400).json({ code: "INVALID_FILE", message: "Invalid file format, please upload an image file." });
     }
     
-    console.error('注册错误:', e);
+    console.error('Registration error:', e);
     return res.status(500).json({ code: "SERVER_ERROR", message: "db error" });
   }
 });

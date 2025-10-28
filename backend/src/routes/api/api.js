@@ -16,9 +16,6 @@ router.use("/users", usersRouter);
 import articlesRouter from './api-articles.js';
 router.use("/articles", articlesRouter);
 
-import authRoutes from "./api-auth.js";
-router.use("/auth", authRoutes);
-
 import commentsRouter from "./api-comments.js";
 router.use("/comments", commentsRouter);
 
