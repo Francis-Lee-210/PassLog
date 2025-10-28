@@ -24,6 +24,7 @@
   "type": "module",
   "dependencies": {
     "@sveltejs/adapter-auto": "^7.0.0",
+    "@tinymce/tinymce-svelte": "^3.2.0",
     "dayjs": "^1.11.11"
   }
 }

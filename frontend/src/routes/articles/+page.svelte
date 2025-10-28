@@ -1,0 +1,88 @@
+<script>
+  import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
+
+  let articles = [];
+  let loading = true;
+  let search = "";
+  let sortBy = "date";
+
+  async function loadArticles() {
+    const params = new URLSearchParams();
+    if (search) params.append("q", search);
+    if (sortBy) params.append("sortBy", sortBy);
+
+    const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/articles?${params}`);
+    articles = await res.json();
+    loading = false;
+  }
+
+  onMount(loadArticles);
+
+  function handleSearch() {
+    loadArticles();
+  }
+
+  function handleSort() {
+    loadArticles();
+  }
+</script>
+
+<svelte:head><title>Articles</title></svelte:head>
+
+<h1>All Articles</h1>
+
+<div class="controls">
+  <input type="text" bind:value={search} placeholder="Search articles..." />
+  <button on:click={handleSearch}>Search</button>
+
+  <select bind:value={sortBy} on:change={handleSort}>
+    <option value="date">Sort by Date</option>
+    <option value="title">Sort by Title</option>
+    <option value="username">Sort by Author</option>
+  </select>
+
+  <button on:click={() => goto("/articles/new")}>New Article</button>
+</div>
+
+{#if loading}
+  <p>Loading articles...</p>
+{:else if articles.length === 0}
+  <p>No articles found.</p>
+{:else}
+  {#each articles as art}
+    <article>
+      <h2><a href="/articles/{art.article_id}">{art.title}</a></h2>
+      <p><small>By {art.username} · {new Date(art.created_at).toLocaleString()}</small></p>
+      {#if art.header_image}
+        <img
+          src="{import.meta.env.VITE_API_BASE_URL}{art.header_image}"
+          alt=""
+          style="max-width: 200px;"
+        />
+      {/if}
+      <p>{art.content.substring(0, 200)}...</p>
+      <p>❤️ {art.likes} likes</p>
+    </article>
+  {/each}
+{/if}
+
+<style>
+  .controls {
+    margin-bottom: 2rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  article {
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 1rem;
+  }
+
+  a {
+    text-decoration: none;
+    color: #0066cc;
+  }
+</style>

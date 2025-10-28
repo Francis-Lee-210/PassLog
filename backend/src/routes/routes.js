@@ -1,4 +1,6 @@
 import express from "express";
+// 补充的代码
+import articlesRouter from "./api/api-articles.js";
 
 /**
  * Create a new express Router
@@ -26,4 +28,9 @@ router.use("/api", apiRoutes);
 /**
  * Export the router so it can be used outside.
  */
+
+
+
+// 补充的代码
+// router.use("/api/articles", articlesRouter);
 export default router;
