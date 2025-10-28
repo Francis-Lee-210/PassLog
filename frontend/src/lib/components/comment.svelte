@@ -1,13 +1,24 @@
 <script>
   import { createEventDispatcher } from "svelte";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+
   export let c, user, art;
   const dispatch = createEventDispatcher();
+
+  // 统一头像URL：相对路径转完整URL，并移除 /api 前缀
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+  function avatarUrl(url) {
+    if (!url) return "/default-avatar.png";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+  }
+
   $: canDelete = user && (user.id === c.user_id || user.id === art.user_id);
 </script>
 
 <div class="comment">
   <div class="header">
-    <img src={c.avatar || "/default-avatar.png"} alt="" class="avatar" />
+    <img src={avatarUrl(c.profile_pic_url)} alt="" class="avatar" />
     <div>
       <strong>{c.username}</strong>
       <span class="time">{new Date(c.created_at).toLocaleString()}</span>
@@ -47,6 +58,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
+    object-fit: cover;
   }
   .time {
     color: #666;

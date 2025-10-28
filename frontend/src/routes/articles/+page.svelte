@@ -1,20 +1,30 @@
 <script>
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增导入
+
+  const http = makeClient();
 
   let articles = [];
   let loading = true;
   let search = "";
   let sortBy = "date";
+  let myOnly = false;
 
   async function loadArticles() {
-    const params = new URLSearchParams();
-    if (search) params.append("q", search);
-    if (sortBy) params.append("sortBy", sortBy);
-
-    const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/articles?${params}`);
-    articles = await res.json();
-    loading = false;
+    loading = true;
+    try {
+      const listUrl = urls.articles.list({ q: search, sortBy, my: myOnly });
+      const data = await http.get(listUrl);
+      articles = Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.error("Load articles failed:", err);
+      articles = [];
+    } finally {
+      loading = false;
+    }
   }
 
   onMount(loadArticles);
@@ -26,6 +36,8 @@
   function handleSort() {
     loadArticles();
   }
+
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
 </script>
 
 <svelte:head><title>Articles</title></svelte:head>
@@ -55,11 +67,7 @@
       <h2><a href="/articles/{art.article_id}">{art.title}</a></h2>
       <p><small>By {art.username} · {new Date(art.created_at).toLocaleString()}</small></p>
       {#if art.header_image}
-        <img
-          src="{import.meta.env.VITE_API_BASE_URL}{art.header_image}"
-          alt=""
-          style="max-width: 200px;"
-        />
+        <img src="{BASE}{art.header_image}" alt="" style="max-width: 200px;" />
       {/if}
       <p>{art.content.substring(0, 200)}...</p>
       <p>❤️ {art.likes} likes</p>

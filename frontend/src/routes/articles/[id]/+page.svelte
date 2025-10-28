@@ -4,47 +4,54 @@
   import LikeButton from "$lib/components/LikeButton.svelte";
   import Comment from "$lib/components/Comment.svelte";
   import { onMount } from "svelte";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+
+  const http = makeClient();
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
 
   let art = null;
-  let comments = []; // 扁平原始数据
-  let commentTree = []; // 树形结构
+  let comments = [];
+  let commentTree = [];
   let newComment = "";
-  let replyTo = null; // 当前回复的评论 id
+  let replyTo = null;
   let loading = true;
-  let user = null; // 当前登录用户
+  let user = null;
 
-  /* ---------------- 生命周期 ---------------- */
-  onMount(async () => {
-    user = await getCurrentUser(); // 解析 JWT
-    await loadData();
-  });
+  // 响应式：判断是否可以编辑/删除文章
+  $: canEditDelete = user && art && (user.id === art.user_id || user.isAdmin);
 
-  /* ---------------- 数据加载 ---------------- */
-  async function loadData() {
-    const id = $page.params.id;
-    const [artRes, comRes] = await Promise.all([
-      fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/${id}`),
-      fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/${id}/comments`)
-    ]);
-    art = await artRes.json();
-    comments = await comRes.json();
-    commentTree = buildTree(comments);
-    loading = false;
-  }
-
-  /* ---------------- JWT 解析 ---------------- */
-  async function getCurrentUser() {
-    const token = localStorage.getItem("jwt");
-    if (!token) return null;
+  // 修正：解析本地token键名为 'token'
+  function getCurrentUser() {
     try {
+      const token = localStorage.getItem("token");
+      if (!token) return null;
       const payload = JSON.parse(atob(token.split(".")[1]));
-      return payload; // { id, username, isAdmin, ... }
+      return payload; // { id, username, isAdmin }
     } catch {
       return null;
     }
   }
 
-  /* ---------------- 构建评论树 ---------------- */
+  // 加载文章与评论
+  async function loadData() {
+    const id = $page.params.id;
+    try {
+      const [artRes, comRes] = await Promise.all([
+        http.get(urls.articles.detail(id)),
+        http.get(urls.comments.list(id))
+      ]);
+      art = artRes;
+      comments = Array.isArray(comRes) ? comRes : [];
+      commentTree = buildTree(comments);
+    } catch (e) {
+      console.error("Load article failed:", e);
+    } finally {
+      loading = false;
+    }
+  }
+
   function buildTree(flat) {
     const map = {};
     const roots = [];
@@ -61,46 +68,57 @@
     return roots;
   }
 
-  /* ---------------- 发表/回复评论 ---------------- */
   async function postComment() {
     if (!newComment.trim()) return;
-    const res = await fetch(
-      `${import.meta.env.VITE_API_BASE_URL}/articles/${art.article_id}/comments`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("jwt")
-        },
-        body: JSON.stringify({
-          content: newComment,
-          parent_id: replyTo
-        })
-      }
-    );
-    if (res.ok) {
+    const id = art.article_id;
+    try {
+      await http.post(urls.comments.create(id), {
+        content: newComment,
+        parent_id: replyTo
+      });
       newComment = "";
       replyTo = null;
       await loadData();
-    } else {
+    } catch {
       alert("Failed to post comment");
     }
   }
 
-  /* ---------------- 删除评论 ---------------- */
   async function deleteComment(commentId) {
     if (!confirm("Delete this comment?")) return;
-    const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/comments/${commentId}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: "Bearer " + localStorage.getItem("jwt")
-      }
-    });
-    if (res.ok) await loadData();
-    else alert("Delete failed");
+    try {
+      await http.del(urls.comments.remove(commentId));
+      await loadData();
+    } catch {
+      alert("Delete failed");
+    }
   }
 
-  /* ---------------- 工具 ---------------- */
+  // 新增：删除文章
+  async function deleteArticle() {
+    if (!canEditDelete) return;
+    if (!confirm("确定删除这篇文章吗？此操作不可恢复。")) return;
+    try {
+      await http.del(urls.articles.remove(art.article_id));
+      window.location.href = "/articles";
+    } catch (e) {
+      console.error("Delete failed:", e);
+      alert(e.message || "删除失败");
+    }
+  }
+
+  // 跳转编辑
+  function goEdit() {
+    if (!canEditDelete) return;
+    window.location.href = `/articles/${art.article_id}/edit`;
+  }
+
+  // 生命周期
+  onMount(async () => {
+    user = getCurrentUser();
+    await loadData();
+  });
+
   function formatDate(dt) {
     return new Date(dt).toLocaleString();
   }
@@ -120,13 +138,19 @@
     </p>
 
     {#if art.header_image}
-      <img src="{import.meta.env.VITE_API_BASE_URL}{art.header_image}" alt="" class="header-img" />
+      <img src="{BASE}{art.header_image}" alt="" class="header-img" />
     {/if}
 
     <div class="content">{@html art.content}</div>
 
     <div class="actions">
+      <!-- 保留点赞 -->
       <LikeButton articleId={art.article_id} />
+      <!-- 新增：编辑/删除（仅作者或管理员可见） -->
+      {#if canEditDelete}
+        <button class="secondary" on:click={goEdit}>Edit</button>
+        <button class="danger" on:click={deleteArticle}>Delete</button>
+      {/if}
     </div>
 
     <!-- 评论区域 -->
@@ -186,6 +210,22 @@
   }
   .actions {
     margin: 2rem 0;
+    display: flex;
+    gap: 0.5rem;
+  }
+  .btn {
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+  }
+  .btn.secondary {
+    background: #ddd;
+    color: #000;
+  }
+  .btn.danger {
+    background: #d33;
+    color: #fff;
   }
   .comments {
     margin-top: 3rem;
@@ -217,6 +257,16 @@
     padding: 0.4rem 1rem;
     border-radius: 4px;
     cursor: pointer;
+    margin-left: 0.5rem;
+  }
+  button.danger {
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    padding: 0.4rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 0.5rem;
   }
   .comment-tree {
     margin-top: 2rem;

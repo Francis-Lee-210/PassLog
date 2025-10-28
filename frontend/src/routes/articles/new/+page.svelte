@@ -1,16 +1,42 @@
 <!-- 新建文章页面 -->
 <script>
-  import Editor from "@tinymce/tinymce-svelte";
+  import TinyEditor from "$lib/components/TinyEditor.svelte";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+
+  const http = makeClient();
+
   let title = "";
-  let content = "";
+  let content = ""; // TinyEditor 双向绑定
+  let headerFile = null;
+  let creating = false;
+  let error = "";
+
+  function onHeaderSelect(e) {
+    headerFile = e.target.files?.[0] || null;
+  }
 
   async function submit() {
-    await fetch(`${import.meta.env.VITE_API_BASE_URL}/articles`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, author_id: 1 }) // 先写死作者
-    });
-    window.location.href = "/articles";
+    error = "";
+    if (!title.trim() || !content.trim()) {
+      error = "Title and content are required";
+      return;
+    }
+
+    try {
+      creating = true;
+      const form = new FormData();
+      form.append("title", title.trim());
+      form.append("content", content);
+      if (headerFile) form.append("header_image", headerFile);
+
+      await http.upload(urls.articles.create, form);
+      window.location.href = "/articles";
+    } catch (e) {
+      error = e.message || "Create failed";
+    } finally {
+      creating = false;
+    }
   }
 </script>
 
@@ -19,18 +45,12 @@
 <h1>Write Article</h1>
 
 <input bind:value={title} placeholder="Title" required />
+<input type="file" accept="image/*" on:change={onHeaderSelect} />
 
-<Editor
-  apiKey="YOUR_TINYMCE_API_KEY"
-  bind:value={content}
-  init={{
-    height: 400,
-    plugins: "lists",
-    toolbar: "bold italic underline | h1 h2 h3 | bullist numlist"
-  }}
-/>
+<TinyEditor bind:value={content} />
 
-<button on:click={submit}>Publish</button>
+<button on:click={submit} disabled={creating}>{creating ? "Publishing..." : "Publish"}</button>
+{#if error}<p style="color:red">{error}</p>{/if}
 
 <style>
   input,
