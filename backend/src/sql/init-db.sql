@@ -27,6 +27,7 @@ CREATE TABLE articles (
   title TEXT NOT NULL,
   content TEXT NOT NULL,
   header_image TEXT,
+  likes INTEGER DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -35,6 +36,7 @@ CREATE TABLE article_likes (
   like_id INTEGER PRIMARY KEY AUTOINCREMENT,
   article_id INTEGER REFERENCES articles(article_id) ON DELETE CASCADE,
   user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+  liked_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(article_id, user_id)
 );
 

@@ -22,7 +22,7 @@
 
 <article>
   <h1 class="text-2xl font-bold">{article.title}</h1>
-  <p class="text-gray-600 mb-4">by {article.author_name}</p>
+  <p class="text-gray-600 mb-4">by {article.username}</p>
   <div class="mb-6">{article.content}</div>
 </article>
 
