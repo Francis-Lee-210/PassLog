@@ -31,7 +31,7 @@ const upload = multer({ storage });
 router.get("/", async (req, res) => {
     try {
         const { q, sortBy, my } = req.query;
-        const userId = req.user?.user_id || null;
+        const userId = req.user?.id || null; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const articles = await articlesDao.getArticles({
             q,
@@ -83,7 +83,7 @@ router.get("/:id", async (req, res) => {
 router.post("/", authRequired, upload.single("header_image"), async (req, res) => {
     try {
         const { title, content } = req.body;
-        const user_id = req.user.user_id;
+        const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
         const header_image = req.file ? `/uploads/${req.file.filename}` : null;
 
         if (!title || !content) {
@@ -111,7 +111,7 @@ router.post("/", authRequired, upload.single("header_image"), async (req, res) =
 router.put("/:id", authRequired, upload.single("header_image"), async (req, res) => {
     try {
         const articleId = req.params.id;
-        const user_id = req.user.user_id;
+        const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
         const { title, content } = req.body;
         const header_image = req.file ? `/uploads/${req.file.filename}` : req.body.header_image;
 
@@ -140,14 +140,15 @@ router.put("/:id", authRequired, upload.single("header_image"), async (req, res)
 
 /**
  * DELETE /api/articles/:id
- * 删除文章（需登录，仅作者可删除）
+ * 删除文章（需登录，作者或管理员可删除）
  */
 router.delete("/:id", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
-        const user_id = req.user.user_id;
+        const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
+        const isAdmin = req.user.isAdmin; // 从JWT载荷中获取管理员权限信息
 
-        await articlesDao.deleteArticle(articleId, user_id);
+        await articlesDao.deleteArticle(articleId, user_id, isAdmin);
         res.json({ message: "Article deleted successfully" });
     } catch (err) {
         console.error("Error deleting article:", err);
@@ -171,7 +172,7 @@ router.delete("/:id", authRequired, async (req, res) => {
 router.post("/:id/like", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
-        const user_id = req.user.user_id;
+        const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const result = await articlesDao.toggleArticleLike(articleId, user_id);
         res.json({ message: "Like toggled successfully", ...result });
@@ -188,7 +189,7 @@ router.post("/:id/like", authRequired, async (req, res) => {
 router.get("/:id/like", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
-        const user_id = req.user.user_id;
+        const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const likeInfo = await articlesDao.getArticleLikeInfo(articleId, user_id);
         res.json(likeInfo);

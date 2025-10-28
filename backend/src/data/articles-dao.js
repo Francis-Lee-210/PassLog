@@ -121,8 +121,9 @@ export async function updateArticle(articleId, userId, { title, content, header_
  * 接收参数：
  * - articleId: 文章ID
  * - userId: 用户ID（用于权限验证）
+ * - isAdmin: 是否为管理员（可选，默认为false）
  */
-export async function deleteArticle(articleId, userId) {
+export async function deleteArticle(articleId, userId, isAdmin = false) {
     const db = await getDatabase();
 
     // 检查文章是否存在
@@ -131,8 +132,8 @@ export async function deleteArticle(articleId, userId) {
         throw new Error("Article not found");
     }
 
-    // 检查权限
-    if (existing.user_id !== userId) {
+    // 检查权限：允许文章作者或管理员删除文章
+    if (existing.user_id !== userId && !isAdmin) {
         throw new Error("Forbidden");
     }
 
