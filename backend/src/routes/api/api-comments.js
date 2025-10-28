@@ -23,7 +23,7 @@ router.get("/articles/:id/comments", async (req, res) => {
 router.post("/articles/:id/comments", authRequired, async (req, res) => {
     const db = await getDatabase();
     const articleId = Number(req.params.id);
-    const userId = req.user.user_id;
+    const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
     const { content, parent_id } = req.body;
     if (!content?.trim()) return res.status(400).json({ error: "Empty content" });
 
@@ -39,7 +39,7 @@ router.post("/articles/:id/comments", authRequired, async (req, res) => {
 router.delete("/articles/comments/:id", authRequired, async (req, res) => {
     const db = await getDatabase();
     const commentId = Number(req.params.id);
-    const userId = req.user.user_id;
+    const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
     const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [commentId]);
     if (!comment) return res.status(404).json({ error: "Comment not found" });

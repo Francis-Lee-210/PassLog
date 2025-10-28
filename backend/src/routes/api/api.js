@@ -17,6 +17,6 @@ import articlesRouter from './api-articles.js';
 router.use("/articles", articlesRouter);
 
 import commentsRouter from "./api-comments.js";
-router.use("/comments", commentsRouter);
+router.use("", commentsRouter); // 直接使用空前缀，让评论路由正确映射到/api/articles/:id/comments
 
 export default router;
