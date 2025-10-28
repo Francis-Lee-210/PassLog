@@ -38,6 +38,17 @@
   }
 
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+
+  // 新增：从HTML提取纯文本摘要，避免显示残缺标签
+  function plainExcerpt(html = "", max = 200) {
+    try {
+      // 去掉所有HTML标签
+      const text = String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      return text.length > max ? text.slice(0, max) + "..." : text;
+    } catch {
+      return "";
+    }
+  }
 </script>
 
 <svelte:head><title>Articles</title></svelte:head>
@@ -69,7 +80,8 @@
       {#if art.header_image}
         <img src="{BASE}{art.header_image}" alt="" style="max-width: 200px;" />
       {/if}
-      <p>{art.content.substring(0, 200)}...</p>
+      <!-- 改为纯文本摘要，避免残缺的<img>标签出现在列表 -->
+      <p>{plainExcerpt(art.content, 200)}</p>
       <p>❤️ {art.likes} likes</p>
     </article>
   {/each}

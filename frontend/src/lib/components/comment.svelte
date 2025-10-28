@@ -8,7 +8,8 @@
   // 统一头像URL：相对路径转完整URL，并移除 /api 前缀
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
   function avatarUrl(url) {
-    if (!url) return "/default-avatar.png";
+    // 将默认头像指向后端公共图片目录，确保存在该文件
+    if (!url) return `${BASE}/images/default-avatar.png`;
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
     return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   }
