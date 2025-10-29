@@ -18,5 +18,9 @@ router.use("/comments", commentRoutes);   // 挂载到主route的/comments路径
 import articleRoutes from "./api-articles.js";   // 导出相关route
 router.use("/articles", articleRoutes); 
 
+// Admin 路由 - 路径前缀为 /admin
+import adminRoutes from "./api-admin.js";
+router.use("/admin", adminRoutes);
+
 
 export default router;
