@@ -1,12 +1,12 @@
 <!-- 文章详情页（完整版） -->
 <script>
   import { page } from "$app/stores";
-  import LikeButton from "$lib/components/LikeButton.svelte";
-  import Comment from "$lib/components/Comment.svelte";
+  import LikeButton from "$lib/components/LikeButton.svelte"; // 新增：点赞组件
+  import Comment from "$lib/components/Comment.svelte";        // 保留：评论组件
   import { onMount } from "svelte";
-  import { makeClient } from "$lib/js/http.js";
-  import urls from "$lib/js/api-urls.js";
-  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import { makeClient } from "$lib/js/http.js";                // 新增：统一HTTP封装（自动带token）
+  import urls from "$lib/js/api-urls.js";                      // 新增：集中URL管理
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";    // 新增：环境变量API基地址
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -19,10 +19,10 @@
   let loading = true;
   let user = null;
 
-  // 响应式：判断是否可以编辑/删除文章
+  // 新增：响应式权限判断（作者或管理员显示编辑/删除）
   $: canEditDelete = user && art && (user.id === art.user_id || user.isAdmin);
 
-  // 修正：解析本地token键名为 'token'
+  // 修正：解析本地token键名为 'token'（之前可能使用了'jwt'）
   function getCurrentUser() {
     try {
       const token = localStorage.getItem("token");
@@ -34,8 +34,8 @@
     }
   }
 
-  // 加载文章与评论
   async function loadData() {
+    // 新增：使用统一urls/http加载文章与评论
     const id = $page.params.id;
     try {
       const [artRes, comRes] = await Promise.all([
@@ -48,8 +48,27 @@
     } catch (e) {
       console.error("Load article failed:", e);
     } finally {
-      loading = false;
+      loading = false; // 新增：确保loading在finally里复位
     }
+  }
+
+  // 新增：删除文章（仅作者或管理员）
+  async function deleteArticle() {
+    if (!canEditDelete) return;
+    if (!confirm("确定删除这篇文章吗？此操作不可恢复。")) return;
+    try {
+      await http.del(urls.articles.remove(art.article_id));
+      window.location.href = "/articles";
+    } catch (e) {
+      console.error("Delete failed:", e);
+      alert(e.message || "删除失败");
+    }
+  }
+
+  // 新增：跳转编辑页
+  function goEdit() {
+    if (!canEditDelete) return;
+    window.location.href = `/articles/${art.article_id}/edit`;
   }
 
   function buildTree(flat) {
@@ -94,25 +113,6 @@
     }
   }
 
-  // 新增：删除文章
-  async function deleteArticle() {
-    if (!canEditDelete) return;
-    if (!confirm("确定删除这篇文章吗？此操作不可恢复。")) return;
-    try {
-      await http.del(urls.articles.remove(art.article_id));
-      window.location.href = "/articles";
-    } catch (e) {
-      console.error("Delete failed:", e);
-      alert(e.message || "删除失败");
-    }
-  }
-
-  // 跳转编辑
-  function goEdit() {
-    if (!canEditDelete) return;
-    window.location.href = `/articles/${art.article_id}/edit`;
-  }
-
   // 生命周期
   onMount(async () => {
     user = getCurrentUser();
@@ -144,10 +144,8 @@
     <div class="content">{@html art.content}</div>
 
     <div class="actions">
-      <!-- 保留点赞 -->
-      <LikeButton articleId={art.article_id} />
-      <!-- 新增：编辑/删除（仅作者或管理员可见） -->
-      {#if canEditDelete}
+      <LikeButton articleId={art.article_id} />   <!-- 保留点赞 -->
+      {#if canEditDelete}                         <!-- 新增：编辑/删除按钮展示控制 -->
         <button class="secondary" on:click={goEdit}>Edit</button>
         <button class="danger" on:click={deleteArticle}>Delete</button>
       {/if}

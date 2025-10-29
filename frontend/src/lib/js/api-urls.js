@@ -1,4 +1,4 @@
-// API URL 集中配置
+// API URL 集中配置（新增：articles、comments、likes）
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 const API = PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -13,7 +13,7 @@ const urls = {
     currentUser: `${API}/users/me`
   },
 
-  // 开启文章/评论/点赞模块
+  // 新增：文章/评论/点赞模块
   articles: {
     list: ({ q = '', sortBy = 'date', my = false } = {}) =>
       `${API}/articles?q=${encodeURIComponent(q)}&sortBy=${encodeURIComponent(sortBy)}&my=${my ? 'true' : 'false'}`,

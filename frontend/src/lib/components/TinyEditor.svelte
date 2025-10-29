@@ -2,18 +2,19 @@
 <script>
   import { onMount } from "svelte";
   import Editor from "@tinymce/tinymce-svelte";
-  import { PUBLIC_TINYMCE_API_KEY } from "$env/static/public";
+  import { PUBLIC_TINYMCE_API_KEY } from "$env/static/public"; // 新增：从环境变量读取Key
 
   export let value = "";
   export let height = 400;
 
-  // 从环境变量读取 TinyMCE API key，默认使用 no-api-key（开发模式）
+  // 新增：默认使用 no-api-key（开发模式）避免禁用
   const TINYMCE_KEY = PUBLIC_TINYMCE_API_KEY || "no-api-key";
 
   let content = value;
   $: value = content;
 </script>
 
+<!-- 不要在标签属性中使用 HTML 注释 -->
 <Editor
   apiKey={TINYMCE_KEY}
   bind:value={content}
@@ -30,7 +31,6 @@
     images_file_types: "jpeg,jpg,png,gif,webp",
     images_upload_url: "/api/upload/image",
     images_upload_handler: (blobInfo, success, failure) => {
-      // 修复：必须把 FormData 作为 body 发送，且用 token 键名
       const formData = new FormData();
       formData.append("image", blobInfo.blob(), blobInfo.filename());
       const token = localStorage.getItem("token") || "";

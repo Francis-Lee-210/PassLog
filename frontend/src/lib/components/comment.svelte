@@ -5,15 +5,16 @@
   export let c, user, art;
   const dispatch = createEventDispatcher();
 
-  // 统一头像URL：相对路径转完整URL，并移除 /api 前缀
+  // 新增：统一头像URL（移除/api前缀；支持http/https；默认头像降级）
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
   function avatarUrl(url) {
-    // 将默认头像指向后端公共图片目录，确保存在该文件
-    if (!url) return `${BASE}/images/default-avatar.png`;
+    if (!url) return "/default-avatar.png"; // 建议在 frontend/static/ 添加该文件，避免404
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
     return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   }
 
+  // 修复：使用 c.profile_pic_url 作为头像字段（之前可能误用 c.avatar）
+  // 新增：删除权限（评论作者或文章作者可删除）
   $: canDelete = user && (user.id === c.user_id || user.id === art.user_id);
 </script>
 
