@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { findUserByUsername, createUser, setUserProfilePicUrl } from "../../data/users-dao.js";
+import { ApiError } from "../../middleware/errorHandler.js";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -45,7 +46,7 @@ const upload = multer({
 
 // 注册：POST /api/register - 支持multipart/form-data格式和头像上传
 // 修改路由处理中的字段名
-router.post("/register", upload.single("profilePic"), async (req, res) => {
+router.post("/register", upload.single("profilePic"), async (req, res, next) => {
   try {
     // 调试信息
     console.log('Received registration request');
@@ -57,12 +58,12 @@ router.post("/register", upload.single("profilePic"), async (req, res) => {
     
     // 验证必填字段
     if (!username || !password || !real_name || !birthday) {
-      return res.status(422).json({ code: "INVALID", message: "username, password, real_name and birthday required" });
+      throw new ApiError(422, "INVALID", "Username, password, real_name and birthday are required");
     }
     
     // 检查用户名是否已存在
     const exists = await findUserByUsername(username);
-    if (exists) return res.status(409).json({ code: "CONFLICT", message: "username taken" });
+    if (exists) throw new ApiError(409, "CONFLICT", "Username already taken");
 
     // 密码哈希处理
     const hash = bcrypt.hashSync(password, 10);
@@ -86,25 +87,28 @@ router.post("/register", upload.single("profilePic"), async (req, res) => {
     
     // 返回成功响应，包含用户信息和头像URL（如果有）
     return res.status(201).json({ 
-      user_id: newUserId, 
-      username, 
-      real_name,
-      profile_pic_url: profilePicUrl ? `/${profilePicUrl}` : null
+      code: "SUCCESS",
+      user: {
+        user_id: newUserId, 
+        username, 
+        real_name,
+        profile_pic_url: profilePicUrl ? `/${profilePicUrl}` : null
+      }
     });
   } catch (e) {
     // 处理multer错误
     if (e instanceof multer.MulterError) {
       console.error('File upload error:', e);
-      return res.status(400).json({ code: "INVALID_FILE", message: "Invalid file format, please upload an image file." });
+      return next(new ApiError(400, "INVALID_FILE", "Invalid file format, please upload an image file."));
     }
     
     console.error('Registration error:', e);
-    return res.status(500).json({ code: "SERVER_ERROR", message: "db error" });
+    next(e);
   }
 });
 
 // 登录：POST /api/login
-router.post("/login", async (req, res) => {
+router.post("/login", async (req, res, next) => {
   try {
     // 检查请求是否为multipart/form-data格式
     const isMultipart = req.headers['content-type']?.includes('multipart/form-data');
@@ -113,40 +117,55 @@ router.post("/login", async (req, res) => {
     const { username, password } = body;
     
     if (!username || !password) {
-      return res.status(422).json({ code: "INVALID", message: "username & password required" });
+      throw new ApiError(422, "INVALID", "Username and password are required");
     }
     
+    console.log(`Login attempt for username: ${username}`);
+    
     const user = await findUserByUsername(username);
-    if (!user) return res.status(401).json({ code: "UNAUTHORIZED", message: "invalid credentials" });
-
+    console.log(`User found: ${user ? 'Yes' : 'No'}`);
+    
+    if (!user) {
+      console.log(`User ${username} not found`);
+      throw new ApiError(401, "UNAUTHORIZED", "Invalid credentials");
+    }
+    
+    console.log(`Password hash from DB: ${user.password_hash}`);
+    console.log(`Password provided: ${password}`);
+    
     const ok = bcrypt.compareSync(password, user.password_hash);
-    if (!ok) return res.status(401).json({ code: "UNAUTHORIZED", message: "invalid credentials" });
+    console.log(`Password comparison result: ${ok}`);
+    
+    if (!ok) {
+      console.log(`Password mismatch for user ${username}`);
+      throw new ApiError(401, "UNAUTHORIZED", "Invalid credentials");
+    }
 
     const token = jwt.sign(
       { id: user.user_id, username: user.username, isAdmin: !!user.is_admin },
       process.env.JWT_SECRET,
       { expiresIn: "2h" }
     );
-    return res.json({ token });
+    return res.json({ code: "SUCCESS", token });
   } catch (e) {
     console.error(e);
-    return res.status(500).json({ code: "SERVER_ERROR", message: "db error" });
+    next(e);
   }
 });
 
 // 登出：POST /api/logout
 // 由于使用的是JWT认证，后端logout接口相对简单
 // 主要是客户端负责清除token，这里提供接口只是为了保持前后端一致性
-router.post("/logout", (req, res) => {
+router.post("/logout", (req, res, next) => {
   try {
     // 在使用JWT的系统中，服务器端通常不需要特殊处理
     // 因为JWT是无状态的，客户端负责删除token
     // 这里可以根据需要添加日志记录或其他清理工作
     console.log('User logged out');
-    return res.json({ message: 'Logged out successfully' });
+    return res.json({ code: "SUCCESS", message: 'Logged out successfully' });
   } catch (e) {
     console.error('Logout error:', e);
-    return res.status(500).json({ code: "SERVER_ERROR", message: "logout error" });
+    next(e);
   }
 });
 

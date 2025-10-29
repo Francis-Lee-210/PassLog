@@ -11,6 +11,9 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
 
+// 导入错误处理中间件
+import { errorHandler, ApiError } from "./middleware/errorHandler.js";
+
 // Set's our port to the PORT environment variable, or 3000 by default if the env is not configured.
 const PORT = process.env.PORT ?? 3000;
 
@@ -59,21 +62,25 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-app.post("/api/upload/image", authRequired, upload.single("image"), async (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "No image file provided" });
-  }
+app.post("/api/upload/image", authRequired, upload.single("image"), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      throw new ApiError(400, "VALIDATION_ERROR", "No image file provided");
+    }
 
-  const imageUrl = `/uploads/${req.file.filename}`;
-  res.json({ url: imageUrl });
+    const imageUrl = `/uploads/${req.file.filename}`;
+    res.json({ code: "SUCCESS", url: imageUrl });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Import and use our application routes.
 import routes from "./routes/routes.js";
 app.use("/", routes);
 
-import articleRoutes from "./routes/api/api-articles.js";
-app.use("/articles", articleRoutes);
+// 添加错误处理中间件（放在所有路由之后）
+app.use(errorHandler);
 
 // Make sure our database is up and running
 import { getDatabase } from "./data/database.js";
