@@ -34,8 +34,9 @@ app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
   cors({
-    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN, 'http://localhost:5173', 'http://localhost:5174'],
-    credentials: true
+    origin: true, // 允许所有来源，或者指定 ['http://localhost:5173', 'http://localhost:5174']
+    credentials: true,
+    exposedHeaders: ['Content-Length', 'X-Content-Length']
   })
 );
 app.use(express.json());

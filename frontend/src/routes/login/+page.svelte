@@ -110,48 +110,153 @@
 
 <Navigation />
 
-<h1>登录</h1>
-
-<form on:submit|preventDefault={handleLogin}>
-  <div>
-    <label for="username">用户名</label>
-    <input
-      type="text"
-      id="username"
-      bind:value={username}
-      on:input={() => handleInputChange('username')}
-      placeholder="请输入用户名"
-      disabled={isLoading}
-    />
-    {#if usernameError}
-      <div style="color: red; font-size: 0.9em;">{usernameError}</div>
-    {/if}
-  </div>
+<div class="login-container">
+  <h1 class="login-title">登录</h1>
   
-  <div>
-    <label for="password">密码</label>
-    <input
-      type="password"
-      id="password"
-      bind:value={password}
-      on:input={() => handleInputChange('password')}
-      placeholder="请输入密码"
-      disabled={isLoading}
-    />
-    {#if passwordError}
-      <div style="color: red; font-size: 0.9em;">{passwordError}</div>
-    {/if}
-  </div>
-  
-  {#if error}
-    <div style="color: red; margin-top: 10px; padding: 8px; background-color: #ffebee; border-radius: 4px;">
-      {error}
+  <form on:submit|preventDefault={handleLogin} class="login-form">
+    <div class="form-group">
+      <label for="username">用户名</label>
+      <input
+        type="text"
+        id="username"
+        bind:value={username}
+        on:input={() => handleInputChange('username')}
+        placeholder="请输入用户名"
+        disabled={isLoading}
+        class="form-input"
+      />
+      {#if usernameError}
+        <div class="error-message">{usernameError}</div>
+      {/if}
     </div>
-  {/if}
+    
+    <div class="form-group">
+      <label for="password">密码</label>
+      <input
+        type="password"
+        id="password"
+        bind:value={password}
+        on:input={() => handleInputChange('password')}
+        placeholder="请输入密码"
+        disabled={isLoading}
+        class="form-input"
+      />
+      {#if passwordError}
+        <div class="error-message">{passwordError}</div>
+      {/if}
+    </div>
+    
+    {#if error}
+      <div class="error-container">
+        {error}
+      </div>
+    {/if}
   
-  <button type="submit" disabled={isLoading} style="margin-top: 15px;">
-    {isLoading ? '登录中...' : '登录'}
-  </button>
-</form>
+    <button 
+      type="submit" 
+      disabled={isLoading}
+      class="login-button"
+    >
+      {isLoading ? '登录中...' : '登录'}
+    </button>
+    
+    <div class="register-link">
+      还没有账号？<a href="/register">立即注册</a>
+    </div>
+  </form>
+</div>
 
-<p>还没有账号？<a href="/register">立即注册</a></p>
+<style>
+  .login-container {
+    max-width: 400px;
+    margin: 40px auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .login-title {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+  }
+  
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .form-group label {
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #555;
+  }
+  
+  .form-input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  
+  .form-input:focus {
+    outline: none;
+    border-color: #2196F3;
+  }
+  
+  .error-message {
+    color: red;
+    font-size: 0.9em;
+    margin-top: 5px;
+  }
+  
+  .error-container {
+    color: red;
+    margin-top: 10px;
+    padding: 8px;
+    background-color: #ffebee;
+    border-radius: 4px;
+    text-align: center;
+  }
+  
+  .login-button {
+    padding: 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  
+  .login-button:hover {
+    background-color: #45a049;
+  }
+  
+  .login-button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+  }
+  
+  .register-link {
+    text-align: center;
+    margin-top: 15px;
+  }
+  
+  .register-link a {
+    color: #2196F3;
+    text-decoration: none;
+  }
+  
+  .register-link a:hover {
+    text-decoration: underline;
+  }
+</style>

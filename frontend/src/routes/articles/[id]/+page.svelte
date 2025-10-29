@@ -1,224 +1,250 @@
-<!-- 文章详情页（完整版） -->
+<!-- 文章详情页 -->
 <script>
-  import { page } from "$app/stores";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
   import LikeButton from "$lib/components/LikeButton.svelte";
-  import Comment from "$lib/components/Comment.svelte";
-  import { onMount } from "svelte";
-
-  let art = null;
-  let comments = []; // 扁平原始数据
-  let commentTree = []; // 树形结构
-  let newComment = "";
-  let replyTo = null; // 当前回复的评论 id
-  let loading = true;
-  let user = null; // 当前登录用户
-
-  /* ---------------- 生命周期 ---------------- */
-  onMount(async () => {
-    user = await getCurrentUser(); // 解析 JWT
-    await loadData();
-  });
-
-  /* ---------------- 数据加载 ---------------- */
-  async function loadData() {
-    const id = $page.params.id;
-    const [artRes, comRes] = await Promise.all([
-      fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/${id}`),
-      fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/${id}/comments`)
-    ]);
-    art = await artRes.json();
-    comments = await comRes.json();
-    commentTree = buildTree(comments);
-    loading = false;
-  }
-
-  /* ---------------- JWT 解析 ---------------- */
-  async function getCurrentUser() {
-    const token = localStorage.getItem("jwt");
-    if (!token) return null;
+  import CommentSection from "$lib/components/CommentSection.svelte";
+  export let data;
+  let { article, comments } = data;
+  let showComments = true; // 控制评论显示/隐藏
+  
+  // 简单的用户登录检查，替代不存在的user store
+  function isLoggedIn() {
     try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      return payload; // { id, username, isAdmin, ... }
+      return !!localStorage.getItem('token');
+    } catch {
+      return false;
+    }
+  }
+  
+  function getCurrentUsername() {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        // 简单模拟获取用户名（实际应该解析JWT token）
+        return 'currentUser'; // 占位符，实际应用中应该从token中解析
+      }
+      return null;
     } catch {
       return null;
     }
   }
 
-  /* ---------------- 构建评论树 ---------------- */
-  function buildTree(flat) {
-    const map = {};
-    const roots = [];
-    flat.forEach((c) => {
-      map[c.comment_id] = { ...c, replies: [] };
-    });
-    flat.forEach((c) => {
-      if (c.parent_id) {
-        map[c.parent_id]?.replies.push(map[c.comment_id]);
+  // 局部刷新：重新获取当前文章的评论列表并更新到 comments
+  async function refreshComments() {
+    try {
+      const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${article.article_id}`, { credentials: "include" });
+      if (res.ok) {
+        const response = await res.json();
+        comments = response.code === "SUCCESS" && response.comments ? response.comments : [];
       } else {
-        roots.push(map[c.comment_id]);
+        console.error("Failed to refresh comments:", res.status);
       }
-    });
-    return roots;
-  }
-
-  /* ---------------- 发表/回复评论 ---------------- */
-  async function postComment() {
-    if (!newComment.trim()) return;
-    const res = await fetch(
-      `${import.meta.env.VITE_API_BASE_URL}/articles/${art.article_id}/comments`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("jwt")
-        },
-        body: JSON.stringify({
-          content: newComment,
-          parent_id: replyTo
-        })
-      }
-    );
-    if (res.ok) {
-      newComment = "";
-      replyTo = null;
-      await loadData();
-    } else {
-      alert("Failed to post comment");
+    } catch (e) {
+      console.error("Error refreshing comments:", e);
     }
   }
 
-  /* ---------------- 删除评论 ---------------- */
-  async function deleteComment(commentId) {
-    if (!confirm("Delete this comment?")) return;
-    const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/articles/comments/${commentId}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: "Bearer " + localStorage.getItem("jwt")
-      }
-    });
-    if (res.ok) await loadData();
-    else alert("Delete failed");
-  }
-
-  /* ---------------- 工具 ---------------- */
+  // 格式化日期
   function formatDate(dt) {
     return new Date(dt).toLocaleString();
+  }
+
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+  
+  // 判断当前用户是否可以编辑/删除文章
+  $: canEditDelete = isLoggedIn() && getCurrentUsername() === article.username;
+  
+  // 跳转到编辑页面
+  function goEdit() {
+    window.location.href = `/articles/${article.article_id}/edit`;
+  }
+  
+  // 删除文章
+  async function deleteArticle() {
+    if (!confirm("Are you sure you want to delete this article? This will also delete all associated comments.")) return;
+    try {
+      const res = await fetch(`${PUBLIC_API_BASE_URL}/articles/${article.article_id}`, {
+        method: "DELETE",
+        credentials: "include"
+      });
+      if (res.ok) {
+        window.location.href = "/articles/my";
+      } else {
+        alert("Delete failed");
+      }
+    } catch (e) {
+      alert("Delete failed");
+    }
   }
 </script>
 
 <svelte:head>
-  <title>{art?.title || "Article"}</title>
+  <title>{article?.title || "Article"}</title>
 </svelte:head>
 
-{#if loading}
-  <p>Loading article…</p>
-{:else if art}
-  <article class="article">
-    <h1>{art.title}</h1>
-    <p class="meta">
-      By <strong>{art.username}</strong> · {formatDate(art.created_at)}
-    </p>
-
-    {#if art.header_image}
-      <img src="{import.meta.env.VITE_API_BASE_URL}{art.header_image}" alt="" class="header-img" />
-    {/if}
-
-    <div class="content">{@html art.content}</div>
-
-    <div class="actions">
-      <LikeButton articleId={art.article_id} />
-    </div>
-
-    <!-- 评论区域 -->
-    <section class="comments">
-      <h2>Comments ({comments.length})</h2>
-
-      {#if user}
-        <div class="comment-box">
-          <textarea
-            bind:value={newComment}
-            placeholder={replyTo ? "Write a reply…" : "Write a comment…"}
-            rows="3"
-          />
-          <div class="comment-buttons">
-            <button class="primary" on:click={postComment}>Post</button>
-            {#if replyTo}
-              <button class="secondary" on:click={() => (replyTo = null)}>Cancel Reply</button>
-            {/if}
-          </div>
-        </div>
-      {:else}
-        <p><a href="/login">Login</a> to leave a comment.</p>
-      {/if}
-
-      <div class="comment-tree">
-        {#each commentTree as c}
-          <Comment
-            {c}
-            {user}
-            {art}
-            on:reply={(e) => (replyTo = e.detail)}
-            on:delete={(e) => deleteComment(e.detail)}
-          />
-        {/each}
+<article class="article">
+  <h1 class="text-2xl font-bold">{article.title}</h1>
+  <div class="author-info">
+    <!-- 作者头像 -->
+    {#if article.avatar}
+      <img src="{BASE}{article.avatar}" alt="{article.username}" class="author-avatar" />
+    {:else}
+      <div class="avatar-placeholder">
+        <span class="avatar-initial">{article.username ? article.username.charAt(0).toUpperCase() : '?'}</span>
       </div>
-    </section>
-  </article>
-{/if}
+    {/if}
+    <div class="author-meta">
+      <span class="author-name">By <strong>{article.username}</strong></span>
+      <span class="publish-date">{formatDate(article.created_at)}</span>
+      {#if article.updated_at && article.updated_at !== article.created_at}
+        <span class="update-date">Updated: {formatDate(article.updated_at)}</span>
+      {/if}
+    </div>
+  </div>
+
+  {#if article.header_image}
+    <img src="{BASE}{article.header_image}" alt="Article header" class="header-img" />
+  {/if}
+
+  <div class="content">{@html article.content}</div>
+
+  <div class="actions">
+    <LikeButton articleId={article.article_id} />   <!-- 点赞功能 -->
+    {#if canEditDelete}                         <!-- 编辑/删除按钮展示控制 -->
+      <button class="btn secondary" on:click={goEdit}>Edit</button>
+      <button class="btn danger" on:click={deleteArticle}>Delete</button>
+    {/if}
+  </div>
+</article>
+
+<hr />
+
+<!-- 评论区域 -->
+<div class="comments-section">
+  <div class="comments-header">
+    <h2>Comments</h2>
+    <button class="toggle-comments-btn" on:click={() => showComments = !showComments}>
+      {showComments ? 'Hide Comments' : 'Show Comments'}
+    </button>
+  </div>
+  
+  {#if showComments}
+    <CommentSection articleId={article.article_id} {comments} on:refresh={refreshComments} />
+  {:else}
+    <p class="comments-hidden">Comments are hidden. Click the button above to show them.</p>
+  {/if}
+</div>
 
 <style>
   .article {
     max-width: 800px;
     margin: 0 auto;
+    padding: 20px;
   }
-  .meta {
+  
+  .author-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
     color: #666;
   }
+  
+  .author-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+  }
+  
+  .avatar-placeholder {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: #e0e0e0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .avatar-initial {
+    font-size: 24px;
+    color: #999;
+  }
+  
+  .author-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  
   .header-img {
     width: 100%;
     max-height: 400px;
     object-fit: cover;
-    margin: 1rem 0;
+    margin: 20px 0;
+    border-radius: 8px;
   }
+  
   .content {
     line-height: 1.7;
-    margin: 2rem 0;
+    margin: 20px 0;
   }
+  
+  .content :global(img) {
+    max-width: 100%;
+  }
+  
   .actions {
-    margin: 2rem 0;
-  }
-  .comments {
-    margin-top: 3rem;
-    border-top: 2px solid #eee;
-    padding-top: 2rem;
-  }
-  .comment-box textarea {
-    width: 100%;
-    padding: 0.5rem;
-    resize: vertical;
-  }
-  .comment-buttons {
-    margin-top: 0.5rem;
+    margin: 20px 0;
     display: flex;
-    gap: 0.5rem;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-  button.primary {
-    background: #0066cc;
-    color: #fff;
+  
+  .btn {
+    padding: 8px 16px;
+    border-radius: 4px;
     border: none;
-    padding: 0.4rem 1rem;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  
+  .btn.secondary {
+    background: #2196F3;
+    color: white;
+  }
+  
+  .btn.danger {
+    background: #f44336;
+    color: white;
+  }
+  
+  .comments-section {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  
+  .comments-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  
+  .toggle-comments-btn {
+    padding: 8px 16px;
+    background-color: #f0f0f0;
+    border: none;
     border-radius: 4px;
     cursor: pointer;
   }
-  button.secondary {
-    background: #ddd;
-    color: #000;
-    border: none;
-    padding: 0.4rem 1rem;
+  
+  .comments-hidden {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+    background-color: #f9f9f9;
     border-radius: 4px;
-    cursor: pointer;
-  }
-  .comment-tree {
-    margin-top: 2rem;
   }
 </style>

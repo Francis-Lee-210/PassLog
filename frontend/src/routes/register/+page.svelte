@@ -286,197 +286,415 @@
 </script>
 
 <svelte:head>
-  <title>Register</title>
+  <title>注册</title>
 </svelte:head>
 
 <Navigation />
 
-<h1>注册</h1>
-
-<form on:submit|preventDefault={handleRegister} enctype="multipart/form-data">
-  <div>
-    <label for="username">用户名 *</label>
-    <input
-      type="text"
-      id="username"
-      bind:value={username}
-      on:blur={checkUsername}
-      on:input={handleInputChange}
-      placeholder="请输入用户名"
-      disabled={isSubmitting}
-      autofocus
-    />
-    {#if usernameStatus === 'checking'}
-      <div>检查中...</div>
-    {:else if usernameStatus === 'available'}
-      <div style="color: green;">用户名可用</div>
-    {:else if usernameStatus === 'taken'}
-      <div style="color: red;">用户名已被使用</div>
-    {/if}
-  </div>
+<div class="register-container">
+  <h1 class="register-title">用户注册</h1>
   
-  <div>
-    <label for="password">密码 *</label>
-    <input
-      type="password"
-      id="password"
-      bind:value={password}
-      on:input={handlePasswordInput}
-      placeholder="请输入密码（至少8位，包含大小写字母、数字和特殊字符）"
-      disabled={isSubmitting}
-    />
+  <form on:submit|preventDefault={handleRegister} enctype="multipart/form-data" class="register-form">
+    <div class="form-group">
+      <label for="username">用户名 *</label>
+      <input
+        type="text"
+        id="username"
+        bind:value={username}
+        on:blur={checkUsername}
+        on:input={handleInputChange}
+        placeholder="请输入用户名"
+        disabled={isSubmitting}
+        autofocus
+        class="form-input"
+      />
+      {#if usernameStatus === 'checking'}
+        <div class="status-message checking">检查中...</div>
+      {:else if usernameStatus === 'available'}
+        <div class="status-message success">用户名可用</div>
+      {:else if usernameStatus === 'taken'}
+        <div class="status-message error">用户名已被使用</div>
+      {/if}
+    </div>
     
-    <!-- 密码强度指示器 -->
-    {#if passwordStrength.strength > 0}
-      <div style="margin-top: 5px;">
-        <div style="display: flex; align-items: center;">
-          <div style="color: {passwordStrength.color}; font-weight: bold;">
+    <div class="form-group">
+      <label for="password">密码 *</label>
+      <input
+        type="password"
+        id="password"
+        bind:value={password}
+        on:input={handlePasswordInput}
+        placeholder="请输入密码（至少8位，包含大小写字母、数字和特殊字符）"
+        disabled={isSubmitting}
+        class="form-input"
+      />
+      
+      <!-- 密码强度指示器 -->
+      {#if passwordStrength.strength > 0}
+        <div class="password-strength-container">
+          <div class="strength-label" style="color: {passwordStrength.color};">
             {passwordStrength.message}
           </div>
+          
+          <!-- 密码强度进度条 -->
+          <div class="strength-bar">
+            <div 
+              class="strength-progress"
+              style={`width: ${passwordStrength.strength * 20}%; background-color: ${passwordStrength.color};`}
+            ></div>
+          </div>
+          
+          <!-- 密码强度反馈 -->
+          <div class="strength-feedback">
+            {#each passwordStrength.feedback as item}
+              <div class={item.startsWith('✓') ? 'feedback-success' : 'feedback-error'}>
+                {item}
+              </div>
+            {/each}
+          </div>
         </div>
-        
-        <!-- 密码强度进度条 -->
-        <div style="width: 100%; height: 6px; background-color: #eee; margin: 5px 0;">
-          <div 
-            style={`height: 100%; width: ${passwordStrength.strength * 20}%; background-color: ${passwordStrength.color};`}
-          ></div>
+      {/if}
+    </div>
+    
+    <div class="form-group">
+      <label for="confirmPassword">确认密码 *</label>
+      <input
+        type="password"
+        id="confirmPassword"
+        bind:value={confirmPassword}
+        on:input={handleConfirmPasswordInput}
+        placeholder="请再次输入密码"
+        disabled={isSubmitting}
+        class="form-input"
+      />
+      {#if confirmPassword && !passwordMatch}
+        <div class="status-message error">密码不匹配</div>
+      {/if}
+    </div>
+    
+    <div class="form-group">
+      <label for="real_name">真实姓名 *</label>
+      <input
+        type="text"
+        id="real_name"
+        bind:value={real_name}
+        on:input={handleInputChange}
+        placeholder="请输入真实姓名"
+        disabled={isSubmitting}
+        class="form-input"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="birthday">出生日期 *</label>
+      <input
+        type="date"
+        id="birthday"
+        bind:value={birthday}
+        on:input={handleInputChange}
+        disabled={isSubmitting}
+        class="form-input"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="bio">个人简介</label>
+      <textarea
+        id="bio"
+        bind:value={bio}
+        on:input={handleInputChange}
+        placeholder="请输入个人简介"
+        rows="3"
+        disabled={isSubmitting}
+        class="form-input"
+      ></textarea>
+    </div>
+    
+    <div class="form-group">
+      <label for="avatar">头像</label>
+      <input
+        type="file"
+        id="avatar"
+        accept="image/jpeg,image/png,image/webp"
+        on:change={handleAvatarChange}
+        disabled={isSubmitting}
+        class="file-input"
+      />
+      
+      <!-- 头像预览 -->
+      {#if avatarPreview}
+        <div class="avatar-preview">
+          <img src={avatarPreview} alt="头像预览" class="preview-image" />
         </div>
-        
-        <!-- 密码强度反馈 -->
-        <div style="font-size: 0.8em;">
-          {#each passwordStrength.feedback as item}
-            <div style={`color: ${item.startsWith('✓') ? '#4CAF50' : '#F44336'};`}>
-              {item}
-            </div>
-          {/each}
+      {/if}
+      
+      <!-- 文件名显示 -->
+      {#if avatarFile}
+        <div class="file-info">
+          已选择文件: {avatarFile.name}
+          <button type="button" on:click={clearAvatar} disabled={isSubmitting} class="remove-button">
+            移除
+          </button>
         </div>
+      {/if}
+      
+      <!-- 头像错误信息 -->
+      {#if avatarError}
+        <div class="status-message error">{avatarError}</div>
+      {/if}
+      
+      <!-- 提示信息 -->
+      <div class="file-hint">
+        支持JPG、PNG、WEBP格式，文件大小不超过10MB
+      </div>
+    </div>
+    
+    {#if error}
+      <div class="message-container error">
+        {error}
       </div>
     {/if}
-  </div>
-  
-  <div>
-    <label for="confirmPassword">确认密码 *</label>
-    <input
-      type="password"
-      id="confirmPassword"
-      bind:value={confirmPassword}
-      on:input={handleConfirmPasswordInput}
-      placeholder="请再次输入密码"
-      disabled={isSubmitting}
-    />
-    {#if confirmPassword && !passwordMatch}
-      <div style="color: red;">密码不匹配</div>
-    {/if}
-  </div>
-  
-  <div>
-    <label for="real_name">真实姓名 *</label>
-    <input
-      type="text"
-      id="real_name"
-      bind:value={real_name}
-      on:input={handleInputChange}
-      placeholder="请输入真实姓名"
-      disabled={isSubmitting}
-    />
-  </div>
-  
-  <div>
-    <label for="birthday">出生日期 *</label>
-    <input
-      type="date"
-      id="birthday"
-      bind:value={birthday}
-      on:input={handleInputChange}
-      disabled={isSubmitting}
-    />
-  </div>
-  
-  <div>
-    <label for="bio">个人简介</label>
-    <textarea
-      id="bio"
-      bind:value={bio}
-      on:input={handleInputChange}
-      placeholder="请输入个人简介"
-      rows="3"
-      disabled={isSubmitting}
-    ></textarea>
-  </div>
-  
-  <div>
-    <label for="avatar">头像</label>
-    <input
-      type="file"
-      id="avatar"
-      accept="image/jpeg,image/png,image/webp"
-      on:change={handleAvatarChange}
-      disabled={isSubmitting}
-    />
     
-    <!-- 头像预览 -->
-    {#if avatarPreview}
-      <div style="margin-top: 10px;">
-        <img src={avatarPreview} alt="头像预览" style="max-width: 150px; max-height: 150px; border-radius: 50%;" />
+    {#if success}
+      <div class="message-container success">
+        {success}
       </div>
     {/if}
     
-    <!-- 文件名显示 -->
-    {#if avatarFile}
-      <div style="margin-top: 5px;">
-        已选择文件: {avatarFile.name}
-        <button type="button" on:click={clearAvatar} disabled={isSubmitting} style="margin-left: 10px;">
-          移除
-        </button>
-      </div>
-    {/if}
+    <button 
+      type="submit" 
+      disabled={isSubmitting} 
+      class="register-button"
+    >
+      {#if isLoading}
+        <span class="loading-spinner">
+          <svg class="spinner" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle class="spinner-path" cx="12" cy="12" r="10" stroke="currentColor" />
+          </svg>
+          注册中...
+        </span>
+      {:else}
+        注册
+      {/if}
+    </button>
     
-    <!-- 头像错误信息 -->
-    {#if avatarError}
-      <div style="color: red; margin-top: 5px;">{avatarError}</div>
-    {/if}
-    
-    <!-- 提示信息 -->
-    <div style="font-size: 0.8em; color: #666; margin-top: 5px;">
-      支持JPG、PNG、WEBP格式，文件大小不超过10MB
+    <div class="login-link">
+      已有账号？<a href="/login">立即登录</a>
     </div>
-  </div>
-  
-  {#if error}
-    <div style="color: red; margin-top: 15px; padding: 10px; background-color: #ffebee; border-radius: 4px;">
-      {error}
-    </div>
-  {/if}
-  
-  {#if success}
-    <div style="color: green; margin-top: 15px; padding: 10px; background-color: #e8f5e9; border-radius: 4px;">
-      {success}
-    </div>
-  {/if}
-  
-  <button 
-    type="submit" 
-    disabled={isSubmitting} 
-    style="margin-top: 15px; padding: 10px 20px; cursor: {isSubmitting ? 'not-allowed' : 'pointer'};"
-  >
-    {#if isLoading}
-      <span style="display: inline-flex; align-items: center;">
-        <svg style="animation: spin 1s linear infinite; margin-right: 8px;" width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle style="stroke-width:4; stroke-dasharray:40; stroke-dashoffset:20;" cx="12" cy="12" r="10" stroke="currentColor" />
-        </svg>
-        注册中...
-      </span>
-    {:else}
-      注册
-    {/if}
-  </button>
-</form>
-
-<p style="margin-top: 15px;">已有账号？<a href="/login">立即登录</a></p>
+  </form>
+</div>
 
 <style>
   @keyframes spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+  }
+  
+  .register-container {
+    max-width: 500px;
+    margin: 40px auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .register-title {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+  }
+  
+  .register-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .form-group label {
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #555;
+  }
+  
+  .form-input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  
+  .form-input:focus {
+    outline: none;
+    border-color: #2196F3;
+  }
+  
+  .file-input {
+    padding: 5px;
+  }
+  
+  .status-message {
+    margin-top: 5px;
+    font-size: 0.9em;
+  }
+  
+  .status-message.success {
+    color: #4CAF50;
+  }
+  
+  .status-message.error {
+    color: #F44336;
+  }
+  
+  .status-message.checking {
+    color: #FF9800;
+  }
+  
+  .password-strength-container {
+    margin-top: 5px;
+  }
+  
+  .strength-label {
+    font-weight: bold;
+  }
+  
+  .strength-bar {
+    width: 100%;
+    height: 6px;
+    background-color: #eee;
+    margin: 5px 0;
+    border-radius: 3px;
+  }
+  
+  .strength-progress {
+    height: 100%;
+    border-radius: 3px;
+  }
+  
+  .strength-feedback {
+    font-size: 0.8em;
+  }
+  
+  .feedback-success {
+    color: #4CAF50;
+  }
+  
+  .feedback-error {
+    color: #F44336;
+  }
+  
+  .avatar-preview {
+    margin-top: 10px;
+  }
+  
+  .preview-image {
+    max-width: 150px;
+    max-height: 150px;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+  }
+  
+  .file-info {
+    margin-top: 5px;
+    font-size: 0.9em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .remove-button {
+    padding: 2px 8px;
+    background-color: #f44336;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8em;
+  }
+  
+  .remove-button:hover {
+    background-color: #d32f2f;
+  }
+  
+  .file-hint {
+    font-size: 0.8em;
+    color: #666;
+    margin-top: 5px;
+  }
+  
+  .message-container {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  
+  .message-container.error {
+    background-color: #ffebee;
+    color: #F44336;
+  }
+  
+  .message-container.success {
+    background-color: #e8f5e9;
+    color: #4CAF50;
+  }
+  
+  .register-button {
+    padding: 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  .register-button:hover {
+    background-color: #45a049;
+  }
+  
+  .register-button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+  }
+  
+  .loading-spinner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+  
+  .spinner-path {
+    stroke-width: 4;
+    stroke-dasharray: 40;
+    stroke-dashoffset: 20;
+  }
+  
+  .login-link {
+    text-align: center;
+    margin-top: 15px;
+  }
+  
+  .login-link a {
+    color: #2196F3;
+    text-decoration: none;
+  }
+  
+  .login-link a:hover {
+    text-decoration: underline;
   }
 </style>

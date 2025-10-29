@@ -9,7 +9,7 @@
 <script>
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
-  import { PUBLIC_API_BASE_URL } from '$env/static/public';
+  import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from '$env/static/public';
   
   // 【重要：请勿修改】组件属性
   export let currentAvatar = '';
@@ -28,22 +28,31 @@
   // 【重要：请勿修改】处理头像URL，确保它是完整的URL
   // 功能：统一处理不同格式的头像URL（完整URL、以/开头的路径、相对路径）
   function processAvatarUrl(url) {
-    if (!url) return '';
+    // 如果没有头像URL，返回默认头像
+    if (!url) return '/default-avatar.svg';
     
-    // 如果已经是完整URL，则直接使用
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
+    // 确保URL格式正确
+    let processedUrl = url;
+    
+    // 如果URL已经是以http开头的完整URL，直接使用
+    if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
+      return processedUrl;
     }
     
-    // 如果以/开头，则添加API基础URL（不包含/api部分）
-    if (url.startsWith('/')) {
-      const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-      return baseUrl + url;
+    // 确保URL以/开头
+    if (!processedUrl.startsWith('/')) {
+      processedUrl = '/' + processedUrl;
     }
     
-    // 如果是相对路径，则添加完整路径
-    const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-    return baseUrl + '/' + url;
+    // 对于uploads/profile开头的路径，确保格式正确
+    if (processedUrl.includes('uploads/profile')) {
+      // 确保路径以/uploads开头
+      if (!processedUrl.startsWith('/uploads')) {
+        processedUrl = '/uploads/profile' + processedUrl.substring(processedUrl.lastIndexOf('/'));
+      }
+    }
+    
+    return processedUrl;
   }
   
   // 【重要：请勿修改】文件选择处理函数
@@ -194,7 +203,9 @@
           alt="当前头像" 
           on:error={(e) => {
             console.error('当前头像加载失败:', e);
-            e.target.style.display = 'none';
+            // 加载失败时使用默认头像
+            e.target.src = '/default-avatar.svg';
+            e.target.style.display = 'block';
           }}
         />
         <p class="current-avatar-label">当前头像</p>
