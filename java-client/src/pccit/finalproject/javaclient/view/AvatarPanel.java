@@ -23,17 +23,29 @@ public class AvatarPanel extends JPanel {
         if (user == null) {
             nameLabel.setText("");
             avatarLabel.setIcon(null);
+            avatarLabel.setText("");
             return;
         }
         nameLabel.setText(user.getUsername());
+        // 在开始加载前清除avatarLabel的所有内容
+        SwingUtilities.invokeLater(() -> {
+            avatarLabel.setIcon(null);
+            avatarLabel.setText("");
+        });
         new Thread(() -> {
             try {
                 byte[] imageData = API.getAvatar(user.getProfile_pic_url());
                 Image img = ImageIO.read(new ByteArrayInputStream(imageData))
                         .getScaledInstance(100, 100, Image.SCALE_SMOOTH);
-                SwingUtilities.invokeLater(() -> avatarLabel.setIcon(new ImageIcon(img)));
+                SwingUtilities.invokeLater(() -> {
+                    avatarLabel.setIcon(new ImageIcon(img));
+                    avatarLabel.setText(""); // 确保没有文本
+                });
             } catch (Exception e) {
-                SwingUtilities.invokeLater(() -> avatarLabel.setText("No image"));
+                SwingUtilities.invokeLater(() -> {
+                    avatarLabel.setIcon(null); // 确保没有图标
+                    avatarLabel.setText("No image");
+                });
             }
         }).start();
     }
