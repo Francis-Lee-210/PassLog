@@ -1,6 +1,6 @@
 <!-- 
   页面名称：个人资料页面
-  功能说明：展示当前登录用户的个人信息，支持头像查看和上传
+  功能说明：展示当前登录用户的个人信息，支持编辑个人资料和上传头像
   作者：开发者名字
   协作说明：UI开发人员请只修改HTML结构和CSS样式部分，保留script中的交互逻辑
   重要提示：修改时请保留所有class名称，仅调整样式属性
@@ -13,69 +13,45 @@
   import AvatarUpload from '$lib/components/AvatarUpload.svelte';
   import Navigation from '$lib/components/Navigation.svelte';
   import { goto } from '$app/navigation';
-  import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from '$env/static/public';
+  import { PUBLIC_API_BASE_URL } from '$env/static/public';
   
   const http = makeClient();
   
   let user = null;
   let isLoading = true;
   let error = '';
-  let editing = false;
-  let editForm = {
-    username: '',
-    real_name: '',
-    birthday: '',
-    bio: ''
-  };
+  let isEditing = false;
+  let editForm = {};
+  let saveError = '';
+  let saveSuccess = false;
   
-  // 【重要：请勿修改】获取用户信息
-  // 功能：从后端API获取当前登录用户的详细信息
-  // 注意：包含头像URL处理逻辑，确保能正确构建可访问的图片链接
+  // 新增：用于引用AvatarUpload组件的实例
+  let avatarUploadComponent = null;
+  // 新增：标记是否有新的头像需要上传
+  let hasNewAvatar = false;
+  
   async function fetchUserProfile() {
     try {
       isLoading = true;
       error = '';
       
-      // 使用预定义的API URL获取当前登录用户信息
       const response = await http.get(urls.users.currentUser);
       
-      // 处理API响应格式，提取用户数据
-      const userData = response.user || response;
-      
-      // 处理头像URL，确保它是完整的URL
-      if (!userData.profile_pic_url) {
-        // 如果没有头像URL，使用默认头像
-        userData.profile_pic_url = '/default-avatar.svg';
-      } else {
-        // 确保URL格式正确
-        let processedUrl = userData.profile_pic_url;
-        
-        // 如果URL已经是以http开头的完整URL，直接使用
-        if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
-          userData.profile_pic_url = processedUrl;
+      if (response.profile_pic_url) {
+        if (response.profile_pic_url.startsWith('http://') || response.profile_pic_url.startsWith('https://')) {
+          response.profile_pic_url = response.profile_pic_url;
+        } else if (response.profile_pic_url.startsWith('/')) {
+          const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+          response.profile_pic_url = baseUrl + response.profile_pic_url;
         } else {
-          // 确保URL以/开头
-          if (!processedUrl.startsWith('/')) {
-            processedUrl = '/' + processedUrl;
-          }
-          
-          // 对于uploads/profile开头的路径，确保格式正确
-          if (processedUrl.includes('uploads/profile')) {
-            // 确保路径以/uploads开头
-            if (!processedUrl.startsWith('/uploads')) {
-              processedUrl = '/uploads/profile' + processedUrl.substring(processedUrl.lastIndexOf('/'));
-            }
-          }
-          
-          userData.profile_pic_url = processedUrl;
+          const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+          response.profile_pic_url = baseUrl + '/' + response.profile_pic_url;
         }
       }
       
-      user = userData;
+      user = response;
       
-      // 初始化编辑表单
       editForm = {
-        username: user.username || '',
         real_name: user.real_name || '',
         birthday: user.birthday || '',
         bio: user.bio || ''
@@ -86,7 +62,6 @@
       console.error('获取用户信息失败:', err);
       
       if (err.status === 401) {
-        // 未授权，跳转到登录页
         error = '请先登录';
         setTimeout(() => {
           goto('/login');
@@ -99,159 +74,116 @@
     }
   }
   
-  // 【重要：请勿修改】头像上传成功回调
-  // 功能：处理头像上传成功后的逻辑，更新用户头像显示
-  // 注意：包含头像URL处理逻辑，确保能正确构建可访问的图片链接
   function handleAvatarUploadSuccess(response) {
-    if (response.profilePicUrl || response.avatarUrl) {
+    // 适应新的回调参数格式
+    if (response.hasNewAvatar) {
+      hasNewAvatar = true;
+      // 不需要立即更新头像URL，等待保存时一起处理
+    } else if (response.profilePicUrl || response.avatarUrl) {
+      // 兼容保存时上传的情况
       const newAvatarUrl = response.profilePicUrl || response.avatarUrl;
       
-      // 处理头像URL，确保它是完整的URL
-      if (!newAvatarUrl) {
-        // 如果没有头像URL，使用默认头像
-        user.profile_pic_url = '/default-avatar.svg';
+      if (newAvatarUrl.startsWith('http://') || newAvatarUrl.startsWith('https://')) {
+        user.profile_pic_url = newAvatarUrl;
+      } else if (newAvatarUrl.startsWith('/')) {
+        const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+        user.profile_pic_url = baseUrl + newAvatarUrl;
       } else {
-        // 确保URL格式正确
-        let processedUrl = newAvatarUrl;
-        
-        // 如果URL已经是以http开头的完整URL，直接使用
-        if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
-          user.profile_pic_url = processedUrl;
-        } else {
-          // 确保URL以/开头
-          if (!processedUrl.startsWith('/')) {
-            processedUrl = '/' + processedUrl;
-          }
-          
-          // 对于uploads/profile开头的路径，确保格式正确
-          if (processedUrl.includes('uploads/profile')) {
-            // 确保路径以/uploads开头
-            if (!processedUrl.startsWith('/uploads')) {
-              processedUrl = '/uploads/profile' + processedUrl.substring(processedUrl.lastIndexOf('/'));
-            }
-          }
-          
-          user.profile_pic_url = processedUrl;
-        }
+        const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+        user.profile_pic_url = baseUrl + '/' + newAvatarUrl;
       }
     }
-    // 这里可以添加其他成功处理逻辑
   }
   
-  // 【重要：请勿修改】页面加载时获取用户信息
-  onMount(() => {
-    fetchUserProfile();
-  });
-  
-  // 开始编辑个人资料
   function startEditing() {
-    editing = true;
-  }
-  
-  // 取消编辑
-  function cancelEditing() {
-    editing = false;
-    // 重置编辑表单
+    saveError = '';
+    saveSuccess = false;
+    hasNewAvatar = false;
+    
     editForm = {
-      username: user.username || '',
       real_name: user.real_name || '',
       birthday: user.birthday || '',
       bio: user.bio || ''
     };
+    
+    isEditing = true;
   }
   
-  // 保存个人资料
+  function cancelEditing() {
+    isEditing = false;
+    saveError = '';
+    saveSuccess = false;
+    hasNewAvatar = false;
+    // 重置头像上传组件状态
+    if (avatarUploadComponent && avatarUploadComponent.selectedFile) {
+      avatarUploadComponent.selectedFile = null;
+      // 触发组件内部的取消逻辑
+      const cancelUploadMethod = avatarUploadComponent.cancelUpload;
+      if (typeof cancelUploadMethod === 'function') {
+        cancelUploadMethod();
+      }
+    }
+  }
+  
   async function saveProfile() {
     try {
-      // 创建FormData以支持文件上传
-      const formData = new FormData();
+      saveError = '';
+      saveSuccess = false;
       
-      // 添加文本字段
-      formData.append('username', editForm.username);
-      formData.append('real_name', editForm.real_name);
-      formData.append('birthday', editForm.birthday);
-      formData.append('bio', editForm.bio);
-      
-      // 发送更新请求
-      const response = await http.put(urls.users.update || '/api/users', formData);
-      
-      // 更新本地用户信息
-      user = response;
-      
-      // 处理头像URL，确保它是完整的URL
-      if (!user.profile_pic_url) {
-        // 如果没有头像URL，使用默认头像
-        user.profile_pic_url = '/default-avatar.svg';
-      } else {
-        // 确保URL格式正确
-        let processedUrl = user.profile_pic_url;
-        
-        // 如果URL已经是以http开头的完整URL，直接使用
-        if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
-          user.profile_pic_url = processedUrl;
-        } else {
-          // 确保URL以/开头
-          if (!processedUrl.startsWith('/')) {
-            processedUrl = '/' + processedUrl;
-          }
-          
-          // 对于uploads/profile开头的路径，确保格式正确
-          if (processedUrl.includes('uploads/profile')) {
-            // 确保路径以/uploads开头
-            if (!processedUrl.startsWith('/uploads')) {
-              processedUrl = '/uploads/profile' + processedUrl.substring(processedUrl.lastIndexOf('/'));
-            }
-          }
-          
-          user.profile_pic_url = processedUrl;
-        }
+      // 步骤1：如果有新头像，先上传头像
+      let avatarResponse = null;
+      if (hasNewAvatar && avatarUploadComponent && avatarUploadComponent.uploadAvatar) {
+        avatarResponse = await avatarUploadComponent.uploadAvatar();
       }
       
-      editing = false;
-      alert('个人资料更新成功');
+      // 步骤2：保存用户资料
+      // 创建安全的更新数据对象，确保没有undefined值
+      const updateData = {
+        real_name: editForm.real_name || '',
+        birthday: editForm.birthday || '',
+        bio: editForm.bio || ''
+      };
+      
+      const response = await http.put(urls.users.updateProfile, updateData);
+      
+      // 步骤3：安全地更新用户数据
+      if (response) {
+        user.real_name = response.real_name || '';
+        user.birthday = response.birthday || '';
+        user.bio = response.bio || '';
+      }
+      
+      // 步骤4：处理头像上传响应
+      if (avatarResponse) {
+        handleAvatarUploadSuccess(avatarResponse);
+      }
+      
+      // 重置状态
+      hasNewAvatar = false;
+      saveSuccess = true;
+      isEditing = false;
+      
+      setTimeout(() => {
+        saveSuccess = false;
+      }, 3000);
     } catch (err) {
-      console.error('更新个人资料失败:', err);
-      alert('更新个人资料失败: ' + (err.message || '未知错误'));
+      console.error('保存个人资料失败:', err);
+      // 安全地获取错误信息
+      saveError = (err && err.message) ? String(err.message) : '保存个人资料失败，请重试';
+      
+      setTimeout(() => {
+        saveError = '';
+      }, 3000);
     }
   }
   
-  // 退出登录
-  async function handleLogout() {
-    try {
-      await http.post(urls.auth.logout || '/api/logout');
-      goto('/login');
-    } catch (err) {
-      console.error('退出登录失败:', err);
-      // 即使失败也跳转到登录页
-      goto('/login');
-    }
-  }
-  
-  // 删除账号
-  async function deleteAccount() {
-    // 二次确认
-    if (!confirm('警告：删除您的账号将永久移除所有文章和评论。此操作无法撤销。您确定要删除账号吗？')) {
-      return;
-    }
-    
-    // 最终确认
-    if (!confirm('最终警告：这将完全删除您的账号和所有相关数据。无法恢复这些信息。您仍要继续吗？')) {
-      return;
-    }
-    
-    try {
-      await http.delete(urls.users.delete || '/api/users');
-      alert('账号已成功删除');
-      goto('/login');
-    } catch (err) {
-      console.error('删除账号失败:', err);
-      alert('删除账号失败: ' + (err.message || '未知错误'));
-    }
-  }
+  onMount(() => {
+    fetchUserProfile();
+  });
 </script>
 
 <svelte:head>
-  <title>账号设置</title>
+  <title>个人资料</title>
 </svelte:head>
 
 <!-- 导航栏组件 - 可修改样式，保留组件引用 -->
@@ -273,7 +205,7 @@
 {:else if user}
   <!-- 个人资料主容器 - 可修改样式 -->
   <div class="profile-container">
-    <h1 class="profile-title">账号设置</h1>
+    <h1 class="profile-title">个人资料</h1>
     
     <!-- 用户头像区域 - 可修改样式 -->
     <div class="avatar-section">
@@ -284,14 +216,12 @@
           alt="{user.username}的头像" 
           on:error={(e) => {
             console.error('头像加载失败:', e);
-            // 加载失败时使用默认头像
-            e.target.src = '/default-avatar.svg';
-            e.target.style.display = 'block';
+            e.target.style.display = 'none';
           }}
         />
       {:else}
         <div class="avatar-placeholder">
-          <span class="avatar-initial">{user.username ? user.username.charAt(0).toUpperCase() : '?'}</span>
+          <span class="avatar-initial">{user.username.charAt(0).toUpperCase()}</span>
         </div>
       {/if}
     </div>
@@ -300,7 +230,78 @@
     <div class="user-info-section">
       <h2 class="username-display">用户名: {user.username}</h2>
       
-      {#if !editing}
+      {#if isEditing}
+        <!-- 编辑模式下的表单 -->
+        <div class="edit-form">
+          <div class="form-group">
+            <label for="real_name">真实姓名:</label>
+            <input 
+              type="text" 
+              id="real_name" 
+              bind:value={editForm.real_name} 
+              placeholder="请输入真实姓名"
+              class="form-input"
+            />
+          </div>
+          
+          <div class="form-group">
+            <label for="birthday">出生日期:</label>
+            <input 
+              type="date" 
+              id="birthday" 
+              bind:value={editForm.birthday} 
+              class="form-input"
+            />
+          </div>
+          
+          <div class="form-group">
+            <label for="bio">个人简介:</label>
+            <textarea 
+              id="bio" 
+              bind:value={editForm.bio} 
+              placeholder="请输入个人简介"
+              rows="4"
+              class="form-textarea"
+            ></textarea>
+          </div>
+          
+          <!-- 头像管理区域 - 编辑模式下显示 -->
+          <div>
+            <h3>修改头像</h3>
+            <!-- 头像上传组件 - 只在编辑模式显示 -->
+            <AvatarUpload 
+              bind:this={avatarUploadComponent}
+              currentAvatar={user.profile_pic_url || ''} 
+              userId={user.id || user.user_id} 
+              onUploadSuccess={handleAvatarUploadSuccess}
+            />
+          </div>
+          
+          <!-- 保存/取消按钮 -->
+          <div class="edit-action-buttons">
+            <button type="button" class="save-button" on:click={saveProfile}>
+              保存修改
+            </button>
+            <button type="button" class="cancel-button" on:click={cancelEditing}>
+              取消
+            </button>
+          </div>
+          
+          <!-- 保存状态提示 -->
+          {#if saveError}
+            <div class="save-error-message">
+              <p>{saveError}</p>
+            </div>
+          {/if}
+          
+          {#if saveSuccess}
+            <div class="save-success-message">
+              <p>个人资料保存成功！</p>
+            </div>
+          {/if}
+        </div>
+      {:else}
+        <!-- 显示模式下的信息 -->
         <div class="info-details">
           <p class="info-item"><strong>真实姓名:</strong> {user.real_name || '未设置'}</p>
           
@@ -317,65 +318,13 @@
           {/if}
         </div>
         
-        <button class="edit-button" on:click={startEditing}>编辑个人资料</button>
-      {:else}
-        <div class="edit-form">
-          <div class="form-item">
-            <label for="username">用户名:</label>
-            <input type="text" id="username" bind:value={editForm.username} />
-          </div>
-          
-          <div class="form-item">
-            <label for="real_name">真实姓名:</label>
-            <input type="text" id="real_name" bind:value={editForm.real_name} />
-          </div>
-          
-          <div class="form-item">
-            <label for="birthday">出生日期:</label>
-            <input type="date" id="birthday" bind:value={editForm.birthday} />
-          </div>
-          
-          <div class="form-item">
-            <label for="bio">个人简介:</label>
-            <textarea id="bio" bind:value={editForm.bio} rows="4"></textarea>
-          </div>
-          
-          <div class="form-actions">
-            <button class="save-button" on:click={saveProfile}>保存更改</button>
-            <button class="cancel-button" on:click={cancelEditing}>取消</button>
-          </div>
+        <!-- 操作按钮区域 - 显示模式下 -->
+        <div class="action-buttons-section">
+          <button type="button" class="edit-button" on:click={startEditing}>
+            修改个人资料
+          </button>
+          <a href="/" class="back-button">返回首页</a>
         </div>
-      {/if}
-    </div>
-    
-    <!-- 头像管理区域 - 可修改样式 -->
-    {#if !editing}
-      <div class="avatar-management-section">
-        <h3 class="section-title">头像管理</h3>
-        <!-- 头像上传组件 - 保留组件引用，可修改外层容器样式 -->
-        <AvatarUpload 
-          currentAvatar={user.profile_pic_url || ''} 
-          userId={user.id || user.user_id} 
-          onUploadSuccess={handleAvatarUploadSuccess}
-        />
-      </div>
-    {/if}
-    
-    <!-- 删除账号区域 -->
-    {#if !editing}
-      <div class="delete-account-section">
-        <h3 class="section-title danger-title">危险区域</h3>
-        <p class="danger-warning">删除您的账号将永久移除所有文章和评论。此操作无法撤销。</p>
-        <button class="delete-account-button" on:click={deleteAccount}>删除账号</button>
-      </div>
-    {/if}
-    
-    <!-- 操作按钮区域 - 可修改样式 -->
-    <div class="action-buttons-section">
-      {#if !editing}
-        <a href="/articles/my" class="my-articles-button">我的文章</a>
-        <a href="/" class="back-button">返回首页</a>
-        <button class="logout-button" on:click={handleLogout}>退出登录</button>
       {/if}
     </div>
   </div>
@@ -482,48 +431,92 @@
   .action-buttons-section {
     margin-top: 30px;
     text-align: center;
-  }
-  
-  .back-button, .my-articles-button, .edit-button, .save-button, .cancel-button, .logout-button, .delete-account-button {
-    padding: 8px 16px;
-    margin: 5px;
-    text-decoration: none;
-    border-radius: 4px;
-    display: inline-block;
-    cursor: pointer;
-    border: none;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
   }
   
   .back-button {
+    padding: 8px 16px;
     background-color: #4CAF50;
     color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    display: inline-block;
+    border: none;
+    cursor: pointer;
   }
   
   .back-button:hover {
     background-color: #45a049;
   }
   
-  .my-articles-button {
+  /* 新增：编辑按钮样式 */
+  .edit-button {
+    padding: 8px 16px;
     background-color: #2196F3;
     color: white;
-  }
-  
-  .my-articles-button:hover {
-    background-color: #0b7dda;
-  }
-  
-  .edit-button {
-    background-color: #FF9800;
-    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
   }
   
   .edit-button:hover {
-    background-color: #e68900;
+    background-color: #1976D2;
+  }
+  
+  /* 新增：编辑表单样式 */
+  .edit-form {
+    margin-top: 20px;
+  }
+  
+  .form-group {
+    margin-bottom: 15px;
+  }
+  
+  .form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #555;
+  }
+  
+  .form-input,
+  .form-textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  
+  .form-input:focus,
+  .form-textarea:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+  }
+  
+  .form-textarea {
+    resize: vertical;
+  }
+  
+  /* 新增：编辑操作按钮样式 */
+  .edit-action-buttons {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   
   .save-button {
+    padding: 8px 16px;
     background-color: #4CAF50;
     color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
   }
   
   .save-button:hover {
@@ -531,76 +524,41 @@
   }
   
   .cancel-button {
+    padding: 8px 16px;
     background-color: #f44336;
     color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
   }
   
   .cancel-button:hover {
     background-color: #d32f2f;
   }
   
-  .logout-button {
-    background-color: #757575;
-    color: white;
-  }
-  
-  .logout-button:hover {
-    background-color: #616161;
-  }
-  
-  /* 编辑表单样式 */
-  .edit-form {
-    margin-top: 20px;
-  }
-  
-  .form-item {
-    margin-bottom: 15px;
-  }
-  
-  .form-item label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-  }
-  
-  .form-item input, .form-item textarea {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #ddd;
+  /* 新增：保存状态提示样式 */
+  .save-error-message {
+    margin-top: 15px;
+    padding: 10px;
+    background-color: #ffebee;
+    border-left: 4px solid #f44336;
+    color: #c62828;
     border-radius: 4px;
   }
   
-  .form-actions {
-    text-align: center;
-    margin-top: 20px;
+  .save-success-message {
+    margin-top: 15px;
+    padding: 10px;
+    background-color: #e8f5e9;
+    border-left: 4px solid #4CAF50;
+    color: #2e7d32;
+    border-radius: 4px;
   }
   
-  /* 删除账号区域样式 */
-  .delete-account-section {
-    margin-top: 40px;
-    padding: 20px;
-    background-color: #ffebee;
-    border-radius: 8px;
-    border: 1px solid #ffcdd2;
-  }
-  
-  .danger-title {
-    color: #c62828;
-    margin-top: 0;
-  }
-  
-  .danger-warning {
-    color: #b71c1c;
-    font-weight: bold;
-  }
-  
-  .delete-account-button {
-    background-color: #f44336;
-    color: white;
-    font-weight: bold;
-  }
-  
-  .delete-account-button:hover {
-    background-color: #d32f2f;
+  /* 确保在编辑模式下头像管理区域有适当的样式 */
+  .edit-form .avatar-management-section {
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
   }
 </style>

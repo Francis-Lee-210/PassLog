@@ -1,26 +1,35 @@
-<!-- 新建文章页面 -->
+<!-- 新建文章页面：标题输入、头图选择、富文本编辑器、发布与反馈 -->
 <script>
-  import TinyEditor from '$lib/components/TinyEditor.svelte';
-  import { makeClient } from '$lib/js/http';
-  import urls from '$lib/js/api-urls';
-  import { PUBLIC_API_BASE_URL } from '$env/static/public';
-  const API = PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
-  const http = makeClient();
-  import Navigation from '$lib/components/Navigation.svelte';
-  let title = "";
-  let content = "";
-  let headerFile = null;
-  let creating = false;
-  let error = '';
+  // 引入富文本编辑器组件，用于编辑正文内容（HTML）
+  import TinyEditor from "$lib/components/TinyEditor.svelte";
+  // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
+  import { makeClient } from "$lib/js/http.js";
+  // 引入统一的 API 路径配置（articles.create 等）
+  import urls from "$lib/js/api-urls.js";
 
+  const http = makeClient(); // 创建带授权的 HTTP 客户端实例
+
+  // 页面状态：标题、正文、头图文件、发布中状态、错误信息
+  let title = "";
+  let content = ""; // TinyEditor 双向绑定编辑器内容
+  let headerFile = null; // 用户选择的文章头图文件（可选）
+  let creating = false; // 发布按钮禁用与“Publishing...”显示依据
+  let error = ""; // 错误提示文案
+
+  // 头图选择事件：读取用户选中的图片文件
   function onHeaderSelect(e) {
-    const file = e.target.files[0];
-    if (file) {
-      headerFile = file;
-    }
+    headerFile = e.target.files?.[0] || null;
   }
 
+  // 提交发布：表单校验 -> 构造 FormData -> 上传 -> 跳转 -> 异常处理
   async function submit() {
+    error = "";
+    // 简单必填校验：标题与正文不能为空
+    if (!title.trim() || !content.trim()) {
+      error = "Title and content are required";
+      return;
+    }
+
     try {
       creating = true; // 进入发布中状态，禁用按钮防止重复提交
       const form = new FormData();
@@ -41,157 +50,35 @@
   }
 </script>
 
-<svelte:head><title>创建新文章</title></svelte:head>
+<!-- 设置页面标题（浏览器标签显示） -->
+<svelte:head><title>New Article</title></svelte:head>
 
-<Navigation />
+<!-- 页面主标题 -->
+<h1>Write Article</h1>
 
-<div class="new-article-container">
-  <h1 class="page-title">创建新文章</h1>
-  
-  <div class="form-container">
-    <!-- 标题输入：与 title 双向绑定，必填 -->
-    <div class="form-group">
-      <label for="title">文章标题 *</label>
-      <input 
-        id="title"
-        bind:value={title} 
-        placeholder="请输入文章标题"
-        required 
-        class="title-input"
-      />
-    </div>
-    
-    <!-- 头图选择：仅允许图片类型，选择后触发 onHeaderSelect -->
-    <div class="form-group">
-      <label for="header-image">文章头图（可选）</label>
-      <input 
-        id="header-image"
-        type="file" 
-        accept="image/*" 
-        on:change={onHeaderSelect} 
-        class="file-input"
-      />
-      {#if headerFile}
-        <div class="file-info">
-          已选择文件: {headerFile.name}
-        </div>
-      {/if}
-    </div>
-    
-    <!-- 富文本编辑器：与 content 双向绑定 -->
-    <div class="form-group">
-      <label>文章内容 *</label>
-      <TinyEditor bind:value={content} />
-    </div>
-    
-    <!-- 错误提示：当 error 存在时显示红色提示 -->
-    {#if error}
-      <div class="error-message">
-        {error}
-      </div>
-    {/if}
-    
-    <!-- 发布按钮：点击触发 submit；发布中禁用并显示"发布中..." -->
-    <button 
-      on:click={submit} 
-      disabled={creating} 
-      class="publish-button"
-    >
-      {creating ? "发布中..." : "发布文章"}
-    </button>
-  </div>
-</div>
+<!-- 标题输入：与 title 双向绑定，必填 -->
+<input bind:value={title} placeholder="Title" required />
+<!-- 头图选择：仅允许图片类型，选择后触发 onHeaderSelect -->
+<input type="file" accept="image/*" on:change={onHeaderSelect} />
+
+<!-- 富文本编辑器：与 content 双向绑定 -->
+<TinyEditor bind:value={content} />
+
+<!-- 发布按钮：点击触发 submit；发布中禁用并显示“Publishing...” -->
+<button on:click={submit} disabled={creating}>{creating ? "Publishing..." : "Publish"}</button>
+<!-- 错误提示：当 error 存在时显示红色提示 -->
+{#if error}<p style="color:red">{error}</p>{/if}
 
 <style>
-  .new-article-container {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-  
-  .page-title {
-    text-align: center;
-    color: #333;
-    margin-bottom: 30px;
-  }
-  
-  .form-container {
-    background-color: #f9f9f9;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  }
-  
-  .form-group {
-    margin-bottom: 20px;
-  }
-  
-  .form-group label {
+  /* 基础样式：表单布局与按钮尺寸 */
+  input,
+  button {
     display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
-    color: #555;
-  }
-  
-  .title-input {
+    margin: 0.5rem 0;
     width: 100%;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 16px;
-    font-weight: 500;
+    max-width: 600px;
   }
-  
-  .title-input:focus {
-    outline: none;
-    border-color: #4CAF50;
-  }
-  
-  .file-input {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    background-color: white;
-  }
-  
-  .file-info {
-    margin-top: 8px;
-    padding: 8px;
-    background-color: #e3f2fd;
-    border-radius: 4px;
-    font-size: 0.9em;
-    color: #1976d2;
-  }
-  
-  .error-message {
-    margin-bottom: 20px;
-    padding: 10px;
-    background-color: #ffebee;
-    color: #d32f2f;
-    border-radius: 4px;
-    text-align: center;
-  }
-  
-  .publish-button {
-    width: 100%;
-    padding: 12px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 16px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.3s;
-  }
-  
-  .publish-button:hover:not(:disabled) {
-    background-color: #45a049;
-  }
-  
-  .publish-button:disabled {
-    background-color: #cccccc;
-    cursor: not-allowed;
+  button {
+    padding: 0.5rem;
   }
 </style>

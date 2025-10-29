@@ -4,12 +4,11 @@
   
   const http = makeClient();
   
-  // 导航链接
+  // 简单的导航链接
   const navLinks = [
     { name: '首页', path: '/', showWhenLoggedIn: true, showWhenLoggedOut: true },
     { name: '登录', path: '/login', showWhenLoggedIn: false, showWhenLoggedOut: true },
     { name: '注册', path: '/register', showWhenLoggedIn: false, showWhenLoggedOut: true },
-    { name: '创建新文章', path: '/articles/new', showWhenLoggedIn: true, showWhenLoggedOut: false },
     { name: '个人资料', path: '/profile', showWhenLoggedIn: true, showWhenLoggedOut: false }
   ];
   
@@ -40,89 +39,61 @@
   }
 </script>
 
-<nav class="navigation">
-  <div class="nav-container">
-    <div class="logo">
-      <a href="/">We Shall Pass</a>
-    </div>
-    <ul class="nav-links">
-      {#each navLinks as link}
-        {#if (isLoggedIn() && link.showWhenLoggedIn) || (!isLoggedIn() && link.showWhenLoggedOut)}
-          <li class="nav-item">
-            <a href={link.path} class="nav-link">{link.name}</a>
-          </li>
-        {/if}
-      {/each}
-      
-      {#if isLoggedIn()}
-        <li class="nav-item">
-          <button class="logout-button" on:click={handleLogout}>登出</button>
+<nav>
+  <ul>
+    {#each navLinks as link}
+      {#if (isLoggedIn() && link.showWhenLoggedIn) || (!isLoggedIn() && link.showWhenLoggedOut)}
+        <li>
+          <a href={link.path}>{link.name}</a>
         </li>
       {/if}
-    </ul>
-  </div>
+    {/each}
+    
+    {#if isLoggedIn()}
+      <li>
+        <button on:click={handleLogout}>登出</button>
+      </li>
+    {/if}
+  </ul>
 </nav>
 
 <style>
-  .navigation {
-    background-color: #fff;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  nav {
     margin-bottom: 20px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
   }
   
-  .nav-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  
-  .logo a {
-    text-decoration: none;
-    color: #333;
-    font-size: 1.5rem;
-    font-weight: bold;
-    padding: 15px 0;
-  }
-  
-  .nav-links {
+  ul {
     list-style-type: none;
     padding: 0;
     margin: 0;
     display: flex;
-    gap: 20px;
+    gap: 15px;
   }
   
-  .nav-item {
+  li {
     display: inline;
   }
   
-  .nav-link {
+  a {
     text-decoration: none;
     color: #333;
-    padding: 15px 0;
-    font-weight: 500;
-    transition: color 0.3s;
+    padding: 5px 10px;
   }
   
-  .nav-link:hover {
-    color: #4CAF50;
+  a:hover {
+    color: #0070f3;
   }
   
-  .logout-button {
+  button {
     background: none;
-    border: none;
-    color: #333;
-    padding: 15px 0;
-    font-weight: 500;
+    border: 1px solid #ddd;
+    padding: 5px 10px;
     cursor: pointer;
-    transition: color 0.3s;
   }
   
-  .logout-button:hover {
-    color: #f44336;
-    background: none;
+  button:hover {
+    background-color: #f0f0f0;
   }
 </style>

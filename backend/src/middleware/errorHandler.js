@@ -1,5 +1,12 @@
 // 统一错误处理中间件
 
+/**
+ * 错误处理中间件，处理所有API错误
+ * @param {Error} err - 错误对象
+ * @param {import('express').Request} req - 请求对象
+ * @param {import('express').Response} res - 响应对象
+ * @param {import('express').NextFunction} next - 下一个中间件
+ */
 export function errorHandler(err, req, res, next) {
   // 已经发送了响应，直接跳过
   if (res.headersSent) {
@@ -68,8 +75,16 @@ export function errorHandler(err, req, res, next) {
   });
 }
 
-// 自定义错误类
+/**
+ * 自定义错误类，用于API错误处理
+ */
 export class ApiError extends Error {
+  /**
+   * 创建API错误
+   * @param {number} status - HTTP状态码
+   * @param {string} code - 错误代码
+   * @param {string} message - 错误消息
+   */
   constructor(status, code, message) {
     super(message);
     this.status = status;
@@ -79,6 +94,7 @@ export class ApiError extends Error {
 }
 
 // 常用错误构造函数
+
 export function createUnauthorizedError(message = 'Authentication required') {
   return new ApiError(401, 'UNAUTHORIZED', message);
 }
@@ -97,8 +113,4 @@ export function createBadRequestError(message = 'Invalid request parameters') {
 
 export function createValidationError(message = 'Validation failed') {
   return new ApiError(400, 'VALIDATION_ERROR', message);
-}
-
-export function createInternalError(message = 'Internal server error') {
-  return new ApiError(500, 'INTERNAL_ERROR', message);
 }

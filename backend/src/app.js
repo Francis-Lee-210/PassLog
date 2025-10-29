@@ -34,21 +34,22 @@ app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
   cors({
-    origin: true, // 允许所有来源，或者指定 ['http://localhost:5173', 'http://localhost:5174']
-    credentials: true,
-    exposedHeaders: ['Content-Length', 'X-Content-Length']
+    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN, 'http://localhost:5173', 'http://localhost:5174'],
+    credentials: true
   })
 );
 app.use(express.json());
 app.use(express.static("public"));
-app.use("/uploads", express.static("uploads"));
+// 使用绝对路径确保正确指向uploads目录
+const uploadsPath = path.join(__dirname, "uploads");
+app.use("/uploads", express.static(uploadsPath));
 
 // 图片上传路由（用于TinyMCE编辑器）
 import multer from "multer";
 import fs from "fs";
 import { authRequired } from "./middleware/auth.js";
 
-const uploadDir = "uploads";
+const uploadDir = path.join(__dirname, "uploads");
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -79,6 +80,14 @@ app.post("/api/upload/image", authRequired, upload.single("image"), async (req, 
 // Import and use our application routes.
 import routes from "./routes/routes.js";
 app.use("/", routes);
+
+import articleRoutes from "./routes/api/api-articles.js";
+app.use("/articles", articleRoutes);
+
+// 添加404处理中间件
+app.use((req, res, next) => {
+  next(new ApiError(404, "NOT_FOUND", `Cannot ${req.method} ${req.path}`));
+});
 
 // 添加错误处理中间件（放在所有路由之后）
 app.use(errorHandler);

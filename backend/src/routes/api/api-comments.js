@@ -1,146 +1,56 @@
 import express from "express";
-import * as commentsDao from "../../data/comments-dao.js";
+import { getDatabase } from "../../data/database.js";
 import { authRequired } from "../../middleware/auth.js";
-import { ApiError, createNotFoundError, createForbiddenError } from "../../middleware/errorHandler.js";
 
 const router = express.Router();
 
-/**
- * POST /api/comments/:articleId
- * 通过文章ID路径参数创建评论（RESTful风格）
- */
-router.post("/:articleId", authRequired, async (req, res, next) => {
-  try {
-    const { articleId } = req.params;
+// 获取某篇文章的全部评论（扁平数组，前端负责树化）
+router.get("/articles/:id/comments", async (req, res) => {
+    const db = await getDatabase();
+    const articleId = Number(req.params.id);
+    const rows = await db.all(`
+    SELECT c.comment_id, c.article_id, c.user_id, c.content, c.parent_id, c.created_at,
+          u.username, u.profile_pic_url
+    FROM comments c
+    JOIN users u ON c.user_id = u.user_id
+    WHERE c.article_id = ?
+    ORDER BY c.created_at ASC
+  `, [articleId]);
+    res.json(rows);
+});
+
+// 发表评论 / 回复
+router.post("/articles/:id/comments", authRequired, async (req, res) => {
+    const db = await getDatabase();
+    const articleId = Number(req.params.id);
+    const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
     const { content, parent_id } = req.body;
-    const user_id = req.user.id; // 从JWT载荷中获取用户ID
+    if (!content?.trim()) return res.status(400).json({ error: "Empty content" });
 
-    if (!content) {
-      throw new ApiError(400, "BAD_REQUEST", "Content is required");
-    }
-
-    const newComment = await commentsDao.createComment({
-      content,
-      article_id: articleId,
-      parent_id,
-      user_id,
-    });
-
-    res.json({ code: "SUCCESS", message: "Comment created successfully", comment: newComment });
-  } catch (err) {
-    console.error("Error creating comment:", err);
-    next(err);
-  }
+    const result = await db.run(
+        `INSERT INTO comments (article_id, user_id, content, parent_id)
+     VALUES (?, ?, ?, ?)`,
+        [articleId, userId, content.trim(), parent_id || null]
+    );
+    res.status(201).json({ message: "Comment posted", id: result.lastID });
 });
 
-/**
- * GET /api/comments/:articleId
- * 获取某篇文章下的所有评论
- */
-router.get("/:articleId", async (req, res, next) => {
-  try {
-    const { articleId } = req.params;   // 从路径参数中读取 articleId（字符串类型）。例如请求 URL 为 /api/comments/123，则 articleId 为 "123"
-    if (!articleId) {
-      throw new ApiError(400, "BAD_REQUEST", "Missing articleId parameter");
-    }
-    const user_id = req.user?.id || null; // 获取用户ID，如果未登录则为null
-    const comments = await commentsDao.getCommentsByArticleId(articleId, user_id);  // 调用数据访问层（DAO）方法，按文章ID查询该文章的所有评论
-    res.json({ code: "SUCCESS", comments });   // 将查询到的评论列表以 JSON 格式返回给客户端。
-  } catch (err) {   // 如果在处理过程中出现异常（比如数据库错误），返回 500 服务端错误，并输出错误日志
-    console.error("Error fetching comments:", err);
-    next(err);
-  }
-});
+// 删除评论（本人或文章作者）
+router.delete("/articles/comments/:id", authRequired, async (req, res) => {
+    const db = await getDatabase();
+    const commentId = Number(req.params.id);
+    const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
-/**
- * POST /api/comments
- * 创建评论
- */
-router.post("/", authRequired, async (req, res, next) => {
-  try {
-    const { content, article_id, parent_id } = req.body;  // 读取请求体参数
-    const user_id = req.user.id; // 从JWT载荷中获取用户ID
+    const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [commentId]);
+    if (!comment) return res.status(404).json({ error: "Comment not found" });
 
-    if (!content || !article_id) {
-      throw new ApiError(400, "BAD_REQUEST", "Content and article_id are required");
+    const article = await db.get("SELECT * FROM articles WHERE article_id = ?", [comment.article_id]);
+    if (comment.user_id !== userId && article.user_id !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
     }
 
-    const newComment = await commentsDao.createComment({
-      content,
-      article_id,
-      parent_id,
-      user_id,
-    });
-
-    res.json({ code: "SUCCESS", message: "Comment created successfully", comment: newComment });
-  } catch (err) {
-    console.error("Error creating comment:", err);
-    next(err);
-  }
-});
-
-/**
- * DELETE /api/comments/:id
- * 删除评论（评论本人、文章作者或管理员）
- */
-router.delete("/:commentId", authRequired, async (req, res, next) => {
-  try {
-    const commentId = req.params.commentId;
-    const user_id = req.user.id; // 从JWT载荷中获取用户ID
-    const isAdmin = req.user.isAdmin; // 从JWT载荷中获取管理员权限信息
-
-    const comment = await commentsDao.getCommentWithArticleAuthor(commentId);
-    if (!comment) {
-      throw new ApiError(404, "NOT_FOUND", "Comment not found");
-    }
-
-    const isOwner = comment.user_id === user_id;
-    const isArticleAuthor = comment.article_author_id === user_id;
-
-    if (!isOwner && !isArticleAuthor && !isAdmin) {
-      throw new ApiError(403, "FORBIDDEN", "Not authorized to delete this comment");
-    }
-
-    await commentsDao.deleteComment(commentId);
-    res.json({ code: "SUCCESS", message: "Comment deleted successfully" });
-  } catch (err) {
-    console.error("Error deleting comment:", err);
-    next(err);
-  }
-});
-
-/**
- * POST /api/comments/:commentId/likes
- * 点赞评论（需登录）
- */
-router.post("/:commentId/likes", authRequired, async (req, res, next) => {
-  try {
-    const commentId = req.params.commentId;
-    const user_id = req.user.id; // 从JWT载荷中获取用户ID
-
-    await commentsDao.likeComment(commentId, user_id);
-    res.json({ code: "SUCCESS", message: "Liked successfully" });
-  } catch (err) {
-    console.error("Error liking comment:", err);
-    next(err);
-  }
-});
-
-/**
- * DELETE /api/comments/:commentId/likes
- * 取消点赞（需登录）
- */
-router.delete("/:commentId/likes", authRequired, async (req, res, next) => {
-  try {
-    const commentId = req.params.commentId;
-    const user_id = req.user.id; // 从JWT载荷中获取用户ID
-
-    await commentsDao.unlikeComment(commentId, user_id);
-    res.json({ code: "SUCCESS", message: "Unliked successfully" });
-  } catch (err) {
-    console.error("Error unliking comment:", err);
-    next(err);
-  }
+    await db.run("DELETE FROM comments WHERE comment_id = ?", [commentId]);
+    res.status(204).end();
 });
 
 export default router;

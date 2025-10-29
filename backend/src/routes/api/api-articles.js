@@ -4,7 +4,6 @@ import path from "path";
 import fs from "fs";
 import * as articlesDao from "../../data/articles-dao.js";
 import { authRequired } from "../../middleware/auth.js";
-import { ApiError, createNotFoundError, createForbiddenError } from "../../middleware/errorHandler.js";
 
 const router = express.Router();
 
@@ -29,15 +28,10 @@ const upload = multer({ storage });
  * GET /api/articles
  * 获取所有文章（支持搜索、排序、个人文章筛选）
  */
-router.get("/", async (req, res, next) => {
+router.get("/", async (req, res) => {
     try {
         const { q, sortBy, my } = req.query;
-        const userId = req.user?.id || null; // 获取用户ID，如果未登录则为null
-
-        // 当请求个人文章时，需要验证用户是否登录
-        if (my === "true" && !userId) {
-            throw new ApiError(401, "UNAUTHORIZED", "Login required");
-        }
+        const userId = req.user?.id || null; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const articles = await articlesDao.getArticles({
             q,
@@ -46,10 +40,10 @@ router.get("/", async (req, res, next) => {
             userId
         });
 
-        res.json({ code: "SUCCESS", articles });
+        res.json(articles);
     } catch (err) {
         console.error("Error fetching articles:", err);
-        next(err);
+        res.status(500).json({ error: "Failed to fetch articles" });
     }
 });
 
@@ -57,28 +51,27 @@ router.get("/", async (req, res, next) => {
  * GET /api/articles/:id
  * 获取单篇文章（含点赞数 & 当前用户点赞状态）
  */
-router.get("/:id", async (req, res, next) => {
+router.get("/:id", async (req, res) => {
     try {
         const articleId = req.params.id;
         if (!articleId) {
-            throw new ApiError(400, "VALIDATION_ERROR", "Missing articleId parameter");
+            return res.status(400).json({ error: "Missing articleId parameter" });
         }
 
         const article = await articlesDao.getArticleById(articleId);
         if (!article) {
-            throw new ApiError(404, "NOT_FOUND", "Article not found");
+            return res.status(404).json({ error: "Article not found" });
         }
 
-        const likes = await articlesDao.countArticleLikes(articleId);
         let liked = false;
         if (req.user) {
-            liked = await articlesDao.isArticleLiked(articleId, req.user.id); // 从JWT载荷中获取用户ID
+            liked = await articlesDao.isArticleLiked(articleId, req.user.id); // 使用req.user.id匹配JWT载荷中的用户ID字段
         }
 
-        res.json({ code: "SUCCESS", article: { ...article, likes, liked } });
+        res.json({ ...article, liked });
     } catch (err) {
         console.error("Error fetching article:", err);
-        next(err);
+        res.status(500).json({ error: "Failed to fetch article" });
     }
 });
 
@@ -86,14 +79,14 @@ router.get("/:id", async (req, res, next) => {
  * POST /api/articles
  * 创建新文章（需登录）
  */
-router.post("/", authRequired, upload.single("header_image"), async (req, res, next) => {
+router.post("/", authRequired, upload.single("header_image"), async (req, res) => {
     try {
         const { title, content } = req.body;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
         const header_image = req.file ? `/uploads/${req.file.filename}` : null;
 
         if (!title || !content) {
-            throw new ApiError(400, "VALIDATION_ERROR", "Title and content are required");
+            return res.status(400).json({ error: "Title and content are required" });
         }
 
         const newArticle = await articlesDao.createArticle({
@@ -103,10 +96,10 @@ router.post("/", authRequired, upload.single("header_image"), async (req, res, n
             header_image
         });
 
-        res.status(201).json({ code: "SUCCESS", message: "Article created successfully", article: newArticle });
+        res.status(201).json({ message: "Article created successfully", article: newArticle });
     } catch (err) {
         console.error("Error creating article:", err);
-        next(err);
+        res.status(500).json({ error: "Failed to create article" });
     }
 });
 
@@ -114,7 +107,7 @@ router.post("/", authRequired, upload.single("header_image"), async (req, res, n
  * PUT /api/articles/:id
  * 更新文章（需登录，仅作者可编辑）
  */
-router.put("/:id", authRequired, upload.single("header_image"), async (req, res, next) => {
+router.put("/:id", authRequired, upload.single("header_image"), async (req, res) => {
     try {
         const articleId = req.params.id;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
@@ -122,7 +115,7 @@ router.put("/:id", authRequired, upload.single("header_image"), async (req, res,
         const header_image = req.file ? `/uploads/${req.file.filename}` : req.body.header_image;
 
         if (!title || !content) {
-            throw new ApiError(400, "VALIDATION_ERROR", "Title and content are required");
+            return res.status(400).json({ error: "Title and content are required" });
         }
 
         const updatedArticle = await articlesDao.updateArticle(articleId, user_id, {
@@ -131,15 +124,15 @@ router.put("/:id", authRequired, upload.single("header_image"), async (req, res,
             header_image
         });
 
-        res.json({ code: "SUCCESS", message: "Article updated successfully", article: updatedArticle });
+        res.json({ message: "Article updated successfully", article: updatedArticle });
     } catch (err) {
         console.error("Error updating article:", err);
         if (err.message === "Article not found") {
-            next(createNotFoundError("Article not found"));
+            res.status(404).json({ error: "Article not found" });
         } else if (err.message === "Forbidden") {
-            next(createForbiddenError("Not authorized to edit this article"));
+            res.status(403).json({ error: "Not authorized to edit this article" });
         } else {
-            next(err);
+            res.status(500).json({ error: "Failed to update article" });
         }
     }
 });
@@ -148,22 +141,22 @@ router.put("/:id", authRequired, upload.single("header_image"), async (req, res,
  * DELETE /api/articles/:id
  * 删除文章（需登录，作者或管理员可删除）
  */
-router.delete("/:id", authRequired, async (req, res, next) => {
+router.delete("/:id", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
         const isAdmin = req.user.isAdmin; // 从JWT载荷中获取管理员权限信息
 
         await articlesDao.deleteArticle(articleId, user_id, isAdmin);
-        res.json({ code: "SUCCESS", message: "Article deleted successfully" });
+        res.json({ message: "Article deleted successfully" });
     } catch (err) {
         console.error("Error deleting article:", err);
         if (err.message === "Article not found") {
-            next(createNotFoundError("Article not found"));
+            res.status(404).json({ error: "Article not found" });
         } else if (err.message === "Forbidden") {
-            next(createForbiddenError("Not authorized to delete this article"));
+            res.status(403).json({ error: "Not authorized to delete this article" });
         } else {
-            next(err);
+            res.status(500).json({ error: "Failed to delete article" });
         }
     }
 });
@@ -172,36 +165,36 @@ router.delete("/:id", authRequired, async (req, res, next) => {
 
 
 /**
- * POST /api/articles/:id/likes
+ * POST /api/articles/:id/like
  * 点赞文章（需登录）
  */
-router.post("/:id/likes", authRequired, async (req, res, next) => {
+router.post("/:id/like", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const result = await articlesDao.toggleArticleLike(articleId, user_id);
-        res.json({ code: "SUCCESS", message: "Like toggled successfully", ...result });
+        res.json({ message: "Like toggled successfully", ...result });
     } catch (err) {
         console.error("Error toggling article like:", err);
-        next(err);
+        res.status(500).json({ error: "Failed to toggle article like" });
     }
 });
 
 /**
- * GET /api/articles/:id/likes
+ * GET /api/articles/:id/like
  * 获取文章点赞状态（需登录）
  */
-router.get("/:id/likes", authRequired, async (req, res, next) => {
+router.get("/:id/like", authRequired, async (req, res) => {
     try {
         const articleId = req.params.id;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const likeInfo = await articlesDao.getArticleLikeInfo(articleId, user_id);
-        res.json({ code: "SUCCESS", ...likeInfo });
+        res.json(likeInfo);
     } catch (err) {
         console.error("Error getting article like info:", err);
-        next(err);
+        res.status(500).json({ error: "Failed to get article like info" });
     }
 });
 

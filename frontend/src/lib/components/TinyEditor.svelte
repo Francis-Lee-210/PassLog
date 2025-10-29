@@ -1,14 +1,15 @@
-<!-- lib/components/TinyEditor.svelte -->
+<!-- src/lib/components/TinyEditor.svelte -->
 <script>
-  import Editor from '@tinymce/tinymce-svelte';
+  import { onMount } from "svelte";
+  import Editor from "@tinymce/tinymce-svelte";
+  import { PUBLIC_TINYMCE_API_KEY } from "$env/static/public"; // 新增：从环境变量读取Key
 
   export let value = "";
   export let height = 400;
 
-  // 直接使用默认的开发模式密钥，避免环境变量依赖
-  const TINYMCE_KEY = "no-api-key";
+  // 新增：默认使用 no-api-key（开发模式）避免禁用
+  const TINYMCE_KEY = PUBLIC_TINYMCE_API_KEY || "no-api-key";
 
-  // 让父组件能通过 bind:value 拿到实时内容
   let content = value;
   $: value = content;
 </script>
@@ -32,7 +33,7 @@
     images_upload_handler: (blobInfo, success, failure) => {
       const formData = new FormData();
       formData.append("image", blobInfo.blob(), blobInfo.filename());
-      const token = localStorage.getItem("jwt") || ""; // 使用jwt键名保持一致
+      const token = localStorage.getItem("token") || "";
       fetch("/api/upload/image", {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},

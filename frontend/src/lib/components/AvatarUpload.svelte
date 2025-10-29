@@ -9,17 +9,19 @@
 <script>
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
-  import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from '$env/static/public';
+  import { PUBLIC_API_BASE_URL } from '$env/static/public';
   
   // 【重要：请勿修改】组件属性
   export let currentAvatar = '';
   export let userId = '';
   export let onUploadSuccess = () => {};
   
+  // 新增：导出选中的文件，供父组件使用
+  export let selectedFile = null;
+  
   const http = makeClient();
   
   // 【重要：请勿修改】组件状态
-  let selectedFile = null;
   let previewUrl = '';
   let isUploading = false;
   let uploadError = '';
@@ -28,31 +30,22 @@
   // 【重要：请勿修改】处理头像URL，确保它是完整的URL
   // 功能：统一处理不同格式的头像URL（完整URL、以/开头的路径、相对路径）
   function processAvatarUrl(url) {
-    // 如果没有头像URL，返回默认头像
-    if (!url) return '/default-avatar.svg';
+    if (!url) return '';
     
-    // 确保URL格式正确
-    let processedUrl = url;
-    
-    // 如果URL已经是以http开头的完整URL，直接使用
-    if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
-      return processedUrl;
+    // 如果已经是完整URL，则直接使用
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
     }
     
-    // 确保URL以/开头
-    if (!processedUrl.startsWith('/')) {
-      processedUrl = '/' + processedUrl;
+    // 如果以/开头，则添加API基础URL（不包含/api部分）
+    if (url.startsWith('/')) {
+      const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+      return baseUrl + url;
     }
     
-    // 对于uploads/profile开头的路径，确保格式正确
-    if (processedUrl.includes('uploads/profile')) {
-      // 确保路径以/uploads开头
-      if (!processedUrl.startsWith('/uploads')) {
-        processedUrl = '/uploads/profile' + processedUrl.substring(processedUrl.lastIndexOf('/'));
-      }
-    }
-    
-    return processedUrl;
+    // 如果是相对路径，则添加完整路径
+    const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
+    return baseUrl + '/' + url;
   }
   
   // 【重要：请勿修改】文件选择处理函数
@@ -101,8 +94,8 @@
   }
   
   // 【重要：请勿修改】上传头像处理函数
-  // 功能：将选择的头像文件上传到后端服务器
-  async function handleUpload() {
+  // 功能：不再立即上传，而是触发父组件的回调，告知有新的头像文件需要在保存时上传
+  function handleUpload() {
     if (!selectedFile) {
       uploadError = '请先选择要上传的图片';
       setTimeout(() => {
@@ -111,10 +104,27 @@
       return;
     }
     
+    // 不立即上传，而是触发回调告知父组件有新头像
+    uploadSuccess = true;
+    
+    // 调用父组件的回调，传递选中的文件信息
+    onUploadSuccess({ hasNewAvatar: true, file: selectedFile });
+    
+    // 3秒后清除成功提示
+    setTimeout(() => {
+      uploadSuccess = false;
+    }, 3000);
+  }
+  
+  // 新增：实际的上传方法，供父组件调用
+  export async function uploadAvatar() {
+    if (!selectedFile) {
+      return null;
+    }
+    
     try {
       isUploading = true;
       uploadError = '';
-      uploadSuccess = false;
       
       // 创建FormData对象
       const formData = new FormData();
@@ -134,27 +144,17 @@
         // 更新当前头像URL
         currentAvatar = processAvatarUrl(response.profilePicUrl || response.avatarUrl);
         
-        // 调用父组件的上传成功回调函数
-        onUploadSuccess(response);
-        
         // 重置状态
         selectedFile = null;
         previewUrl = '';
-        uploadSuccess = true;
         
-        // 3秒后清除成功提示
-        setTimeout(() => {
-          uploadSuccess = false;
-        }, 3000);
+        return response;
       }
+      return null;
     } catch (err) {
       console.error('头像上传失败:', err);
       uploadError = err.message || '头像上传失败，请重试';
-      
-      // 3秒后清除错误提示
-      setTimeout(() => {
-        uploadError = '';
-      }, 3000);
+      throw err;
     } finally {
       isUploading = false;
     }
@@ -203,9 +203,7 @@
           alt="当前头像" 
           on:error={(e) => {
             console.error('当前头像加载失败:', e);
-            // 加载失败时使用默认头像
-            e.target.src = '/default-avatar.svg';
-            e.target.style.display = 'block';
+            e.target.style.display = 'none';
           }}
         />
         <p class="current-avatar-label">当前头像</p>

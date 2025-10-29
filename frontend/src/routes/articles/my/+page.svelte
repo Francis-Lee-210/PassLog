@@ -1,202 +1,174 @@
 <script>
-  import { onMount } from 'svelte';
-  import { makeClient } from '$lib/js/http';
-  import urls from '$lib/js/api-urls';
-  import { PUBLIC_API_BASE_URL } from '$env/static/public';
-  const API = PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
+  import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+
   const http = makeClient();
-  
-  // 简单的用户登录检查
-  function isLoggedIn() {
-    try {
-      return !!localStorage.getItem('token');
-    } catch {
-      return false;
-    }
-  }
-  import Navigation from "$lib/components/Navigation.svelte";
+
   let articles = [];
   let loading = true;
+  let search = "";
+  let sortBy = "date";
+  let user = null;
   let error = null;
 
-  onMount(async () => {
-    // 确保用户已登录
-    if (!isLoggedIn()) {
-      window.location.href = '/login';
-      return;
+  function getCurrentUser() {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return null;
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      return payload; // { id, username, isAdmin }
+    } catch {
+      return null;
     }
-    await loadMyArticles();
-  });
+  }
 
   async function loadMyArticles() {
+    loading = true;
+    error = null;
     try {
-      // 使用正确的API端点
-      const response = await http.get(`${API}/articles?my=true`);
-      // 处理API响应格式，提取文章数据
-      articles = Array.isArray(response.articles) ? response.articles : [];
+      // 首先检查用户是否登录
+      user = getCurrentUser();
+      if (!user) {
+        error = "请先登录查看您的文章";
+        articles = [];
+        return;
+      }
+
+      // 构建请求URL，添加my=true参数确保只获取当前用户的文章
+      const listUrl = urls.articles.list({ q: search, sortBy, my: true });
+      const data = await http.get(listUrl);
+      let items = Array.isArray(data) ? data : [];
+
+      // 前端二次过滤，确保只显示当前用户的文章
+      const uid = user.id;
+      const uname = user.username;
+      items = items.filter((a) => (uid ? a.user_id === uid : (uname ? a.username === uname : false)));
+
+      articles = items;
     } catch (err) {
-      console.error('Failed to load my articles:', err);
-      error = 'Failed to load your articles';
+      console.error("Load my articles failed:", err);
+      error = "加载文章失败，请稍后重试";
       articles = [];
     } finally {
       loading = false;
     }
   }
 
-  async function handleDelete(articleId) {
-    if (confirm('Are you sure you want to delete this article?')) {
-      try {
-        await http.del(`${API}/articles/${articleId}`);
-        // 从列表中移除已删除的文章
-        articles = articles.filter(article => article.article_id !== articleId);
-      } catch (err) {
-        alert('Failed to delete article');
-      }
+  onMount(() => {
+    loadMyArticles();
+  });
+
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+
+  function handleSearch() {
+    loadMyArticles();
+  }
+
+  function handleSort() {
+    loadMyArticles();
+  }
+
+  function plainExcerpt(html = "", max = 200) {
+    try {
+      const text = String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      return text.length > max ? text.slice(0, max) + "..." : text;
+    } catch {
+      return "";
     }
   }
 
-  function handleEdit(articleId) {
-    window.location.href = `/articles/${articleId}/edit`;
-  }
-
-  function createNewArticle() {
-    window.location.href = '/articles/new';
+  function handleLogin() {
+    goto("/login");
   }
 </script>
 
-<svelte:head>
-  <title>My Articles</title>
-</svelte:head>
+<svelte:head><title>我的文章 - My Articles</title></svelte:head>
 
-<Navigation />
+<h1>我的文章</h1>
 
-<div class="container">
-  <h1>My Articles</h1>
-  
-  <!-- 新建文章按钮 -->
-  <button class="new-article-button" on:click={createNewArticle}>
-    New Article
-  </button>
-  
-  {#if loading}
-    <p>Loading...</p>
-  {:else if error}
-    <p class="error">{error}</p>
-  {:else}
-    <div class="articles">
-      {#each articles as article}
-        <div class="article-card">
-          <h2><a href={`/articles/${article.article_id}`}>{article.title}</a></h2>
-          <div class="article-meta">
-            <span>{new Date(article.created_at).toLocaleDateString()}</span>
-            {#if article.updated_at && article.updated_at !== article.created_at}
-              <span>Updated: {new Date(article.updated_at).toLocaleDateString()}</span>
-            {/if}
-          </div>
-          <div class="article-actions">
-            <button class="edit-button" on:click={() => handleEdit(article.article_id)}>Edit</button>
-            <button class="delete-button" on:click={() => handleDelete(article.article_id)}>Delete</button>
-          </div>
-        </div>
-      {/each}
-      {#if articles.length === 0}
-        <p>You haven't written any articles yet.</p>
-      {/if}
-    </div>
-  {/if}
+<div class="controls">
+  <input type="text" bind:value={search} placeholder="搜索您的文章..." />
+  <button on:click={handleSearch}>搜索</button>
+
+  <select bind:value={sortBy} on:change={handleSort}>
+    <option value="date">按日期排序</option>
+    <option value="title">按标题排序</option>
+    <option value="likes">按点赞数量排序</option>
+  </select>
+
+  <button on:click={() => goto("/articles/new")}>写新文章</button>
 </div>
 
+{#if loading}
+  <p>加载文章中...</p>
+{:else if error}
+  <div class="error">
+    <p>{error}</p>
+    {#if !user}
+      <button on:click={handleLogin}>去登录</button>
+    {/if}
+  </div>
+{:else if articles.length === 0}
+  <p>您还没有发表任何文章。<a href="/articles/new">写一篇新文章</a>吧！</p>
+{:else}
+  {#each articles as art}
+    <article>
+      <h2><a href="/articles/{art.article_id}">{art.title}</a></h2>
+      <p><small>发布于 {new Date(art.created_at).toLocaleString()}</small></p>
+      {#if art.header_image}
+        <img src="{BASE}{art.header_image}" alt="" style="max-width: 200px;" />
+      {/if}
+      <p>{plainExcerpt(art.content, 200)}</p>
+      <p>❤️ {art.likes} 点赞</p>
+    </article>
+  {/each}
+{/if}
+
 <style>
-  .container {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-  
-  h1 {
-    text-align: center;
-  }
-  
-  .new-article-button {
-    display: block;
-    margin: 20px auto;
-    padding: 10px 20px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  
-  .new-article-button:hover {
-    background-color: #45a049;
-  }
-  
-  .articles {
+  .controls {
+    margin-bottom: 2rem;
     display: flex;
-    flex-direction: column;
-    gap: 20px;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
   }
-  
-  .article-card {
-    border: 1px solid #ddd;
-    padding: 15px;
-    border-radius: 5px;
+
+  article {
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 1rem;
   }
-  
-  .article-card h2 {
-    margin-top: 0;
-  }
-  
-  .article-card a {
+
+  a {
     text-decoration: none;
-    color: #333;
+    color: #0066cc;
   }
-  
-  .article-card a:hover {
-    color: #4CAF50;
+
+  a:hover {
+    text-decoration: underline;
   }
-  
-  .article-meta {
-    margin: 10px 0;
-    color: #666;
-    display: flex;
-    gap: 15px;
+
+  .error {
+    background-color: #fee;
+    border: 1px solid #fcc;
+    padding: 1rem;
+    border-radius: 4px;
   }
-  
-  .article-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 15px;
-  }
-  
-  .edit-button, .delete-button {
-    padding: 5px 10px;
+
+  .error button {
+    margin-top: 0.5rem;
+    background-color: #0066cc;
+    color: white;
     border: none;
+    padding: 0.5rem 1rem;
     border-radius: 4px;
     cursor: pointer;
   }
-  
-  .edit-button {
-    background-color: #2196F3;
-    color: white;
-  }
-  
-  .edit-button:hover {
-    background-color: #0b7dda;
-  }
-  
-  .delete-button {
-    background-color: #f44336;
-    color: white;
-  }
-  
-  .delete-button:hover {
-    background-color: #da190b;
-  }
-  
-  .error {
-    color: red;
-    text-align: center;
+
+  .error button:hover {
+    background-color: #0052a3;
   }
 </style>

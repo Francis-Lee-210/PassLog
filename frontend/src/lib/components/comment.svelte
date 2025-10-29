@@ -1,10 +1,10 @@
 <script>
   import { createEventDispatcher } from "svelte";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
-  
+
   export let c, user, art;
   const dispatch = createEventDispatcher();
-  
+
   // 新增：统一头像URL（移除/api前缀；支持http/https；默认头像降级）
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
   function avatarUrl(url) {
@@ -12,7 +12,7 @@
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
     return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   }
-  
+
   // 修复：使用 c.profile_pic_url 作为头像字段（之前可能误用 c.avatar）
   // 新增：删除权限（评论作者或文章作者可删除）
   $: canDelete = user && (user.id === c.user_id || user.id === art.user_id);
@@ -20,7 +20,7 @@
 
 <div class="comment">
   <div class="header">
-    <img src={avatarUrl(c.profile_pic_url || c.avatar)} alt="" class="avatar" />
+    <img src={avatarUrl(c.profile_pic_url)} alt="" class="avatar" />
     <div>
       <strong>{c.username}</strong>
       <span class="time">{new Date(c.created_at).toLocaleString()}</span>

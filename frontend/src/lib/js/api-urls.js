@@ -10,7 +10,8 @@ const urls = {
   users: {
     checkUsername: (u) => `${API}/users/check-username?username=${encodeURIComponent(u)}`,
     uploadProfilePic: `${API}/users/me/profile-pic`,
-    currentUser: `${API}/users/me`
+    currentUser: `${API}/users/me`,
+    updateProfile: `${API}/users/me`
   },
 
   // 新增：文章/评论/点赞模块
