@@ -1,5 +1,5 @@
 <script>
-    import ArticlePage from "$lib/components/blogPages/ArticlePage.svelte";
+    import ArticleAbstractPage from "$lib/components/blogPages/ArticleAbstractPage.svelte";
 </script>
 
 <svelte:head>
@@ -7,4 +7,4 @@
     <meta name="description" content="Browse and read articles on PassLog." />
 </svelte:head>
 
-<ArticlePage />
+<ArticleAbstractPage />

@@ -38,7 +38,7 @@
         <div class="sidebar_section">
             <h3>View All</h3>
             <ul class="sidebar_menu">
-                <li><a href="/Articles" on:click={closeSidebar}>View Blogs</a></li>
+                <li><a href="/ArticleAbstracts" on:click={closeSidebar}>View Blogs</a></li>
                 <li>Write Blogs</li>
                 <li>Drafts</li>
             </ul>
@@ -66,7 +66,7 @@
             <h3>More</h3>
             <ul class="sidebar_menu">
                 <li><a href="/" on:click={closeSidebar}>Back to Home</a></li>
-                <li>About Us</li>
+                <li><a href="/Profile" on:click={closeSidebar}>About Us</a></li>
         </div>
     </div>
 </div>
