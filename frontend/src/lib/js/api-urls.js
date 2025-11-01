@@ -27,6 +27,8 @@ const urls = {
     list: (articleId) => `${API}/articles/${articleId}/comments`,
     create: (articleId) => `${API}/articles/${articleId}/comments`,
     remove: (id) => `${API}/articles/comments/${id}`,
+    like: (commentId) => `${API}/articles/comments/${commentId}/like`,
+    unlike: (commentId) => `${API}/articles/comments/${commentId}/like`,
   },
   likes: {
     like: (id) => `${API}/articles/${id}/like`,

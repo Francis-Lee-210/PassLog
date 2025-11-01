@@ -1,4 +1,4 @@
-import { getDatabase } from "../../../src/data/database.js";
+import { getDatabase } from "./database.js";
 
 //构建树状评论结构（树状结构适合在前端展示嵌套评论），参数comments是一个数组 包含多个comment
 function buildCommentTree(comments) {

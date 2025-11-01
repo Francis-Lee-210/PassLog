@@ -2,7 +2,7 @@
 <script>
   import { page } from "$app/stores";
   import LikeButton from "$lib/components/LikeButton.svelte"; // 新增：点赞组件
-  import Comment from "$lib/components/Comment.svelte";        // 保留：评论组件
+  import Comment from "$lib/components/comment.svelte";        // 修正：文件名小写
   import ConfirmDialog from "$lib/components/ConfirmDialog.svelte"; // 新增：自定义确认对话框组件
   import { onMount } from "svelte";
   import { makeClient } from "$lib/js/http.js";                // 新增：统一HTTP封装（自动带token）
@@ -49,8 +49,8 @@
         http.get(urls.comments.list(id))
       ]);
       art = artRes;
-      comments = Array.isArray(comRes) ? comRes : [];
-      commentTree = buildTree(comments);
+      // 后端已返回树结构（children），无需再前端树化
+      commentTree = Array.isArray(comRes) ? comRes : [];
     } catch (e) {
       console.error("Load article failed:", e);
     } finally {
@@ -64,22 +64,6 @@
   function goEdit() {
     if (!canEditDelete) return;
     window.location.href = `/articles/${art.article_id}/edit`;
-  }
-
-  function buildTree(flat) {
-    const map = {};
-    const roots = [];
-    flat.forEach((c) => {
-      map[c.comment_id] = { ...c, replies: [] };
-    });
-    flat.forEach((c) => {
-      if (c.parent_id) {
-        map[c.parent_id]?.replies.push(map[c.comment_id]);
-      } else {
-        roots.push(map[c.comment_id]);
-      }
-    });
-    return roots;
   }
 
   async function postComment() {
@@ -178,7 +162,7 @@
 
     <!-- 评论区域 -->
     <section class="comments">
-      <h2>Comments ({comments.length})</h2>
+      <h2>Comments</h2>
 
       {#if user}
         <div class="comment-box">
@@ -189,9 +173,9 @@
           />
           <div class="comment-buttons">
             <button class="primary" on:click={postComment}>Post</button>
-            {#if replyTo}
+            <!-- {#if replyTo}
               <button class="secondary" on:click={() => (replyTo = null)}>Cancel Reply</button>
-            {/if}
+            {/if} -->
           </div>
         </div>
       {:else}
