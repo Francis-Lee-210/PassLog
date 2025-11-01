@@ -2,6 +2,9 @@
 :root {
   --IGOR_PINK: #EAB4C4;
 
+  --login-button-purple: #644dff;
+  --signup-button-red: #ff6b6b;
+
   /* article card color */
   --paper-white: #fefae8;
   --primary-yellow: #ffd900;

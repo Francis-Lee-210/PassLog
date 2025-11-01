@@ -68,6 +68,67 @@
   </button>
 </header>
 
+<!-- Navbar -->
+<nav class="navbar" class:blurred={sidebarOpen}>
+  <div class="navbar__container">
+    <div class="navbar__brand">
+      <a href="/" class="brand__link">
+        <span class="brand__text">WE SHALL PASS</span>
+      </a>
+    </div>
+    
+    <div class="navbar__menu">
+      <a href="/" class="nav__link" class:active={path === '/'}>
+        <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9,22 9,12 15,12 15,22"></polyline>
+        </svg>
+        <span>Home</span>
+      </a>
+      
+      <a href="/ArticleAbstracts" class="nav__link" class:active={path === '/ArticleAbstracts'}>
+        <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14,2 14,8 20,8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10,9 9,9 8,9"></polyline>
+        </svg>
+        <span>Articles</span>
+      </a>
+
+      <button class="nav__link nav__link--disabled">
+        <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14,2 14,8 20,8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <circle cx="12" cy="11" r="1"></circle>
+        </svg>
+        <span>My Articles</span>
+      </button>
+
+      <button class="nav__link nav__link--disabled">
+        <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14,2 14,8 20,8"></polyline>
+          <line x1="12" y1="11" x2="12" y2="17"></line>
+          <line x1="9" y1="14" x2="15" y2="14"></line>
+        </svg>
+        <span>New Article</span>
+      </button>
+      
+      <a href="/Profile" class="nav__link" class:active={path === '/Profile'}>
+        <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profile</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
 <main class:blurred={sidebarOpen}>
   <slot />
 </main>
@@ -96,10 +157,10 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
+    min-height: calc(100vh - 80vh);
     width: 100%;
     padding: 0;
-    margin: 0;
+    margin-top: 80px;
     position: relative;
     z-index: 1;
     box-sizing: border-box;
@@ -112,10 +173,146 @@
     transition: all 0.3s ease-in-out;
   }
 
+  /* Navbar */
+  .navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    z-index: 900;
+    transition: all 0.3s ease-in-out;
+  }
+
+  .navbar.blurred {
+    filter: blur(8px) saturate(1.2);
+    transform: scale(0.98);
+    transition: all 0.3s ease-in-out;
+  }
+
+  .navbar__container {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+  }
+
+  .navbar__brand {
+    display: flex;
+    align-items: center;
+  }
+
+  .brand__link {
+    text-decoration: none;
+    color: var(--ink-black);
+    font-weight: bold;
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .brand__link:hover {
+    color: var(--IGOR_PINK);
+    transform: scale(1.05);
+  }
+
+  .brand__text {
+    background: linear-gradient(45deg, var(--login-button-purple), var(--signup-button-red));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  .navbar__menu {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .nav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    text-decoration: none;
+    color: #666;
+    font-weight: 500;
+    border-radius: 12px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .nav__link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transition: left 0.5s;
+  }
+
+  .nav__link:hover::before {
+    left: 100%;
+  }
+
+  .nav__link:hover {
+    background: var(--login-button-purple);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  .nav__link.active {
+    background: var(--signup-button-red);
+    color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  }
+
+  .nav__link.active:hover {
+    background: var(--signup-button-red);
+    color: white;
+  }
+
+  .nav__icon {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+  }
+
+  .nav__link--disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: #f5f5f5 !important;
+    color: #999 !important;
+    border: none;
+  }
+
+  .nav__link--disabled:hover {
+    background: #f5f5f5 !important;
+    color: #999 !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .nav__link--disabled::before {
+    display: none;
+  }
+
   /* Setting Button CSS */
   header {
     position: fixed;
-    top: 20px;
+    top: 100px;
     right: 20px;
     z-index: 1000;
   }

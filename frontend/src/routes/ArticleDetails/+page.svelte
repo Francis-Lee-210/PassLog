@@ -194,6 +194,150 @@
             publishDate: "January 6, 2025",
             readTime: "7 min read",
             tags: ["Music", "Album Review", "Pop", "R&B"]
+        },
+
+        {
+            id: 11,
+            title: "I Love My Computer by Ninajirachi",
+            username: "Shaad D'Souza",
+            articleImage: "https://media.pitchfork.com/photos/68ffb28fc47150c2ba1d8a97/1:1/w_320,c_limit/Ninjirachi:%20I%20Love%20My%20Computer.jpg",
+            abstract: "Moving between EDM, tech-house, speed garage, dubstep, and hyperpop, producer Nina Wilson presents an aggressively stimulating, distinctly Australian look at life online.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 31, 2025",
+            readTime: "6 min read",
+            tags: ["Music", "Album Review", "Electronic"]
+        },
+
+        {
+            id: 12,
+            title: "Son of Spergy by Daniel Caesar",
+            username: "Stephen Kearse",
+            articleImage: "https://media.pitchfork.com/photos/68a7746536ef408c4fab9097/1:1/w_320,c_limit/Daniel-Caesar-Son-of-Spergy.jpeg",
+            abstract: "The R&B singer explores his relationship to love and faith, but the clumsy songwriting offers more platitudes than testimonies.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 29, 2025",
+            readTime: "5 min read",
+            tags: ["Music", "Album Review", "Pop", "R&B"]
+        },
+
+        {
+            id: 13,
+            title: "Black Fridayz by Thirteendefrees°",
+            username: "Mano Sundaresan",
+            articleImage: "https://media.pitchfork.com/photos/68dd618701181a3bfda7f4a2/1:1/w_320,c_limit/Thirteendegrees-Black-Fridayz.jpeg",
+            abstract: "The Chicago rapper’s new mixtape makes a bid for his own style, articulating a catchy, melodic sound with actual room for substance.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 16, 2025",
+            readTime: "6 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 14,
+            title: "GNX by Kendrick Lamar",
+            username: "Alphonse Pierre",
+            articleImage: "https://media.pitchfork.com/photos/6740bc83a906f31c38618d15/1:1/w_320,c_limit/Kendrick-Lamar-GNX.jpeg",
+            abstract: "Kendrick’s glossy, hyper-local sixth album arrives after a year of unimpeachable victories. The question is, how much do you enjoy watching him take lap after lap?",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "November 26, 2024",
+            readTime: "9 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 15,
+            title: "Good kid, m.A.A.d city by Kendrick Lamar",
+            username: "Jayson Greene",
+            articleImage: "https://media.pitchfork.com/photos/5929c04fea9e61561daa7bc5/1:1/w_320,c_limit/25b1edda.jpg",
+            abstract: "Kendrick Lamar's good kid, m.A.A.d city is fearless and brilliant, an unvarnished and nuanced peek into the rapper's inner life that ties straightforward rap thrills directly to its narrative.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 23, 2012",
+            readTime: "11 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 16,
+            title: "The College Dropout by Kanye West",
+            username: "Rob Mitchum",
+            articleImage: "https://media.pitchfork.com/photos/5929aa8c5e6ef959693215e8/1:1/w_320,c_limit/7b1099ec.jpg",
+            abstract: "College Dropout Mini-Course Syllabus Week 1: Allow Myself to Introduce Myself. Backstory. Discuss humble beginnings making beats in bedroom, car ...",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "February 20, 2004",
+            readTime: "12 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 18,
+            title: "808s & Heartbreak by Kanye West",
+            username: "Scott Plagenhoef",
+            articleImage: "https://media.pitchfork.com/photos/65d4e96155ceda7ddb647329/1:1/w_320,c_limit/Kanye-West-808s-and-Heartbreak.jpg",
+            abstract: "Kanye West's 808s & Heartbreak is a radical departure from his previous work, embracing a minimalist, electronic sound that explores themes of love and loss.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "December 2, 2008",
+            readTime: "10 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 19,
+            title: "My Beautiful Dark Twisted Fantasy by Kanye West",
+            username: "Ryan Dombal",
+            articleImage: "https://media.pitchfork.com/photos/5d890641d118d20008aff3dd/1:1/w_320,c_limit/Kanye-West-MBDTF.jpg",
+            abstract: "Kanye’s big year culminates in an LP that feels like an instant greatest hits, the ultimate realization of his strongest talents and divisive public persona.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "November 22, 2010",
+            readTime: "13 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 20,
+            title: "ye by Kanye West",
+            username: "Meaghan Garvey",
+            articleImage: "https://media.pitchfork.com/photos/5b1160a8d8c21c49d0ae4eef/1:1/w_320,c_limit/Kanye%20Ye.png",
+            abstract: "Kanye West’s stint in Wyoming created an album born from chaos for chaos’ sake. Though it can be somewhat fascinating, it is undoubtedly a low point in his career.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "June 4, 2018",
+            readTime: "9 min read",
+            tags: ["Music", "Album Review", "Rap"]
         }
     ];
 </script>

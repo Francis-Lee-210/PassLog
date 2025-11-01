@@ -68,6 +68,7 @@ $IMAGE -->
 
   .welcome_container {
     width: 100%;
+    margin-top: 150px;
   }
 
   .welcome_content {
