@@ -5,8 +5,11 @@
   import { makeClient } from "$lib/js/http.js";
   // 统一的 API 路径配置（likes 与 articles 的接口）
   import urls from "$lib/js/api-urls.js";
+<<<<<<< HEAD
   // 确认对话框组件
   import ConfirmDialog from "./ConfirmDialog.svelte";
+=======
+>>>>>>> origin/feat/comment-like-dahlia
 
   // 外部传入：当前文章的 id
   export let articleId;
@@ -19,12 +22,19 @@
   let liked = false;
   let likes = 0;
   let busy = false;
+<<<<<<< HEAD
   // 控制登录确认对话框的显示
   let showLoginConfirm = false;
 
   // 加载初始点赞状态：
   // 优先调用 likes.status 获取是否已点赞与总数；
   // 若未登录或接口报错，则降级为读取文章详情里的点赞数，仅展示不带"已点赞"态
+=======
+
+  // 加载初始点赞状态：
+  // 优先调用 likes.status 获取是否已点赞与总数；
+  // 若未登录或接口报错，则降级为读取文章详情里的点赞数，仅展示不带“已点赞”态
+>>>>>>> origin/feat/comment-like-dahlia
   async function load() {
     try {
       const data = await http.get(urls.likes.status(articleId));
@@ -43,6 +53,7 @@
   }
 
   // 点赞/取消点赞：
+<<<<<<< HEAD
   // 1) 要求已登录（有 token），否则显示确认对话框并询问是否跳转到登录页
   // 2) busy 防重复提交
 
@@ -51,6 +62,16 @@
     if (!token) {
       // 显示登录确认对话框，代替alert和直接跳转
       showLoginConfirm = true;
+=======
+  // 1) 要求已登录（有 token），否则提示并跳转登录
+  // 2) busy 防重复提交
+  // 3) 成功后根据返回 liked 增减计数（本地即时更新）
+  async function toggle() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("请先登录后再点赞");
+      window.location.href = "/login";
+>>>>>>> origin/feat/comment-like-dahlia
       return;
     }
     if (busy) return;
@@ -66,6 +87,7 @@
     }
   }
 
+<<<<<<< HEAD
   // 处理用户确认登录
   function handleLoginConfirm() {
     window.location.href = "/login";
@@ -76,6 +98,8 @@
     // 仅关闭对话框，无需其他操作
   }
 
+=======
+>>>>>>> origin/feat/comment-like-dahlia
   // 组件挂载后加载点赞状态
   onMount(load);
 </script>
@@ -86,6 +110,7 @@
   {likes}
 </button>
 
+<<<<<<< HEAD
 <!-- 登录确认对话框 -->
 <ConfirmDialog
   bind:isOpen={showLoginConfirm}
@@ -97,6 +122,8 @@
   on:cancel={handleLoginCancel}
 />
 
+=======
+>>>>>>> origin/feat/comment-like-dahlia
 <style>
   /* 按钮基础样式 */
   button {
