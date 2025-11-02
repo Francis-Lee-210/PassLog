@@ -4,6 +4,7 @@ DROP TABLE IF EXISTS article_likes;
 DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS articles;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS notifications;
 
 CREATE TABLE IF NOT EXISTS users (
   user_id           INTEGER PRIMARY KEY AUTOINCREMENT,  -- 用户ID（主键，自增）
@@ -29,8 +30,8 @@ CREATE TABLE articles (
   content TEXT NOT NULL,
   header_image TEXT,
   likes INTEGER DEFAULT 0,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at DATETIME DEFAULT datetime('now', 'localtime'),
+  updated_at DATETIME DEFAULT datetime('now', 'localtime')
 );
 
 INSERT OR IGNORE INTO articles (user_id, title, content, header_image)
@@ -44,7 +45,7 @@ CREATE TABLE article_likes (
   like_id INTEGER PRIMARY KEY AUTOINCREMENT,
   article_id INTEGER REFERENCES articles(article_id) ON DELETE CASCADE,
   user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
-  liked_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  liked_at DATETIME DEFAULT datetime('now', 'localtime'),
   UNIQUE(article_id, user_id)
 );
 
@@ -61,8 +62,8 @@ CREATE TABLE IF NOT EXISTS comments (
   user_id    INTEGER NOT NULL REFERENCES users(user_id)    ON DELETE CASCADE,
   content    TEXT    NOT NULL,
   parent_id  INTEGER REFERENCES comments(comment_id) ON DELETE CASCADE,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at DATETIME DEFAULT datetime('now', 'localtime'),
+  updated_at DATETIME DEFAULT datetime('now', 'localtime')
 );
 
 INSERT OR IGNORE INTO comments (content, user_id, article_id, parent_id)
@@ -71,3 +72,19 @@ VALUES
   ('I agree with this point.', 3, 1, 1),
   ('Looking forward to more content.', 1, 2, NULL),
   ('This is very helpful.', 3, 2, NULL);
+  
+-- Sprint 2 新增：消息通知表 (notifications)
+CREATE TABLE IF NOT EXISTS notifications (
+  notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipient_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,  -- 接收者ID
+  sender_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,              -- 发送者ID
+  type TEXT NOT NULL,                                                         -- 通知类型: 'article_like', 'article_comment', 'comment_like', 'comment_reply'
+  content TEXT NOT NULL,                                                      -- 通知内容
+  is_read INTEGER NOT NULL DEFAULT 0,                                         -- 是否已读: 0-未读, 1-已读
+  related_id INTEGER,                                                         -- 相关资源ID(文章ID或评论ID)
+  created_at DATETIME DEFAULT datetime('now', 'localtime')
+);
+
+-- 创建索引
+CREATE INDEX IF NOT EXISTS idx_recipient_read ON notifications(recipient_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_created_at ON notifications(created_at);

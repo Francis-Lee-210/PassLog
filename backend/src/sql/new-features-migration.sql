@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   content TEXT NOT NULL,                                                      -- 通知内容
   is_read INTEGER NOT NULL DEFAULT 0,                                         -- 是否已读: 0-未读, 1-已读
   related_id INTEGER,                                                         -- 相关资源ID(文章ID或评论ID)
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME DEFAULT datetime('now', 'localtime'),
   INDEX idx_recipient_read (recipient_id, is_read),
   INDEX idx_created_at (created_at)
 );
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE TABLE IF NOT EXISTS tags (
   tag_id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,                                                  -- 标签名称
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME DEFAULT datetime('now', 'localtime'),
   INDEX idx_tag_name (name)
 );
 
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS article_favorites (
   favorite_id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
   article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
-  favorited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  favorited_at DATETIME DEFAULT datetime('now', 'localtime'),
   UNIQUE(user_id, article_id),
   INDEX idx_user (user_id),
   INDEX idx_article (article_id)

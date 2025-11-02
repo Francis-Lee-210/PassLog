@@ -1,4 +1,5 @@
-import { getDatabase } from "../../../src/data/database.js";
+import { getDatabase } from "./database.js";
+import * as notificationsDao from "./notifications-dao.js";
 
 //构建树状评论结构（树状结构适合在前端展示嵌套评论），参数comments是一个数组 包含多个comment
 function buildCommentTree(comments) {
@@ -65,6 +66,36 @@ export async function createComment({ content, user_id, article_id, parent_id = 
   `;
   const result = await db.run(sql, [content, user_id, article_id, parent_id]);
   const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [result.lastID]);
+  
+  // Sprint 2 新增：创建通知 
+  const senderInfo = await db.get("SELECT username FROM users WHERE user_id = ?", [user_id]);
+  
+  if (parent_id) {
+    // 对评论的回复，通知被回复的评论作者
+    const parentComment = await db.get("SELECT user_id FROM comments WHERE comment_id = ?", [parent_id]);
+    if (parentComment && parentComment.user_id !== user_id) { // 不给自己发通知
+      await notificationsDao.createNotification({
+        recipientId: parentComment.user_id,
+        senderId: user_id,
+        type: 'comment_reply',
+        content: `${senderInfo.username} 回复了你的评论`,
+        relatedId: comment.comment_id
+      });
+    }
+  } else {
+    // 对文章的评论，通知文章作者
+    const articleInfo = await db.get("SELECT user_id FROM articles WHERE article_id = ?", [article_id]);
+    if (articleInfo && articleInfo.user_id !== user_id) { // 不给自己发通知
+      await notificationsDao.createNotification({
+        recipientId: articleInfo.user_id,
+        senderId: user_id,
+        type: 'article_comment',
+        content: `${senderInfo.username} 评论了你的文章`,
+        relatedId: article_id
+      });
+    }
+  }
+  
   return comment;
 }
 
@@ -111,7 +142,26 @@ export async function likeComment(commentId, userId) {
     INSERT OR IGNORE INTO comment_likes (comment_id, user_id)
     VALUES (?, ?)
   `;
-  await db.run(sql, [commentId, userId]);
+  // Sprint 2 新增：检查是否已经点赞过
+  const existingLike = await db.get("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?", [commentId, userId]);
+  
+  if (!existingLike) {
+    await db.run(sql, [commentId, userId]);
+    
+    // 创建通知
+    const commentInfo = await db.get("SELECT user_id FROM comments WHERE comment_id = ?", [commentId]);
+    if (commentInfo && commentInfo.user_id !== userId) { // 不给自己发通知
+      const senderInfo = await db.get("SELECT username FROM users WHERE user_id = ?", [userId]);
+      await notificationsDao.createNotification({
+        recipientId: commentInfo.user_id,
+        senderId: userId,
+        type: 'comment_like',
+        content: `${senderInfo.username} 点赞了你的评论`,
+        relatedId: commentId
+      });
+    }
+  }
+  
   return true;
 }
 

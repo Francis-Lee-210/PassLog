@@ -1,6 +1,7 @@
 import express from "express";
 import { getDatabase } from "../../data/database.js";
 import { authRequired } from "../../middleware/auth.js";
+import * as commentsDao from "../../data/comments-dao.js";
 
 const router = express.Router();
 
@@ -21,18 +22,23 @@ router.get("/articles/:id/comments", async (req, res) => {
 
 // 发表评论 / 回复
 router.post("/articles/:id/comments", authRequired, async (req, res) => {
-    const db = await getDatabase();
     const articleId = Number(req.params.id);
     const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
     const { content, parent_id } = req.body;
     if (!content?.trim()) return res.status(400).json({ error: "Empty content" });
 
-    const result = await db.run(
-        `INSERT INTO comments (article_id, user_id, content, parent_id)
-     VALUES (?, ?, ?, ?)`,
-        [articleId, userId, content.trim(), parent_id || null]
-    );
-    res.status(201).json({ message: "Comment posted", id: result.lastID });
+    try {
+        const comment = await commentsDao.createComment({
+            content: content.trim(),
+            user_id: userId,
+            article_id: articleId,
+            parent_id: parent_id || null
+        });
+        res.status(201).json({ message: "Comment posted", id: comment.comment_id });
+    } catch (error) {
+        console.error("Error creating comment:", error);
+        res.status(500).json({ error: "Failed to create comment" });
+    }
 });
 
 // 删除评论（本人或文章作者）
@@ -41,16 +47,40 @@ router.delete("/articles/comments/:id", authRequired, async (req, res) => {
     const commentId = Number(req.params.id);
     const userId = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
-    const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [commentId]);
-    if (!comment) return res.status(404).json({ error: "Comment not found" });
+    try {
+        // 检查评论是否存在
+        const comment = await db.get("SELECT * FROM comments WHERE comment_id = ?", [commentId]);
+        if (!comment) return res.status(404).json({ error: "Comment not found" });
 
-    const article = await db.get("SELECT * FROM articles WHERE article_id = ?", [comment.article_id]);
-    if (comment.user_id !== userId && article.user_id !== userId) {
-        return res.status(403).json({ error: "Forbidden" });
+        // 验证权限
+        const article = await db.get("SELECT * FROM articles WHERE article_id = ?", [comment.article_id]);
+        if (comment.user_id !== userId && article.user_id !== userId) {
+            return res.status(403).json({ error: "Forbidden" });
+        }
+
+        // 使用事务确保数据一致性
+        await db.run("BEGIN TRANSACTION");
+        
+        // 清理与该评论相关的所有通知
+        // 包括评论回复通知和评论点赞通知
+        await db.run(
+            "DELETE FROM notifications WHERE related_id = ? AND (type = 'comment_reply' OR type = 'comment_like')",
+            [commentId]
+        );
+        
+        // 删除评论
+        await db.run("DELETE FROM comments WHERE comment_id = ?", [commentId]);
+        
+        // 提交事务
+        await db.run("COMMIT");
+        
+        res.status(204).end();
+    } catch (error) {
+        // 发生错误时回滚事务
+        await db.run("ROLLBACK");
+        console.error("Error deleting comment and related notifications:", error);
+        res.status(500).json({ error: "Failed to delete comment" });
     }
-
-    await db.run("DELETE FROM comments WHERE comment_id = ?", [commentId]);
-    res.status(204).end();
 });
 
 export default router;

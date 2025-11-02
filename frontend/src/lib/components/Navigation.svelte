@@ -1,6 +1,7 @@
 <script>
+  import { onMount } from 'svelte';
   import { makeClient } from '$lib/js/http.js';
-  import { goto } from '$app/navigation';
+  import NotificationDropdown from './NotificationDropdown.svelte';
   
   const http = makeClient();
   
@@ -50,6 +51,9 @@
     {/each}
     
     {#if isLoggedIn()}
+      <li class="notification-container">
+        <NotificationDropdown />
+      </li>
       <li>
         <button on:click={handleLogout}>登出</button>
       </li>
@@ -74,6 +78,7 @@
   
   li {
     display: inline;
+    position: relative;
   }
   
   a {
@@ -95,5 +100,11 @@
   
   button:hover {
     background-color: #f0f0f0;
+  }
+  
+  /* 通知容器样式 */
+  .notification-container {
+    position: relative;
+    display: inline-block;
   }
 </style>

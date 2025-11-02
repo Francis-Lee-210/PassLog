@@ -18,7 +18,7 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
       // 更新现有草稿
       const result = await db.run(
         `UPDATE articles 
-         SET title = ?, content = ?, header_image = ?, is_draft = 1, updated_at = CURRENT_TIMESTAMP 
+         SET title = ?, content = ?, header_image = ?, is_draft = 1, updated_at = datetime('now', 'localtime') 
          WHERE article_id = ? AND user_id = ?`,
         [title, content, headerImage, articleId, userId]
       );
@@ -61,7 +61,7 @@ export async function publishDraft(userId, articleId) {
   
   try {
     const result = await db.run(
-      "UPDATE articles SET is_draft = 0, updated_at = CURRENT_TIMESTAMP WHERE article_id = ? AND user_id = ? AND is_draft = 1",
+      "UPDATE articles SET is_draft = 0, updated_at = datetime('now', 'localtime') WHERE article_id = ? AND user_id = ? AND is_draft = 1",
       [articleId, userId]
     );
     
