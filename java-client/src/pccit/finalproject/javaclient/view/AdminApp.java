@@ -78,7 +78,7 @@ public class AdminApp extends JFrame {
                 tableModel.setUsers(users);
                 loginBtn.setEnabled(false);
                 logoutBtn.setEnabled(true);
-                deleteBtn.setEnabled(true);
+                deleteBtn.setEnabled(false);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Login success but failed to load users");
                 // 失败时自动登出：清空token并重置UI
@@ -118,6 +118,7 @@ public class AdminApp extends JFrame {
 
     // 用户选择事件处理：用户在table中选择不同行，右侧头像更新
     private void onUserSelect() {
+        deleteBtn.setEnabled(true);
         int row = userTable.getSelectedRow();
         avatarPanel.displayUser(tableModel.getUserAt(row));
     }
