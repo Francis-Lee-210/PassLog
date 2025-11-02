@@ -105,3 +105,22 @@ app.listen(PORT, async () => {
     process.exit(1);
   }
 });
+
+// 禁用 ETag，避免 304 Not Modified
+app.set('etag', false);
+
+// 为 API 响应添加 no-store，防止浏览器缓存导致 304
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    res.set('Cache-Control', 'no-store');
+  }
+  next();
+});
+// ... existing code ...
+app.use(
+  cors({
+    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN, 'http://localhost:5173', 'http://localhost:5174'],
+    credentials: true
+  })
+);
+// ... existing code ...

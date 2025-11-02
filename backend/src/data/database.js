@@ -42,6 +42,9 @@ async function openDatabase() {
   // Enable foreign keys
   await db.exec("PRAGMA foreign_keys = ON");
 
+  // 自动迁移：确保必要列存在
+  await ensureSchema(db);
+
   if (!dbExists) {
     console.log(`Database ${DB_FILENAME} doesn't exist.`);
     await initDatabase(db);
@@ -66,4 +69,50 @@ async function initDatabase(db) {
   const sql = fs.readFileSync(scriptPath, 'utf8');
   await db.exec(sql);
   console.log("Database initialized successfully!");
+}
+
+// 新增：确保 articles 表结构兼容（缺列则添加）
+async function ensureSchema(db) {
+  // 如果 articles 表不存在，创建一份兼容结构
+  const tables = await db.all(`SELECT name FROM sqlite_master WHERE type='table' AND name='articles'`);
+  if (tables.length === 0) {
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS articles (
+        article_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        header_image TEXT,
+        likes INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        is_draft INTEGER DEFAULT 0
+      );
+    `);
+    console.log("Created articles table with is_draft column.");
+    return;
+  }
+
+  // 如果已存在，检查列清单
+  const cols = await db.all(`PRAGMA table_info(articles)`);
+  const hasIsDraft = cols.some(c => c.name === 'is_draft');
+  if (!hasIsDraft) {
+    await db.exec(`ALTER TABLE articles ADD COLUMN is_draft INTEGER DEFAULT 0`);
+    console.log("Added is_draft column to articles.");
+  }
+
+  // 新增：确保收藏表存在（兼容旧库）
+  const favTables = await db.all(`SELECT name FROM sqlite_master WHERE type='table' AND name='article_favorites'`);
+  if (favTables.length === 0) {
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS article_favorites (
+        favorite_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+        article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
+        favorited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, article_id)
+      );
+    `);
+    console.log("Created article_favorites table.");
+  }
 }

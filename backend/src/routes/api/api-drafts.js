@@ -16,15 +16,14 @@ router.post("/", authRequired, async (req, res) => {
   try {
     const { title, content, cover_image } = req.body;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.saveDraft({
+
+    // 字段映射：前端传 cover_image，DAO 期望 headerImage
+    const draft = await draftsDao.saveDraft(userId, {
       title,
       content,
-      cover_image,
-      user_id: userId,
-      is_draft: true
+      headerImage: cover_image ?? null,
     });
-    
+
     res.status(201).json(draft);
   } catch (error) {
     console.error("Error saving draft:", error);
@@ -46,13 +45,15 @@ router.put("/:id", authRequired, async (req, res) => {
     const draftId = req.params.id;
     const { title, content, cover_image } = req.body;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.updateDraft(draftId, {
+
+    // 使用 saveDraft 进行“更新草稿”，通过传入 articleId
+    const draft = await draftsDao.saveDraft(userId, {
       title,
       content,
-      cover_image
-    }, userId);
-    
+      headerImage: cover_image ?? null,
+      articleId: parseInt(draftId)
+    });
+
     res.json(draft);
   } catch (error) {
     console.error("Error updating draft:", error);
@@ -70,8 +71,9 @@ router.post("/:id/publish", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    const article = await draftsDao.publishDraft(draftId, userId);
+
+    // 参数顺序：userId 在前，articleId 在后
+    const article = await draftsDao.publishDraft(userId, parseInt(draftId));
     res.json(article);
   } catch (error) {
     console.error("Error publishing draft:", error);
@@ -90,12 +92,12 @@ router.get("/", authRequired, async (req, res) => {
   try {
     const { limit, offset } = req.query;
     const userId = req.user.id;
-    
+
     const drafts = await draftsDao.getUserDrafts(userId, {
       limit: parseInt(limit) || 10,
       offset: parseInt(offset) || 0
     });
-    
+
     res.json(drafts);
   } catch (error) {
     console.error("Error fetching drafts:", error);
@@ -113,8 +115,8 @@ router.get("/:id", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.getDraftById(draftId, userId);
+
+    const draft = await draftsDao.getDraftById(userId, parseInt(draftId));
     res.json(draft);
   } catch (error) {
     console.error("Error fetching draft:", error);
@@ -132,8 +134,8 @@ router.delete("/:id", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    await draftsDao.deleteDraft(draftId, userId);
+
+    await draftsDao.deleteDraft(userId, parseInt(draftId));
     res.json({ message: "草稿已删除" });
   } catch (error) {
     console.error("Error deleting draft:", error);

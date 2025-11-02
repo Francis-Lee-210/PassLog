@@ -4,6 +4,7 @@
   import { makeClient } from "$lib/js/http.js";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：环境变量API基地址
+  import FavoriteButton from "$lib/components/FavoriteButton.svelte";
 
   const http = makeClient();
 
@@ -14,6 +15,7 @@
   let myOnly = false;  // 新增：只看我的开关
   let user = null;     // 新增：当前用户信息
 
+  
   // 新增：解析本地token得到当前用户（用于前端本地过滤）
   function getCurrentUser() {
     try {
@@ -126,6 +128,7 @@
       <!-- 建议：摘要显示改为纯文本 -->
       <!-- <p>{plainExcerpt(art.content, 200)}</p> 或在渲染前 stripTags -->
       <p>❤️ {art.likes} likes</p>
+      <FavoriteButton articleId={art.article_id} />
     </article>
   {/each}
 {/if}
@@ -145,7 +148,6 @@
   }
 
   a {
-    text-decoration: none;
     color: #0066cc;
   }
 </style>

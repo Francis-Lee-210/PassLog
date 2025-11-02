@@ -18,15 +18,16 @@ export async function getArticles({ q, sortBy = "date", my = false, userId = nul
   `;
     const params = [];
 
+    // 始终只展示已发布文章（排除草稿）
+    sql += " WHERE a.is_draft = 0 ";
+
     if (q) {
-        sql += ` WHERE (a.title LIKE ? OR a.content LIKE ?)`;
+        sql += " AND (a.title LIKE ? OR a.content LIKE ?)";
         params.push(`%${q}%`, `%${q}%`);
     }
 
     if (my && userId) {
-        if (!q) sql += " WHERE ";
-        else sql += " AND ";
-        sql += " a.user_id = ? ";
+        sql += " AND a.user_id = ? ";
         params.push(userId);
     }
 

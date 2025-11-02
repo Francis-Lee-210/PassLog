@@ -135,7 +135,10 @@
       </div>
     </article>
   {/each}
+{/if}
 
+<!-- 将分页按钮移到条件判断外，只要不是加载中或出错状态就显示 -->
+{#if !loading && !error && user}
   <div class="pager">
     <button on:click={prevPage} disabled={offset === 0}>上一页</button>
     <button on:click={nextPage} disabled={items.length < limit}>下一页</button>
