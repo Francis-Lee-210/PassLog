@@ -75,6 +75,25 @@ VALUES
   ('I agree with this point.', 3, 1, 1),
   ('Looking forward to more content.', 1, 2, NULL),
   ('This is very helpful.', 3, 2, NULL);
+
+  -- Drop existing tables
+DROP TABLE IF EXISTS comment_likes;
+
+-- UNIQUE :确保表中不会出现相同的comment_id和user_id组合（即一个用户（user_id）对同一条评论（comment_id）只能点赞一次，再次点赞数据库会拒绝这个操作）
+CREATE TABLE comment_likes (
+  comment_like_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  comment_id INTEGER REFERENCES comments(comment_id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(comment_id, user_id)
+);
+
+INSERT INTO comment_likes (comment_id, user_id)
+VALUES
+  (1, 2),
+  (2, 3),
+  (3, 1),
+  (4, 3);
   
 CREATE TABLE notifications (
   notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
