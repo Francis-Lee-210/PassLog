@@ -141,7 +141,7 @@ export async function likeComment(commentId, userId) {
     const db = await getDatabase();
     const now = getCurrentTimestamp();
     const sql = `
-    INSERT OR IGNORE INTO comment_likes (comment_id, user_id, liked_at)
+    INSERT OR IGNORE INTO comment_likes (comment_id, user_id, created_at)
     VALUES (?, ?, ?)
   `;
     // Sprint 2 新增：检查是否已经点赞过

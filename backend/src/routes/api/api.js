@@ -29,5 +29,4 @@ router.use("/favorites", favoritesRouter);
 import draftsRouter from "./api-drafts.js";
 router.use("/drafts", draftsRouter);
 
-
 export default router;

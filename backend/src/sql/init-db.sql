@@ -76,10 +76,8 @@ VALUES
   ('Looking forward to more content.', 1, 2, NULL),
   ('This is very helpful.', 3, 2, NULL);
 
-  -- Drop existing tables
 DROP TABLE IF EXISTS comment_likes;
 
--- UNIQUE :确保表中不会出现相同的comment_id和user_id组合（即一个用户（user_id）对同一条评论（comment_id）只能点赞一次，再次点赞数据库会拒绝这个操作）
 CREATE TABLE comment_likes (
   comment_like_id INTEGER PRIMARY KEY AUTOINCREMENT,
   comment_id INTEGER REFERENCES comments(comment_id) ON DELETE CASCADE,
