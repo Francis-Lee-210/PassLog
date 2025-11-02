@@ -116,11 +116,4 @@ app.use((req, res, next) => {
   }
   next();
 });
-// ... existing code ...
-app.use(
-  cors({
-    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN, 'http://localhost:5173', 'http://localhost:5174'],
-    credentials: true
-  })
-);
-// ... existing code ...
+
