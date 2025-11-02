@@ -8,6 +8,7 @@ const MESSAGES_URL = `${PUBLIC_API_BASE_URL}/messages`;
  * 加载首页数据，包括消息和当前登录用户信息
  */
 export async function load({ fetch }) {
+
   const http = makeClient(fetch);
   
   // 获取当前用户信息
