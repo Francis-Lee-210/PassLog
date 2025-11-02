@@ -1,6 +1,7 @@
 import express from "express";
 import * as commentsDao from "../../data/comments-dao.js";
 import { authRequired } from "../../middleware/auth.js";
+import * as commentsDao from "../../data/comments-dao.js";
 
 
 const router = express.Router();
@@ -76,10 +77,24 @@ router.delete("/comments/:id", authRequired, async (req, res) => {
       return res.status(403).json({ error: "Not authorized to delete this comment" });
     }
 
+    // 使用事务确保数据一致性
+    await db.run("BEGIN TRANSACTION");
+        
+    // 清理与该评论相关的所有通知
+    // 包括评论回复通知和评论点赞通知
+      await db.run(
+          "DELETE FROM notifications WHERE related_id = ? AND (type = 'comment_reply' OR type = 'comment_like')",
+          [commentId]
+      );
+
     await commentsDao.deleteComment(commentId);
-    res.json({ message: "Comment deleted successfully" });
+    // 提交事务
+    await db.run("COMMIT");
+    res.status(204).end();
   } catch (err) {
-    console.error("Error deleting comment:", err);
+    // 发生错误时回滚事务
+    await db.run("ROLLBACK");
+    console.error("Error deleting comment and related notifications:", error);
     res.status(500).json({ error: "Failed to delete comment" });
   }
 });

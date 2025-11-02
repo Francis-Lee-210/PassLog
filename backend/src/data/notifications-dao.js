@@ -1,4 +1,18 @@
-import { getDatabase } from "./database.js";
+import { getDatabase, getCurrentTimestamp } from "./database.js";
+
+// 定义通知类型常量
+export const NOTIFICATION_TYPES = {
+  ARTICLE_LIKE: 'article_like',
+  ARTICLE_COMMENT: 'article_comment',
+  COMMENT_REPLY: 'comment_reply',
+  COMMENT_LIKE: 'comment_like'
+};
+
+// 后端到前端的通知类型映射
+const FRONTEND_TYPE_MAPPING = {
+  [NOTIFICATION_TYPES.ARTICLE_COMMENT]: 'comment',
+  [NOTIFICATION_TYPES.COMMENT_REPLY]: 'reply'
+};
 
 /**
  * 获取用户的通知列表
@@ -29,7 +43,74 @@ export async function getUserNotifications(userId, { limit = 20, offset = 0, unr
   params.push(limit, offset);
   
   try {
-    return await db.all(sql, params);
+    const notifications = await db.all(sql, params);
+    
+    // 处理通知数据，获取文章标题等额外信息
+    const processedNotifications = await Promise.all(
+      notifications.map(async notification => {
+        // 使用映射表转换为前端期望的类型
+        const frontEndType = FRONTEND_TYPE_MAPPING[notification.type] || notification.type;
+        const dbType = notification.type; // 保存数据库中原始类型用于后续处理
+        
+        // 基础结果对象
+        const result = {
+          ...notification,
+          type: frontEndType,
+          // 设置相关类型和ID
+          related_type: dbType.includes('article') ? 'article' : 'comment',
+          article_id: null,
+          comment_id: null,
+          article_title: null
+        };
+        
+        // 根据通知类型获取文章标题、相关ID和评论内容
+        if (dbType === NOTIFICATION_TYPES.ARTICLE_LIKE) {
+          // 文章点赞通知，直接使用related_id作为article_id
+          result.article_id = notification.related_id;
+          // 查询文章标题
+          const article = await db.get("SELECT title FROM articles WHERE article_id = ?", [notification.related_id]);
+          if (article) {
+            result.article_title = article.title;
+          }
+        } else if (dbType === NOTIFICATION_TYPES.ARTICLE_COMMENT) {
+          // 文章评论通知，获取评论内容和文章信息
+          result.article_id = notification.related_id;
+          // 查询文章标题
+          const article = await db.get("SELECT title FROM articles WHERE article_id = ?", [notification.related_id]);
+          if (article) {
+            result.article_title = article.title;
+          }
+          // 从comments表查询最新的评论内容
+          const latestComment = await db.get(
+            "SELECT content FROM comments WHERE article_id = ? ORDER BY created_at DESC LIMIT 1",
+            [notification.related_id]
+          );
+          if (latestComment) {
+            result.content = latestComment.content;
+          }
+        } else if (dbType === NOTIFICATION_TYPES.COMMENT_REPLY || dbType === NOTIFICATION_TYPES.COMMENT_LIKE) {
+          // 评论相关通知，获取评论信息、内容和文章信息
+          const comment = await db.get("SELECT article_id, content FROM comments WHERE comment_id = ?", [notification.related_id]);
+          if (comment) {
+            result.comment_id = notification.related_id;
+            result.article_id = comment.article_id;
+            result.content = comment.content; // 获取评论内容
+            // 查询文章标题
+            const article = await db.get("SELECT title FROM articles WHERE article_id = ?", [comment.article_id]);
+            if (article) {
+              result.article_title = article.title;
+            }
+          }
+        }
+        
+        // 应用类型映射，将后端类型名称转换为前端期望的名称
+        result.type = FRONTEND_TYPE_MAPPING[dbType] || dbType;
+        
+        return result;
+      })
+    );
+    
+    return processedNotifications;
   } catch (error) {
     console.error("Error fetching user notifications:", error);
     throw new Error("获取通知列表失败");
@@ -113,9 +194,10 @@ export async function createNotification({ recipientId, senderId, type, content,
   const db = await getDatabase();
   
   try {
+    const now = getCurrentTimestamp();
     const result = await db.run(
-      "INSERT INTO notifications (recipient_id, sender_id, type, content, related_id) VALUES (?, ?, ?, ?, ?)",
-      [recipientId, senderId, type, content, relatedId]
+      "INSERT INTO notifications (recipient_id, sender_id, type, content, related_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [recipientId, senderId, type, content, relatedId, now]
     );
     
     return {

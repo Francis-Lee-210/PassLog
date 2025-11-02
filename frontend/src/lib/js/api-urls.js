@@ -1,4 +1,4 @@
-// API URL 集中配置（新增：articles、comments、likes）
+// API URL 集中配置（新增：articles、comments、likes、notifications）
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 const API = PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -33,6 +33,14 @@ const urls = {
   likes: {
     like: (id) => `${API}/articles/${id}/like`,
     status: (id) => `${API}/articles/${id}/like`,
+  },
+  // Sprint 2 新增：通知模块
+  notifications: {
+    list: `${API}/notifications`,
+    unreadCount: `${API}/notifications/unread-count`,
+    markRead: (id) => `${API}/notifications/${id}/read`,
+    markAllRead: `${API}/notifications/read-all`,
+    remove: (id) => `${API}/notifications/${id}`
   }
 };
 

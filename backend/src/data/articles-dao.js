@@ -1,4 +1,5 @@
-import { getDatabase } from "./database.js";
+import { getDatabase, getCurrentTimestamp } from "./database.js";
+import * as notificationsDao from "./notifications-dao.js";
 
 /**
  * 获取所有文章（支持搜索、排序、个人文章筛选）
@@ -107,12 +108,13 @@ export async function updateArticle(articleId, userId, { title, content, header_
         throw new Error("Forbidden");
     }
 
+    const now = getCurrentTimestamp();
     const sql = `
     UPDATE articles 
-    SET title=?, content=?, header_image=?, updated_at=datetime('now') 
+    SET title=?, content=?, header_image=?, updated_at=? 
     WHERE article_id=?
   `;
-    await db.run(sql, [title, content, header_image, articleId]);
+    await db.run(sql, [title, content, header_image, now, articleId]);
 
     return { message: "Article updated" };
 }
@@ -186,13 +188,33 @@ export async function toggleArticleLike(articleId, userId) {
         // 取消点赞
         await db.run("DELETE FROM article_likes WHERE user_id = ? AND article_id = ?", [userId, articleId]);
         await db.run("UPDATE articles SET likes = likes - 1 WHERE article_id = ?", [articleId]);
-        return { liked: false };
     } else {
         // 添加点赞
-        await db.run("INSERT INTO article_likes (user_id, article_id) VALUES (?, ?)", [userId, articleId]);
+        const now = getCurrentTimestamp();
+        await db.run("INSERT INTO article_likes (user_id, article_id, liked_at) VALUES (?, ?, ?)", [userId, articleId, now]);
         await db.run("UPDATE articles SET likes = likes + 1 WHERE article_id = ?", [articleId]);
-        return { liked: true };
+        
+        // Sprint 2 新增：获取文章作者信息，创建通知
+        const article = await db.get("SELECT user_id FROM articles WHERE article_id = ?", [articleId]);
+        if (article && article.user_id !== userId) { // 不给自己发通知
+            const senderInfo = await db.get("SELECT username FROM users WHERE user_id = ?", [userId]);
+            await notificationsDao.createNotification({
+                recipientId: article.user_id,
+                senderId: userId,
+                type: 'article_like',
+                content: `${senderInfo.username} 点赞了你的文章`,
+                relatedId: articleId
+            });
+        }
+        
     }
+    
+    // Sprint 2 新增：返回完整的点赞信息，包含状态和当前点赞数
+    const article = await db.get("SELECT likes FROM articles WHERE article_id = ?", [articleId]);
+    return {
+        liked: !existing,
+        likes: Math.max(0, article?.likes || 0) // 确保点赞数不为负数
+    };
 }
 
 /**

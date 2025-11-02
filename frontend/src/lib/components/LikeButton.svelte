@@ -21,27 +21,47 @@
   let busy = false;
   // 控制登录确认对话框的显示
   let showLoginConfirm = false;
-
+  // Sprint 2 修改了部分代码
   // 加载初始点赞状态：
   // 优先调用 likes.status 获取是否已点赞与总数；
   // 若未登录或接口报错，则降级为读取文章详情里的点赞数，仅展示不带"已点赞"态
   async function load() {
     try {
-      const data = await http.get(urls.likes.status(articleId));
-      liked = data.liked;
-      likes = data.likes;
-    } catch (e) {
-      // 降级方案：接口不可用时尝试读文章详情拿点赞数
-      try {
-        const art = await http.get(urls.articles.detail(articleId));
-        likes = art.likes || 0;
-        liked = false;
-      } catch {
-        // 保持默认值（0/false）
+      // 首先检查用户是否已登录
+      const token = localStorage.getItem("token");
+      
+      if (token) {
+        // 已登录用户：尝试获取点赞状态和数量
+        try {
+          const data = await http.get(urls.likes.status(articleId));
+          liked = data.liked;
+          likes = data.likes;
+        } catch (likeStatusError) {
+          console.warn("获取点赞状态失败，使用降级方案:", likeStatusError);
+          // 降级到文章详情接口
+          await loadFromArticleDetail();
+        }
+      } else {
+        // 未登录用户：直接使用文章详情接口获取点赞数
+        await loadFromArticleDetail();
       }
+    } catch (e) {
+      console.error("加载点赞信息失败:", e);
+      // 保持默认值（0/false）
     }
   }
-
+  
+  // 从文章详情获取点赞数的辅助函数
+  async function loadFromArticleDetail() {
+    try {
+      const art = await http.get(urls.articles.detail(articleId));
+      likes = Math.max(0, art.likes || 0); // 确保点赞数不为负
+      liked = false; // 未登录用户默认未点赞
+    } catch (detailError) {
+      console.warn("获取文章详情失败:", detailError);
+    }
+  }
+  // Sprint 2 修改了部分代码
   // 点赞/取消点赞：
   // 1) 要求已登录（有 token），否则显示确认对话框并询问是否跳转到登录页
   // 2) busy 防重复提交
@@ -56,11 +76,19 @@
     if (busy) return;
     busy = true;
     try {
+      // 保存当前点赞状态，用于错误恢复
+      const prevLiked = liked;
+      
+      // 调用点赞/取消点赞API
       const data = await http.post(urls.likes.like(articleId), {});
+      
+      // 使用后端返回的完整数据更新本地状态
       liked = data.liked;
-      likes += liked ? 1 : -1;
+      likes = Math.max(0, data.likes || 0); // 确保点赞数不为负数
     } catch (e) {
-      alert(e.message || "点赞失败");
+      console.error("点赞操作失败:", e);
+      // 不使用alert，而是重新加载最新的点赞状态
+      await load();
     } finally {
       busy = false;
     }
