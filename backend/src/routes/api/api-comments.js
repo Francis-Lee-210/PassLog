@@ -1,7 +1,6 @@
 import express from "express";
 import * as commentsDao from "../../data/comments-dao.js";
 import { authRequired } from "../../middleware/auth.js";
-import * as commentsDao from "../../data/comments-dao.js";
 
 
 const router = express.Router();
