@@ -2,13 +2,15 @@
 <script>
   import { onMount } from "svelte";
   import Editor from "@tinymce/tinymce-svelte";
-  import { PUBLIC_TINYMCE_API_KEY } from "$env/static/public"; // 新增：从环境变量读取Key
+  import { PUBLIC_TINYMCE_API_KEY, PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：读取后端基础URL
 
   export let value = "";
   export let height = 400;
 
   // 新增：默认使用 no-api-key（开发模式）避免禁用
   const TINYMCE_KEY = PUBLIC_TINYMCE_API_KEY || "no-api-key";
+  // 新增：构建图片完整URL所需的基础地址（去掉 /api）
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
 
   let content = value;
   $: value = content;
@@ -17,7 +19,7 @@
 <!-- 不要在标签属性中使用 HTML 注释 -->
 <Editor
   apiKey={TINYMCE_KEY}
-  bind:value={content}
+  bind:value={value}
   init={{
     height,
     menubar: false,
@@ -41,7 +43,8 @@
       })
         .then((r) => r.json())
         .then((d) => {
-          if (d && d.url) success(d.url);
+          // 新增：将相对路径转换为完整URL，确保编辑器与详情页均可显示
+          if (d && d.url) success(`${BASE}${d.url}`);
           else failure("上传失败：响应缺少url");
         })
         .catch(() => failure("上传失败"));
