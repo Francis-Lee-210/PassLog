@@ -1,20 +1,18 @@
--- 注释可能会导致执行失败，请根据需要删除。
--- Users 表（登录账号与基础资料）
 DROP TABLE IF EXISTS article_likes;
 DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS articles;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS notifications;
 
-CREATE TABLE IF NOT EXISTS users (
-  user_id           INTEGER PRIMARY KEY AUTOINCREMENT,  -- 用户ID（主键，自增）
-  username          TEXT    NOT NULL UNIQUE,            -- 用户名（唯一）
-  password_hash     TEXT    NOT NULL,                   -- 密码哈希（bcrypt，内部已含盐）
-  real_name         TEXT    NOT NULL,                   -- 用户真实姓名
-  birthday          TEXT    NOT NULL,                   -- 生日（YYYY-MM-DD，文本存储）
-  bio               TEXT,                               -- 个人简介
-  profile_pic_url   TEXT,                               -- 头像图片URL
-  is_admin          INTEGER NOT NULL DEFAULT 0          -- 是否管理员（1=是，0=否）
+CREATE TABLE users (
+  user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  real_name TEXT NOT NULL,
+  birthday TEXT NOT NULL,
+  bio TEXT,
+  profile_pic_url TEXT,
+  is_admin INTEGER NOT NULL DEFAULT 0
 );
 
 INSERT OR IGNORE INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
@@ -25,13 +23,14 @@ VALUES
 
 CREATE TABLE articles (
   article_id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+  user_id INTEGER,
   title TEXT NOT NULL,
   content TEXT NOT NULL,
   header_image TEXT,
   likes INTEGER DEFAULT 0,
-  created_at DATETIME DEFAULT datetime('now', 'localtime'),
-  updated_at DATETIME DEFAULT datetime('now', 'localtime')
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
 INSERT OR IGNORE INTO articles (user_id, title, content, header_image)
@@ -43,9 +42,11 @@ VALUES
 
 CREATE TABLE article_likes (
   like_id INTEGER PRIMARY KEY AUTOINCREMENT,
-  article_id INTEGER REFERENCES articles(article_id) ON DELETE CASCADE,
-  user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
-  liked_at DATETIME DEFAULT datetime('now', 'localtime'),
+  article_id INTEGER,
+  user_id INTEGER,
+  liked_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (article_id) REFERENCES articles(article_id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   UNIQUE(article_id, user_id)
 );
 
@@ -55,15 +56,17 @@ VALUES
   (2, 3),
   (3, 2);
 
--- 修正后的 comments 表（仅一份定义，含主键 comment_id）
-CREATE TABLE IF NOT EXISTS comments (
+CREATE TABLE comments (
   comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-  article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
-  user_id    INTEGER NOT NULL REFERENCES users(user_id)    ON DELETE CASCADE,
-  content    TEXT    NOT NULL,
-  parent_id  INTEGER REFERENCES comments(comment_id) ON DELETE CASCADE,
-  created_at DATETIME DEFAULT datetime('now', 'localtime'),
-  updated_at DATETIME DEFAULT datetime('now', 'localtime')
+  article_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  parent_id INTEGER,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (article_id) REFERENCES articles(article_id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (parent_id) REFERENCES comments(comment_id) ON DELETE CASCADE
 );
 
 INSERT OR IGNORE INTO comments (content, user_id, article_id, parent_id)
@@ -73,18 +76,15 @@ VALUES
   ('Looking forward to more content.', 1, 2, NULL),
   ('This is very helpful.', 3, 2, NULL);
   
--- Sprint 2 新增：消息通知表 (notifications)
-CREATE TABLE IF NOT EXISTS notifications (
+CREATE TABLE notifications (
   notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
-  recipient_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,  -- 接收者ID
-  sender_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,              -- 发送者ID
-  type TEXT NOT NULL,                                                         -- 通知类型: 'article_like', 'article_comment', 'comment_like', 'comment_reply'
-  content TEXT NOT NULL,                                                      -- 通知内容
-  is_read INTEGER NOT NULL DEFAULT 0,                                         -- 是否已读: 0-未读, 1-已读
-  related_id INTEGER,                                                         -- 相关资源ID(文章ID或评论ID)
-  created_at DATETIME DEFAULT datetime('now', 'localtime')
+  recipient_id INTEGER NOT NULL,
+  sender_id INTEGER,
+  type TEXT NOT NULL,
+  content TEXT NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  related_id INTEGER,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (recipient_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
-
--- 创建索引
-CREATE INDEX IF NOT EXISTS idx_recipient_read ON notifications(recipient_id, is_read);
-CREATE INDEX IF NOT EXISTS idx_created_at ON notifications(created_at);

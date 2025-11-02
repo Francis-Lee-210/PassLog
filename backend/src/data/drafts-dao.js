@@ -1,4 +1,4 @@
-import { getDatabase } from "./database.js";
+import { getDatabase, getCurrentTimestamp } from "./database.js";
 
 /**
  * 保存文章草稿
@@ -16,11 +16,12 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
   try {
     if (articleId) {
       // 更新现有草稿
+      const now = getCurrentTimestamp();
       const result = await db.run(
         `UPDATE articles 
-         SET title = ?, content = ?, header_image = ?, is_draft = 1, updated_at = datetime('now', 'localtime') 
+         SET title = ?, content = ?, header_image = ?, is_draft = 1, updated_at = ? 
          WHERE article_id = ? AND user_id = ?`,
-        [title, content, headerImage, articleId, userId]
+        [title, content, headerImage, now, articleId, userId]
       );
       
       if (result.changes === 0) {
@@ -60,9 +61,10 @@ export async function publishDraft(userId, articleId) {
   const db = await getDatabase();
   
   try {
+    const now = getCurrentTimestamp();
     const result = await db.run(
-      "UPDATE articles SET is_draft = 0, updated_at = datetime('now', 'localtime') WHERE article_id = ? AND user_id = ? AND is_draft = 1",
-      [articleId, userId]
+        "UPDATE articles SET is_draft = 0, updated_at = ? WHERE article_id = ? AND user_id = ? AND is_draft = 1",
+        [now, articleId, userId]
     );
     
     if (result.changes === 0) {

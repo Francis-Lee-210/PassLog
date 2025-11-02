@@ -1,4 +1,4 @@
-import { getDatabase } from "./database.js";
+import { getDatabase, getCurrentTimestamp } from "./database.js";
 import * as notificationsDao from "./notifications-dao.js";
 
 /**
@@ -108,12 +108,13 @@ export async function updateArticle(articleId, userId, { title, content, header_
         throw new Error("Forbidden");
     }
 
+    const now = getCurrentTimestamp();
     const sql = `
     UPDATE articles 
-    SET title=?, content=?, header_image=?, updated_at=datetime('now', 'localtime') 
+    SET title=?, content=?, header_image=?, updated_at=? 
     WHERE article_id=?
   `;
-    await db.run(sql, [title, content, header_image, articleId]);
+    await db.run(sql, [title, content, header_image, now, articleId]);
 
     return { message: "Article updated" };
 }
@@ -189,7 +190,8 @@ export async function toggleArticleLike(articleId, userId) {
         await db.run("UPDATE articles SET likes = likes - 1 WHERE article_id = ?", [articleId]);
     } else {
         // 添加点赞
-        await db.run("INSERT INTO article_likes (user_id, article_id) VALUES (?, ?)", [userId, articleId]);
+        const now = getCurrentTimestamp();
+        await db.run("INSERT INTO article_likes (user_id, article_id, liked_at) VALUES (?, ?, ?)", [userId, articleId, now]);
         await db.run("UPDATE articles SET likes = likes + 1 WHERE article_id = ?", [articleId]);
         
         // Sprint 2 新增：获取文章作者信息，创建通知

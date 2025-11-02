@@ -1,4 +1,4 @@
-import { getDatabase } from "./database.js";
+import { getDatabase, getCurrentTimestamp } from "./database.js";
 
 // 定义通知类型常量
 export const NOTIFICATION_TYPES = {
@@ -194,9 +194,10 @@ export async function createNotification({ recipientId, senderId, type, content,
   const db = await getDatabase();
   
   try {
+    const now = getCurrentTimestamp();
     const result = await db.run(
-      "INSERT INTO notifications (recipient_id, sender_id, type, content, related_id) VALUES (?, ?, ?, ?, ?)",
-      [recipientId, senderId, type, content, relatedId]
+      "INSERT INTO notifications (recipient_id, sender_id, type, content, related_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [recipientId, senderId, type, content, relatedId, now]
     );
     
     return {
