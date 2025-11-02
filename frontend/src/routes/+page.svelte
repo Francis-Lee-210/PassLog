@@ -22,13 +22,14 @@
   
   // 打开注册弹窗
   function openSignUpModal() {
-    showSignUpModal = true;
+    goto('/register');
   }
   
   // 关闭注册弹窗
   function closeSignUpModal() {
     showSignUpModal = false;
   }
+
 </script>
 
 <svelte:head>
@@ -53,7 +54,7 @@
           <button class="loginButton" on:click={openLoginModal} on:keydown={(e)=>e.key === 'Enter' && openLoginModal}>Login</button>
         </div>
         <div class="signupButton_container">
-          <button class="signupButton" on:click={openSignUpModal} on:keydown={(e)=>e.key === 'Enter' && openSignUpModal}>Sign Up</button>
+          <button class="signupButton" on:click={openSignUpModal} on:keydown={(e)=>e.key === 'Enter' && openSignUpModal()}>Sign Up</button>
         </div>
       </div> 
     {/if}

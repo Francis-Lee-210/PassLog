@@ -12,6 +12,7 @@
   import urls from '$lib/js/api-urls.js';
   import AvatarUpload from '$lib/components/AvatarUpload.svelte';
   import Navigation from '$lib/components/Navigation.svelte';
+  import NotificationDropdown from '$lib/components/NotificationDropdown.svelte';
   import { goto } from '$app/navigation';
   import { PUBLIC_API_BASE_URL } from '$env/static/public';
   
@@ -24,11 +25,88 @@
   let editForm = {};
   let saveError = '';
   let saveSuccess = false;
+  let activeTab = 'articles';
+  // My Articles 状态
+  let myArticles = [];
+  let myLoading = false;
+  let myError = '';
   
   // 新增：用于引用AvatarUpload组件的实例
   let avatarUploadComponent = null;
   // 新增：标记是否有新的头像需要上传
   let hasNewAvatar = false;
+  
+  // 与 Navigation.svelte 保持一致的登录判断与登出逻辑
+  function isLoggedIn() {
+    try {
+      return !!localStorage.getItem('token');
+    } catch {
+      return false;
+    }
+  }
+  
+  async function handleLogout() {
+    http.clearToken();
+    try {
+      await http.post('/api/logout');
+    } catch (err) {
+      console.warn('登出接口调用失败，但已成功清除本地token:', err);
+    }
+    window.location.href = '/';
+  }
+  
+  function switchTab(tab) {
+    activeTab = tab;
+    if (activeTab === 'articles') {
+      // 切换到“我的文章”时加载数据
+      loadMyArticles();
+    }
+  }
+
+  function plainExcerpt(html = '', max = 200) {
+    try {
+      const text = String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      return text.length > max ? text.slice(0, max) + '...' : text;
+    } catch {
+      return '';
+    }
+  }
+
+  async function loadMyArticles() {
+    myLoading = true;
+    myError = '';
+    try {
+      // 需要当前用户信息以确保过滤
+      if (!user) {
+        await fetchUserProfile();
+      }
+      const listUrl = urls.articles.list({ my: true, sortBy: 'date' });
+      const data = await http.get(listUrl);
+      let items = Array.isArray(data) ? data : [];
+      const uid = user?.id || user?.user_id;
+      const uname = user?.username;
+      if (uid || uname) {
+        items = items.filter((a) => (uid ? a.user_id === uid : (uname ? a.username === uname : false)));
+      }
+      myArticles = items;
+    } catch (err) {
+      console.error('加载我的文章失败:', err);
+      myError = '加载我的文章失败，请稍后重试';
+      myArticles = [];
+    } finally {
+      myLoading = false;
+    }
+  }
+
+  onMount(async () => {
+    try {
+      await fetchUserProfile();
+    } finally {
+      if (activeTab === 'articles') {
+        loadMyArticles();
+      }
+    }
+  });
   
   async function fetchUserProfile() {
     try {
@@ -64,7 +142,7 @@
       if (err.status === 401) {
         error = '请先登录';
         setTimeout(() => {
-          goto('/login');
+          goto('/');
         }, 1500);
       } else {
         error = err.message || '获取用户信息失败';
@@ -186,9 +264,6 @@
   <title>个人资料</title>
 </svelte:head>
 
-<!-- 导航栏组件 - 可修改样式，保留组件引用 -->
-<Navigation />
-
 <!-- 加载状态 - 可修改样式 -->
 {#if isLoading}
   <div class="loading-container">
@@ -196,136 +271,158 @@
   </div>
 {:else if error}
   <!-- 错误提示 - 可修改样式 -->
-  <div class="error-container">
+  <div class="error-container" data-error={error}>
     <p>{error}</p>
     {#if error !== '请先登录'}
-      <p class="login-prompt">请先 <a href="/login">登录</a></p>
+      <p class="login-prompt">Please <a href="/">login first</a></p>
     {/if}
   </div>
 {:else if user}
-  <!-- 个人资料主容器 - 可修改样式 -->
-  <div class="profile-container">
-    <h1 class="profile-title">个人资料</h1>
-    
-    <!-- 用户头像区域 - 可修改样式 -->
-    <div class="avatar-section">
-      {#if user.profile_pic_url}
-        <img 
-          class="user-avatar" 
-          src={user.profile_pic_url} 
-          alt="{user.username}的头像" 
-          on:error={(e) => {
-            console.error('头像加载失败:', e);
-            e.target.style.display = 'none';
-          }}
-        />
-      {:else}
-        <div class="avatar-placeholder">
-          <span class="avatar-initial">{user.username.charAt(0).toUpperCase()}</span>
-        </div>
-      {/if}
-    </div>
-    
-    <!-- 用户基本信息区域 - 可修改样式 -->
-    <div class="user-info-section">
-      <h2 class="username-display">用户名: {user.username}</h2>
-      
-      {#if isEditing}
-        <!-- 编辑模式下的表单 -->
-        <div class="edit-form">
-          <div class="form-group">
-            <label for="real_name">真实姓名:</label>
-            <input 
-              type="text" 
-              id="real_name" 
-              bind:value={editForm.real_name} 
-              placeholder="请输入真实姓名"
-              class="form-input"
-            />
-          </div>
-          
-          <div class="form-group">
-            <label for="birthday">出生日期:</label>
-            <input 
-              type="date" 
-              id="birthday" 
-              bind:value={editForm.birthday} 
-              class="form-input"
-            />
-          </div>
-          
-          <div class="form-group">
-            <label for="bio">个人简介:</label>
-            <textarea 
-              id="bio" 
-              bind:value={editForm.bio} 
-              placeholder="请输入个人简介"
-              rows="4"
-              class="form-textarea"
-            ></textarea>
-          </div>
-          
-          <!-- 头像管理区域 - 编辑模式下显示 -->
-          <div>
-            <h3>修改头像</h3>
-            <!-- 头像上传组件 - 只在编辑模式显示 -->
-            <AvatarUpload 
-              bind:this={avatarUploadComponent}
-              currentAvatar={user.profile_pic_url || ''} 
-              userId={user.id || user.user_id} 
-              onUploadSuccess={handleAvatarUploadSuccess}
-            />
-          </div>
-          
-          <!-- 保存/取消按钮 -->
-          <div class="edit-action-buttons">
-            <button type="button" class="save-button" on:click={saveProfile}>
-              保存修改
-            </button>
-            <button type="button" class="cancel-button" on:click={cancelEditing}>
-              取消
-            </button>
-          </div>
-          
-          <!-- 保存状态提示 -->
-          {#if saveError}
-            <div class="save-error-message">
-              <p>{saveError}</p>
+  <!-- 统一为 Profile.svelte 风格：wrapper + card + tabs，保留功能与card宽度 -->
+  <div class="wrapper">
+    <div class="profile_container">
+      <div class="profile_header">
+        <div class="profile_header_content">
+          <div class="profile_main_info">
+            <!-- 头像区域（保留原结构） -->
+            <div class="avatar-section">
+              {#if user.profile_pic_url}
+                <img 
+                  class="user-avatar" 
+                  src={user.profile_pic_url} 
+                  alt="{user.username}的头像" 
+                  on:error={() => {
+                    // 保持此前修复：图片加载失败时清空URL以触发占位头像展示
+                    user.profile_pic_url = '';
+                  }}
+                />
+              {:else}
+                <div class="avatar-placeholder">
+                  <span class="avatar-initial">{user.username.charAt(0).toUpperCase()}</span>
+                </div>
+              {/if}
             </div>
-          {/if}
-          
-          {#if saveSuccess}
-            <div class="save-success-message">
-              <p>个人资料保存成功！</p>
+            
+            <!-- 用户信息与编辑区域（保留原逻辑） -->
+            <div class="user-info-section">
+              <h1 class="profile-title">个人资料</h1>
+              <h2 class="username-display">用户名: {user.username}</h2>
+              
+              {#if isEditing}
+                <div class="edit-form">
+                  <div class="form-group">
+                    <label for="real_name">真实姓名:</label>
+                    <input type="text" id="real_name" bind:value={editForm.real_name} placeholder="请输入真实姓名" class="form-input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="birthday">出生日期:</label>
+                    <input type="date" id="birthday" bind:value={editForm.birthday} class="form-input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="bio">个人简介:</label>
+                    <textarea id="bio" bind:value={editForm.bio} placeholder="请输入个人简介" rows="4" class="form-textarea"></textarea>
+                  </div>
+                  <div class="avatar-management-section">
+                    <h3 class="section-title">修改头像</h3>
+                    <AvatarUpload bind:this={avatarUploadComponent} currentAvatar={user.profile_pic_url || ''} userId={user.id || user.user_id} onUploadSuccess={handleAvatarUploadSuccess} />
+                  </div>
+                  <div class="edit-action-buttons">
+                    <button type="button" class="save-button" on:click={saveProfile}>保存修改</button>
+                    <button type="button" class="cancel-button" on:click={cancelEditing}>取消</button>
+                  </div>
+                  {#if saveError}
+                    <div class="save-error-message"><p>{saveError}</p></div>
+                  {/if}
+                  {#if saveSuccess}
+                    <div class="save-success-message"><p>个人资料保存成功！</p></div>
+                  {/if}
+                </div>
+              {:else}
+                <div class="info-details">
+                  <p class="info-item"><strong>真实姓名:</strong> {user.real_name || '未设置'}</p>
+                  {#if user.birthday}
+                    <p class="info-item"><strong>出生日期:</strong> {new Date(user.birthday).toLocaleDateString('zh-CN')}</p>
+                  {:else}
+                    <p class="info-item info-item-empty"><strong>出生日期:</strong> 未设置</p>
+                  {/if}
+                  {#if user.bio}
+                    <p class="info-item"><strong>个人简介:</strong> {user.bio}</p>
+                  {:else}
+                    <p class="info-item info-item-empty"><strong>个人简介:</strong> 未设置</p>
+                  {/if}
+                </div>
+                <div class="action-buttons-section">
+                  <button type="button" class="edit-button" on:click={startEditing}>修改个人资料</button>
+                  <a href="/" class="back-button">返回首页</a>
+                </div>
+              {/if}
             </div>
-          {/if}
-        </div>
-      {:else}
-        <!-- 显示模式下的信息 -->
-        <div class="info-details">
-          <p class="info-item"><strong>真实姓名:</strong> {user.real_name || '未设置'}</p>
+          </div>
           
-          {#if user.birthday}
-            <p class="info-item"><strong>出生日期:</strong> {new Date(user.birthday).toLocaleDateString('zh-CN')}</p>
-          {:else}
-            <p class="info-item info-item-empty"><strong>出生日期:</strong> 未设置</p>
-          {/if}
-          
-          {#if user.bio}
-            <p class="info-item"><strong>个人简介:</strong> {user.bio}</p>
-          {:else}
-            <p class="info-item info-item-empty"><strong>个人简介:</strong> 未设置</p>
+          <!-- 通知与登出（引用 Navigation 的功能） -->
+          {#if isLoggedIn()}
+            <div class="profile_actions">
+              <div class="notification-container">
+                <NotificationDropdown />
+              </div>
+              <button class="action_button logout_button" on:click={handleLogout}>登出</button>
+            </div>
           {/if}
         </div>
         
-        <!-- 操作按钮区域 - 显示模式下 -->
-        <div class="action-buttons-section">
-          <button type="button" class="edit-button" on:click={startEditing}>
-            修改个人资料
-          </button>
-          <a href="/" class="back-button">返回首页</a>
-        </div>
-      {/if}
+        {#if user.bio}
+          <div class="profile_bio">
+            <p class="bio_text">{user.bio}</p>
+          </div>
+        {/if}
+      </div>
+
+      <!-- 选项卡导航 -->
+      <div class="profile_navigation">
+        <button class="nav_tab {activeTab === 'articles' ? 'active' : ''}" on:click={() => switchTab('articles')}>My Articles</button>
+        <button class="nav_tab {activeTab === 'liked' ? 'active' : ''}" on:click={() => switchTab('liked')}>Liked Articles</button>
+        <button class="nav_tab {activeTab === 'about' ? 'active' : ''}" on:click={() => switchTab('about')}>About Me</button>
+      </div>
+
+      <!-- 选项卡内容 -->
+      <div class="profile_content">
+        {#if activeTab === 'articles'}
+          {#if myLoading}
+            <div class="empty_state"><p>加载文章中...</p></div>
+          {:else if myError}
+            <div class="empty_state"><p>{myError}</p></div>
+          {:else if myArticles.length === 0}
+            <div class="empty_state">
+              <h3>暂无文章</h3>
+              <p>这里将显示你发布的文章。</p>
+            </div>
+          {:else}
+            <section class="article_list">
+              {#each myArticles as art}
+                <article class="article_item_card">
+                  <h2 class="item_title"><a class="link" href="/articles/{art.article_id}">{art.title}</a></h2>
+                  <p class="item_meta"><small>发布于 {new Date(art.created_at).toLocaleString()}</small></p>
+                  <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
+                  <p class="item_likes">❤️ {art.likes} 点赞</p>
+                </article>
+              {/each}
+            </section>
+          {/if}
+        {:else if activeTab === 'liked'}
+          <div class="empty_state">
+            <svg class="empty_icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            <h3>暂无点赞文章</h3>
+            <p>你点赞的文章会显示在这里。</p>
+          </div>
+        {:else if activeTab === 'about'}
+          <div class="about_section">
+            <div class="about_card">
+              <h3>关于我</h3>
+              <p>{user.bio || '未设置个人简介'}</p>
+            </div>
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 {/if}
@@ -348,6 +445,7 @@
   
   .login-prompt {
     margin-top: 10px;
+    font-size: 14px;
   }
   
   .profile-container {
@@ -560,5 +658,142 @@
     margin-top: 25px;
     padding-top: 15px;
     border-top: 1px solid #eee;
+  }
+
+  /* 追加：与 Profile.svelte 风格一致的布局与按钮样式（保留600px卡片宽度） */
+  .wrapper {
+    min-height: 100vh;
+    background: var(--paper-white, #fafafa);
+    padding: 2rem 1rem;
+  }
+  .profile_container {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .profile_header {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+  }
+  .profile_header_content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    gap: 1rem;
+  }
+  .profile_main_info {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    flex: 1;
+  }
+  .profile_actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+  .notification-container {
+    position: relative;
+    display: inline-block;
+    /* 可选：确保层级在卡片之上 */
+    z-index: 1100;
+  }
+  .profile_bio { margin-bottom: 0.5rem; }
+  .bio_text { font-size: 1rem; line-height: 1.6; color: var(--ink-black, #111); margin: 0; }
+
+  /* tabs */
+  .profile_navigation {
+    display: flex;
+    background: #fff;
+    border-radius: 12px;
+    padding: 0.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+  }
+  .nav_tab {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    background: transparent;
+    color: #666;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+  .nav_tab.active { background: var(--primary-yellow, #ffe26a); color: var(--ink-black, #111); }
+  .nav_tab:hover:not(.active) { background: #f5f5f5; color: var(--ink-black, #111); }
+  .profile_content { min-height: 300px; }
+  .article_list { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  .article_item_card { background: #fff; border-radius: 12px; padding: 1rem; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  .item_title { margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 700; }
+  .item_meta { margin: 0 0 0.75rem; color: #666; }
+  .item_excerpt { margin: 0 0 0.75rem; color: var(--ink-black, #111); }
+  .item_likes { margin: 0; color: #d32f2f; font-weight: 600; }
+
+  /* avatar尺寸贴近Profile.svelte */
+  .avatar-section { margin-bottom: 0; }
+  .user-avatar { width: 80px; height: 80px; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
+  .avatar-placeholder { width: 80px; height: 80px; background-color: var(--primary-yellow, #ffe26a); border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
+  .avatar-initial { font-size: 1.5rem; color: var(--ink-black, #111); font-weight: bold; }
+
+  /* 空状态与About card */
+  .empty_state { text-align: center; padding: 2rem 1rem; color: #666; }
+  .empty_icon { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.5; margin-bottom: 0.75rem; opacity: 0.5; }
+  .about_section { background: #fff; border-radius: 12px; padding: 1.5rem; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
+
+  /* 统一按钮视觉：覆盖现有按钮类，保持功能不变 */
+  .back-button,
+  .edit-button,
+  .save-button,
+  .cancel-button {
+    padding: 0.75rem 1.5rem;
+    background: #fff;
+    color: var(--ink-black, #111);
+    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .back-button:hover,
+  .edit-button:hover,
+  .save-button:hover,
+  .cancel-button:hover { background: var(--primary-yellow, #ffe26a); }
+
+  /* 登出按钮样式与Profile一致 */
+  .action_button.logout_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink-black, #111);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+  }
+  .action_button.logout_button:hover { background: var(--primary-yellow, #ffe26a); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+
+  .error-container[data-error="请先登录"] p{
+    font-size: 5rem;
+    font-weight: 700;
+    font-family: 'Rock Salt', cursive;
+  }
+
+  /* 响应式 */
+  @media (max-width: 768px) {
+    .wrapper { padding: 1rem 0.5rem; }
+    .profile_header { padding: 1rem; }
+    .profile_header_content { flex-direction: column; gap: 1rem; }
+    .profile_main_info { flex-direction: column; text-align: center; }
+    .avatar-section { justify-content: center; }
   }
 </style>

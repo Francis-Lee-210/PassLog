@@ -97,7 +97,7 @@
         <span>Articles</span>
       </a>
 
-      <button class="nav__link nav__link--disabled">
+      <a href="/articles/my" class="nav__link" class:active={path === '/articles/my'}>
         <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14,2 14,8 20,8"></polyline>
@@ -106,7 +106,7 @@
           <circle cx="12" cy="11" r="1"></circle>
         </svg>
         <span>My Articles</span>
-      </button>
+      </a>
 
       <a href="/articles/new" class="nav__link" class:active={path === '/articles/new'}>
         <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -118,7 +118,7 @@
         <span>New Article</span>
       </a>
       
-      <a href="/Profile" class="nav__link" class:active={path === '/Profile'}>
+      <a href="/profile" class="nav__link" class:active={path === '/profile'}>
         <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>

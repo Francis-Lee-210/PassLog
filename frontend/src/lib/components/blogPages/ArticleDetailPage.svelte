@@ -60,7 +60,7 @@
             </div>
         </header>
 
-        <!-- Hero Image Section -->
+        <!-- Head Image Section -->
         <div class="hero_image_container" style="aspect-ratio: {article.aspectRatio};">
             <img src={article.articleImage} alt={article.title} class="hero_image" />
             <div class="image_overlay"></div>
@@ -127,7 +127,13 @@
     </div>
 </div>
 
-<CommentSection bind:isVisible={showComments} articleId={article.id}/>
+{#if showComments}
+    <div class="comments_section">
+        <div class="comments_card">
+            <CommentSection bind:isVisible={showComments} articleId={article.id} />
+        </div>
+    </div>
+{/if}
 
 <style>
     :global(body){
@@ -141,7 +147,7 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        background: linear-gradient(135deg, var(--primary-yellow) 0%, var(--accent-blue) 100%);
+        background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
         overflow-y: auto;
         display: flex;
         justify-content: center;
