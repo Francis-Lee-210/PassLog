@@ -61,11 +61,11 @@ async function openDatabase() {
 async function initDatabase(db) {
   const initScript = DB_INIT_SCRIPT;
   console.log(`Initializing database using init script ${initScript}`);
-  
+
   // 确保路径正确，使用path.resolve确保绝对路径
   const scriptPath = path.resolve(process.cwd(), initScript);
   console.log(`Full script path: ${scriptPath}`);
-  
+
   const sql = fs.readFileSync(scriptPath, 'utf8');
   await db.exec(sql);
   console.log("Database initialized successfully!");
@@ -94,6 +94,7 @@ async function ensureSchema(db) {
   }
 
   // 如果已存在，检查列清单
+
   const cols = await db.all(`PRAGMA table_info(articles)`);
   const hasIsDraft = cols.some(c => c.name === 'is_draft');
   if (!hasIsDraft) {
