@@ -4,6 +4,7 @@
   import urls from '$lib/js/api-urls.js';
   import { goto } from '$app/navigation';
   import Navigation from '$lib/components/Navigation.svelte';
+  import AvatarUpload from '$lib/components/AvatarUpload.svelte';
   
   // 导入表单验证工具
   import {
@@ -38,6 +39,10 @@
   let passwordMatch = true;
   let avatarError = '';
   let passwordStrength = { strength: 0, message: '', color: '#ccc', feedback: [], isValid: false };
+  
+  // AvatarUpload组件相关变量
+  let avatarUploadComponent;
+  let newAvatarFile = null;
   
   // 组件挂载时尝试恢复表单状态
   onMount(() => {
@@ -96,42 +101,13 @@
     handleFormChange();
   }
   
-  // 处理头像文件选择和验证
-  function handleAvatarChange(event) {
-    const file = event.target.files[0];
-    if (!file) {
-      avatarFile = null;
-      avatarPreview = '';
-      avatarError = '';
-      return;
-    }
-    
-    // 验证文件类型
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      avatarError = '请选择JPG、PNG或WEBP格式的图片';
-      avatarFile = null;
-      avatarPreview = '';
-      return;
-    }
-    
-    // 验证文件大小（限制为10MB）
-    if (file.size > 10 * 1024 * 1024) {
-      avatarError = '文件大小不能超过10MB';
-      avatarFile = null;
-      avatarPreview = '';
-      return;
-    }
-    
-    // 设置文件并创建预览
+  // 处理头像上传成功
+  function handleAvatarUploadSuccess(file) {
+    console.log('头像上传成功:', file.name);
     avatarFile = file;
+    avatarPreview = URL.createObjectURL(file);
     avatarError = '';
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      avatarPreview = e.target.result;
-    };
-    reader.readAsDataURL(file);
+    newAvatarFile = file;
   }
   
   // 清除头像选择
@@ -406,11 +382,11 @@
   
   <div>
     <label for="avatar">头像</label>
-    <input
-      type="file"
-      id="avatar"
-      accept="image/jpeg,image/png,image/webp"
-      on:change={handleAvatarChange}
+    <!-- 使用AvatarUpload组件 -->
+    <AvatarUpload
+      bind:this={avatarUploadComponent}
+      on:uploadSuccess={handleAvatarUploadSuccess}
+      placeholderText="上传头像"
       disabled={isSubmitting}
     />
     
