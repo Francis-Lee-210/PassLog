@@ -118,7 +118,7 @@
         <span>New Article</span>
       </button>
       
-      <a href="/Profile" class="nav__link" class:active={path === '/Profile'}>
+      <a href="/ProfilePage" class="nav__link" class:active={path === '/ProfilePage'}>
         <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>

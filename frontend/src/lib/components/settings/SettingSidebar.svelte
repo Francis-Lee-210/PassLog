@@ -66,7 +66,7 @@
             <h3>More</h3>
             <ul class="sidebar_menu">
                 <li><a href="/" on:click={closeSidebar}>Back to Home</a></li>
-                <li><a href="/Profile" on:click={closeSidebar}>About Us</a></li>
+                <li><a href="/ProfilePage" on:click={closeSidebar}>About Us</a></li>
         </div>
     </div>
 </div>
