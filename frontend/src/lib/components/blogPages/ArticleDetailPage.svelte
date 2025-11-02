@@ -146,7 +146,7 @@
         display: flex;
         justify-content: center;
         align-items: flex-start;
-        padding: 2em 1em;
+        padding: calc(80px + 2em) 1em 2em 1em;
         box-sizing: border-box;
     }
 
