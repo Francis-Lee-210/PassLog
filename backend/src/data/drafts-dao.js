@@ -1,5 +1,6 @@
 import { getDatabase, getCurrentTimestamp } from "./database.js";
 
+
 /**
  * 保存文章草稿
  * @param {number} userId - 用户ID
@@ -10,9 +11,10 @@ import { getDatabase, getCurrentTimestamp } from "./database.js";
  * @param {number|null} draftData.articleId - 文章ID（编辑现有草稿时需要）
  * @returns {Promise<object>} 操作结果
  */
+
 export async function saveDraft(userId, { title, content, headerImage, articleId = null }) {
   const db = await getDatabase();
-  
+
   try {
     if (articleId) {
       // 更新现有草稿
@@ -23,11 +25,11 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
          WHERE article_id = ? AND user_id = ?`,
         [title, content, headerImage, now, articleId, userId]
       );
-      
+
       if (result.changes === 0) {
         throw new Error("草稿不存在或无权限操作");
       }
-      
+
       return {
         articleId,
         message: "草稿更新成功"
@@ -39,7 +41,7 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
          VALUES (?, ?, ?, ?, 1)`,
         [userId, title, content, headerImage]
       );
-      
+
       return {
         articleId: result.lastID,
         message: "草稿保存成功"
@@ -59,18 +61,18 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
  */
 export async function publishDraft(userId, articleId) {
   const db = await getDatabase();
-  
+
   try {
     const now = getCurrentTimestamp();
     const result = await db.run(
         "UPDATE articles SET is_draft = 0, updated_at = ? WHERE article_id = ? AND user_id = ? AND is_draft = 1",
         [now, articleId, userId]
     );
-    
+
     if (result.changes === 0) {
       throw new Error("草稿不存在、无权限操作或已发布");
     }
-    
+
     return {
       articleId,
       message: "文章发布成功"
@@ -91,14 +93,14 @@ export async function publishDraft(userId, articleId) {
  */
 export async function getUserDrafts(userId, { limit = 10, offset = 0 } = {}) {
   const db = await getDatabase();
-  
+
   const sql = `
     SELECT * FROM articles 
     WHERE user_id = ? AND is_draft = 1 
     ORDER BY updated_at DESC 
     LIMIT ? OFFSET ?
   `;
-  
+
   try {
     return await db.all(sql, [userId, limit, offset]);
   } catch (error) {
@@ -115,17 +117,17 @@ export async function getUserDrafts(userId, { limit = 10, offset = 0 } = {}) {
  */
 export async function getDraftById(userId, articleId) {
   const db = await getDatabase();
-  
+
   try {
     const draft = await db.get(
       "SELECT * FROM articles WHERE article_id = ? AND user_id = ? AND is_draft = 1",
       [articleId, userId]
     );
-    
+
     if (!draft) {
       throw new Error("草稿不存在或无权限访问");
     }
-    
+
     return draft;
   } catch (error) {
     console.error("Error fetching draft:", error);
@@ -141,17 +143,17 @@ export async function getDraftById(userId, articleId) {
  */
 export async function deleteDraft(userId, articleId) {
   const db = await getDatabase();
-  
+
   try {
     const result = await db.run(
       "DELETE FROM articles WHERE article_id = ? AND user_id = ? AND is_draft = 1",
       [articleId, userId]
     );
-    
+
     if (result.changes === 0) {
       throw new Error("草稿不存在或无权限操作");
     }
-    
+
     return {
       message: "草稿删除成功"
     };

@@ -1,13 +1,15 @@
 <!-- 文章详情页（完整版） -->
 <script>
+  /* ===================== 原顶部逻辑 ===================== */
   import { page } from "$app/stores";
-  import LikeButton from "$lib/components/LikeButton.svelte"; // 新增：点赞组件
-  import Comment from "$lib/components/Comment.svelte";        // 保留：评论组件
-  import ConfirmDialog from "$lib/components/ConfirmDialog.svelte"; // 新增：自定义确认对话框组件
+  import LikeButton from "$lib/components/LikeButton.svelte";
+  import Comment from "$lib/components/Comment.svelte";
+  import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
   import { onMount } from "svelte";
-  import { makeClient } from "$lib/js/http.js";                // 新增：统一HTTP封装（自动带token）
-  import urls from "$lib/js/api-urls.js";                      // 新增：集中URL管理
-  import { PUBLIC_API_BASE_URL } from "$env/static/public";    // 新增：环境变量API基地址
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import FavoriteButton from "$lib/components/FavoriteButton.svelte";
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -122,19 +124,31 @@
     actionType = null;
   }
 
-  // 生命周期
+  function formatDate(dt) {
+    return new Date(dt).toLocaleString();
+  }
+
+  /* 生命周期 */
   onMount(async () => {
     user = getCurrentUser();
     await loadData();
   });
 
-  function formatDate(dt) {
-    return new Date(dt).toLocaleString();
+  /* ===================== 原底部动作增强 ===================== */
+  export function enhanceImages(node) {
+    try {
+      node.querySelectorAll("img").forEach((img) => {
+        img.loading = "lazy";
+        img.style.maxWidth = "100%";
+        img.style.height = "auto";
+      });
+    } catch {}
+    return { destroy() {} };
   }
 </script>
 
 <svelte:head>
-  <title>{art?.title || "Article"}</title>
+  <title>{art ? art.title : "文章详情"}</title>
 </svelte:head>
 
 {#if loading}
@@ -143,20 +157,21 @@
   <article class="article">
     <h1>{art.title}</h1>
     <p class="meta">
-      By <strong>{art.username}</strong> · {formatDate(art.created_at)}
+      By <a href="/users/{art.user_id}" class="author-link"><strong>{art.username}</strong></a> · {formatDate(art.created_at)}
     </p>
 
     {#if art.header_image}
       <img src="{BASE}{art.header_image}" alt="" class="header-img" />
     {/if}
 
-    <div class="content">{@html art.content}</div>
+    <div class="content" use:enhanceImages>{@html art.content}</div>
 
     <div class="actions">
-      <LikeButton articleId={art.article_id} />   <!-- 保留点赞 -->
-      {#if canEditDelete}                         <!-- 新增：编辑/删除按钮展示控制 -->
+      <LikeButton articleId={art.article_id} />
+      <FavoriteButton articleId={art.article_id} />
+      {#if canEditDelete}
         <button class="secondary" on:click={goEdit}>Edit</button>
-          <button class="danger" on:click={showDeleteArticleConfirmation}>Delete</button>
+        <button class="danger" on:click={showDeleteArticleConfirmation}>Delete</button>
       {/if}
     </div>
 
@@ -208,6 +223,11 @@
   </article>
 {/if}
 
+<nav class="page-nav">
+  <a href="/articles">← 返回文章列表</a>
+  <a href="/">首页</a>
+</nav>
+
 <style>
   .article {
     max-width: 800px;
@@ -215,6 +235,18 @@
   }
   .meta {
     color: #666;
+    margin-bottom: 1.5rem;
+  }
+  
+  .author-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  
+  .author-link:hover {
+    color: #3b82f6;
+    text-decoration: underline;
   }
   .header-img {
     width: 100%;
@@ -261,12 +293,23 @@
     gap: 0.5rem;
   }
   button.primary {
-    background: #0066cc;
+    background: #06c;
     color: #fff;
     border: none;
     padding: 0.4rem 1rem;
     border-radius: 4px;
     cursor: pointer;
+  }
+  .page-nav {
+    margin-bottom: 1rem;
+  }
+  .page-nav a {
+    color: #06c;
+    margin-right: 8px;
+    text-decoration: none;
+  }
+  .page-nav a:hover {
+    text-decoration: underline;
   }
   button.secondary {
     background: #ddd;

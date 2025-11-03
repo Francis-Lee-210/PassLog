@@ -11,13 +11,15 @@ const urls = {
     checkUsername: (u) => `${API}/users/check-username?username=${encodeURIComponent(u)}`,
     uploadProfilePic: `${API}/users/me/profile-pic`,
     currentUser: `${API}/users/me`,
-    updateProfile: `${API}/users/me`
+    updateProfile: `${API}/users/me`,
+    getUserById: (id) => `${API}/users/${id}`,
+    getUserInteractions: (id) => `${API}/users/${id}/interactions`
   },
 
   // 新增：文章/评论/点赞模块
   articles: {
-    list: ({ q = '', sortBy = 'date', my = false } = {}) =>
-      `${API}/articles?q=${encodeURIComponent(q)}&sortBy=${encodeURIComponent(sortBy)}&my=${my ? 'true' : 'false'}`,
+    list: ({ q = '', sortBy = 'date', my = false, limit = 100, offset = 0 } = {}) =>
+      `${API}/articles?q=${encodeURIComponent(q)}&sortBy=${encodeURIComponent(sortBy)}&my=${my ? 'true' : 'false'}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
     detail: (id) => `${API}/articles/${id}`,
     create: `${API}/articles`,
     update: (id) => `${API}/articles/${id}`,
@@ -40,7 +42,29 @@ const urls = {
     unreadCount: `${API}/notifications/unread-count`,
     markRead: (id) => `${API}/notifications/${id}/read`,
     markAllRead: `${API}/notifications/read-all`,
-    remove: (id) => `${API}/notifications/${id}`
+    remove: (id) => `${API}/notifications/${id}`,
+  },
+  // 新增：统一图片上传（保存到静态可访问目录）
+  upload: {
+    image: `${API}/upload/image`
+  },
+  // 新增：草稿箱接口
+  drafts: {
+    list: ({ limit = 20, offset = 0 } = {}) =>
+      `${API}/drafts?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
+    detail: (id) => `${API}/drafts/${id}`,
+    save: `${API}/drafts`,           // POST 保存草稿
+    update: (id) => `${API}/drafts/${id}`, // PUT 更新草稿
+    publish: (id) => `${API}/drafts/${id}/publish`,
+    remove: (id) => `${API}/drafts/${id}`,
+  },
+  favorites: {
+    add: (id) => `${API}/favorites/articles/${id}`,
+    remove: (id) => `${API}/favorites/articles/${id}`,
+    status: (id) => `${API}/favorites/articles/${id}/status`,
+    my: ({ sortBy = 'date', limit = 10, offset = 0 } = {}) =>
+      `${API}/favorites/my?sortBy=${encodeURIComponent(sortBy)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
+    count: (id) => `${API}/favorites/articles/${id}/count`
   }
 };
 

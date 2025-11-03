@@ -14,6 +14,7 @@
   import Navigation from '$lib/components/Navigation.svelte';
   import { goto } from '$app/navigation';
   import { PUBLIC_API_BASE_URL } from '$env/static/public';
+  import LoginPrompt from '$lib/components/LoginPrompt.svelte';
   
   const http = makeClient();
   
@@ -196,12 +197,14 @@
   </div>
 {:else if error}
   <!-- 错误提示 - 可修改样式 -->
-  <div class="error-container">
-    <p>{error}</p>
-    {#if error !== '请先登录'}
-      <p class="login-prompt">请先 <a href="/login">登录</a></p>
-    {/if}
-  </div>
+  {#if error === '请先登录'}
+    <LoginPrompt message={error} />
+  {:else}
+    <div class="error-container">
+      <p>{error}</p>
+      <LoginPrompt message="请先登录" />
+    </div>
+  {/if}
 {:else if user}
   <!-- 个人资料主容器 - 可修改样式 -->
   <div class="profile-container">

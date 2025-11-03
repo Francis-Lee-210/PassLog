@@ -26,18 +26,21 @@ const upload = multer({ storage });
 
 /**
  * GET /api/articles
- * 获取所有文章（支持搜索、排序、个人文章筛选）
+ * 获取所有文章（支持搜索、排序、个人文章筛选、作者筛选和分页）
  */
 router.get("/", async (req, res) => {
     try {
-        const { q, sortBy, my } = req.query;
+        const { q, sortBy, my, author_id, limit, offset } = req.query;
         const userId = req.user?.id || null; // 使用req.user.id匹配JWT载荷中的用户ID字段
 
         const articles = await articlesDao.getArticles({
             q,
             sortBy,
             my: my === "true",
-            userId
+            userId,
+            author_id: author_id ? parseInt(author_id) : null,
+            limit: limit ? parseInt(limit) : 100, // 默认获取100篇文章
+            offset: offset ? parseInt(offset) : 0
         });
 
         res.json(articles);

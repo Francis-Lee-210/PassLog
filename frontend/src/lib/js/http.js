@@ -47,7 +47,7 @@ export function makeClient(fetchFn) {
   }
 
   return {
-    get: (url) => request(url),
+    get: (url) => request(url, { cache: 'no-store' }),
     post: (url, body) => {
       // 直接在post方法中处理，确保正确设置Content-Type和序列化数据
       const headers = new Headers();
