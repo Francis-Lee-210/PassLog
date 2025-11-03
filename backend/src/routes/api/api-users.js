@@ -76,6 +76,54 @@ router.get("/me", authRequired, async (req, res) => {
   }
 });
 
+// 通过ID获取用户信息 GET /api/users/:id
+router.get("/:id", async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ code: "BAD_REQUEST", message: "Invalid user ID" });
+    }
+    
+    // 查询用户信息
+    const user = await findUserById(userId);
+    
+    if (!user) {
+      return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
+    }
+    
+    // 返回用户信息，排除敏感字段
+    const { password_hash, is_admin, ...userInfo } = user;
+    return res.json(userInfo);
+  } catch (e) {
+    console.error("Get user by ID failed:", e);
+    return res.status(500).json({ code: "SERVER_ERROR", message: "Server error" });
+  }
+});
+
+// 获取用户互动数据 GET /api/users/:id/interactions
+router.get("/:id/interactions", async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ code: "BAD_REQUEST", message: "Invalid user ID" });
+    }
+    
+    // 简单实现用户互动数据
+    // 在实际应用中，应该从数据库获取真实的互动数据
+    const interactionsData = {
+      articles_count: 0,
+      comments_count: 0,
+      likes_count: 0,
+      followers_count: 0
+    };
+    
+    return res.json(interactionsData);
+  } catch (e) {
+    console.error("Get user interactions failed:", e);
+    return res.status(500).json({ code: "SERVER_ERROR", message: "Server error" });
+  }
+});
+
 // 上传用户头像 POST /api/users/me/profile-pic  (form field: profilePic)
 router.post("/me/profile-pic", authRequired, upload.single("profilePic"), async (req, res) => {
   try {

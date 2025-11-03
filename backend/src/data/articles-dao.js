@@ -2,39 +2,62 @@ import { getDatabase, getCurrentTimestamp } from "./database.js";
 import * as notificationsDao from "./notifications-dao.js";
 
 /**
- * 获取所有文章（支持搜索、排序、个人文章筛选）
+ * 获取所有文章（支持搜索、排序、个人文章筛选、作者筛选和分页）
  * 接收参数：
  * - q: 搜索关键词（可选）
- * - sortBy: 排序方式，可选值：date|title|username（默认：date）
+ * - sortBy: 排序方式，可选值：date|title|username|likes（默认：date）
  * - my: 是否只获取个人文章（默认：false）
  * - userId: 用户ID（当my为true时使用）
+ * - author_id: 指定作者ID（可选）
+ * - limit: 返回数量限制（可选，默认不限）
+ * - offset: 偏移量（可选，默认0）
  */
-export async function getArticles({ q, sortBy = "date", my = false, userId = null } = {}) {
+export async function getArticles({ q, sortBy = "date", my = false, userId = null, author_id = null, limit = null, offset = 0 } = {}) {
     const db = await getDatabase();
 
     let sql = `
-    SELECT a.*, u.username, u.profile_pic_url, a.likes
+    SELECT a.*, u.username, u.profile_pic_url, a.likes,
+           (SELECT COUNT(*) FROM comments WHERE article_id = a.article_id) as comments_count,
+           (SELECT COUNT(*) FROM article_favorites WHERE article_id = a.article_id) as favorites_count
     FROM articles a 
     JOIN users u ON a.user_id = u.user_id
   `;
     const params = [];
 
+    // 始终只展示已发布文章（排除草稿）
+    sql += " WHERE a.is_draft = 0 ";
+
     if (q) {
-        sql += ` WHERE (a.title LIKE ? OR a.content LIKE ?)`;
+        sql += " AND (a.title LIKE ? OR a.content LIKE ?)";
         params.push(`%${q}%`, `%${q}%`);
     }
 
     if (my && userId) {
-        if (!q) sql += " WHERE ";
-        else sql += " AND ";
-        sql += " a.user_id = ? ";
+        sql += " AND a.user_id = ? ";
         params.push(userId);
     }
 
+    // 根据指定作者筛选文章
+    if (author_id) {
+        sql += " AND a.user_id = ? ";
+        params.push(author_id);
+    }
+
+    // 排序逻辑
     if (sortBy === "title") sql += " ORDER BY a.title COLLATE NOCASE ASC";
     else if (sortBy === "username") sql += " ORDER BY u.username COLLATE NOCASE ASC";
     else if (sortBy === "likes") sql += " ORDER BY a.likes DESC";
     else sql += " ORDER BY a.created_at DESC";
+
+    // 分页逻辑
+    if (limit !== null) {
+        sql += " LIMIT ?";
+        params.push(limit);
+        if (offset > 0) {
+            sql += " OFFSET ?";
+            params.push(offset);
+        }
+    }
 
     try {
         const rows = await db.all(sql, params);
@@ -52,7 +75,10 @@ export async function getArticles({ q, sortBy = "date", my = false, userId = nul
 export async function getArticleById(articleId) {
     const db = await getDatabase();
     const article = await db.get(
-        "SELECT a.*, u.username, u.profile_pic_url, a.likes FROM articles a JOIN users u ON a.user_id = u.user_id WHERE a.article_id = ?",
+        `SELECT a.*, u.username, u.profile_pic_url, a.likes,
+           (SELECT COUNT(*) FROM comments WHERE article_id = a.article_id) as comments_count,
+           (SELECT COUNT(*) FROM article_favorites WHERE article_id = a.article_id) as favorites_count
+        FROM articles a JOIN users u ON a.user_id = u.user_id WHERE a.article_id = ?`,
         [articleId]
     );
     return article;

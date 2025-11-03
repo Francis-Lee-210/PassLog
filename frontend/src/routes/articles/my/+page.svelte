@@ -4,6 +4,8 @@
   import { makeClient } from "$lib/js/http.js";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
+  import ArticleCard from "$lib/components/ArticleCard.svelte";
 
   const http = makeClient();
 
@@ -80,9 +82,7 @@
     }
   }
 
-  function handleLogin() {
-    goto("/login");
-  }
+
 </script>
 
 <svelte:head><title>我的文章 - My Articles</title></svelte:head>
@@ -105,26 +105,32 @@
 {#if loading}
   <p>加载文章中...</p>
 {:else if error}
-  <div class="error">
-    <p>{error}</p>
-    {#if !user}
-      <button on:click={handleLogin}>去登录</button>
-    {/if}
-  </div>
+  {#if !user}
+    <LoginPrompt message={error} />
+  {:else}
+    <div class="error">
+      <p>{error}</p>
+    </div>
+  {/if}
 {:else if articles.length === 0}
   <p>您还没有发表任何文章。<a href="/articles/new">写一篇新文章</a>吧！</p>
 {:else}
-  {#each articles as art}
-    <article>
-      <h2><a href="/articles/{art.article_id}">{art.title}</a></h2>
-      <p><small>发布于 {new Date(art.created_at).toLocaleString()}</small></p>
-      {#if art.header_image}
-        <img src="{BASE}{art.header_image}" alt="" style="max-width: 200px;" />
-      {/if}
-      <p>{plainExcerpt(art.content, 200)}</p>
-      <p>❤️ {art.likes} 点赞</p>
-    </article>
-  {/each}
+  <div class="article-list">
+    {#each articles as art}
+      <ArticleCard article={{ 
+        id: art.article_id, 
+        title: art.title, 
+        content: art.content, 
+        created_at: art.created_at,
+        likes_count: art.likes_count || art.likes || 0,
+        comments_count: art.comments_count || art.comments || 0,
+        favorites_count: art.favorites_count || art.favorites || 0,
+        username: art.username,
+        user_id: art.user_id,
+        avatar_url: art.avatar_url
+      }} />
+    {/each}
+  </div>
 {/if}
 
 <style>
@@ -136,39 +142,18 @@
     flex-wrap: wrap;
   }
 
-  article {
-    margin-bottom: 2rem;
-    border-bottom: 1px solid #ddd;
-    padding-bottom: 1rem;
+  /* 与其他页面相同的文章列表容器样式 */
+  .article-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
-  a {
-    text-decoration: none;
-    color: #0066cc;
-  }
-
-  a:hover {
-    text-decoration: underline;
-  }
-
+  /* 样式已由ArticleCard组件处理 */
   .error {
     background-color: #fee;
     border: 1px solid #fcc;
     padding: 1rem;
     border-radius: 4px;
-  }
-
-  .error button {
-    margin-top: 0.5rem;
-    background-color: #0066cc;
-    color: white;
-    border: none;
-    padding: 0.5rem 1rem;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .error button:hover {
-    background-color: #0052a3;
   }
 </style>

@@ -43,8 +43,9 @@
 
   // 新增：统一头像URL（移除/api前缀；支持http/https；默认头像降级）
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+
   function avatarUrl(url) {
-    if (!url) return "/default-avatar.png"; // 建议在 frontend/static/ 添加该文件，避免404
+    if (!url) return "/default-avatar.svg"; // 默认头像SVG文件
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
     return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   }
@@ -56,9 +57,13 @@
 
 <div class="comment">
   <div class="header">
-    <img src={avatarUrl(c.profile_pic_url)} alt="" class="avatar" />
+    <a href={`/users/${c.user_id}`} class="user-link">
+      <img src={avatarUrl(c.profile_pic_url)} alt={c.username} class="avatar" />
+    </a>
     <div>
-      <strong>{c.username}</strong>
+      <a href={`/users/${c.user_id}`} class="user-link">
+        <strong>{c.username}</strong>
+      </a>
       <span class="time">{new Date(c.created_at).toLocaleString()}</span>
     </div>
   </div>
@@ -89,6 +94,20 @@
     margin: 1rem 0;
     border-left: 3px solid #ccc;
     padding-left: 1rem;
+  }
+  
+  .user-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  
+  .user-link:hover {
+    color: #3b82f6;
+  }
+  
+  .user-link:hover strong {
+    text-decoration: underline;
   }
   .header {
     display: flex;

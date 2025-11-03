@@ -4,6 +4,8 @@
   import { makeClient } from "$lib/js/http.js";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：环境变量API基地址
+  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
+  import ArticleCard from "$lib/components/ArticleCard.svelte";
 
   const http = makeClient();
 
@@ -13,6 +15,7 @@
   let sortBy = "date";
   let myOnly = false;  // 新增：只看我的开关
   let user = null;     // 新增：当前用户信息
+  let showLoginPrompt = false; // 控制登录提示组件显示
 
   // 新增：解析本地token得到当前用户（用于前端本地过滤）
   function getCurrentUser() {
@@ -37,10 +40,10 @@
       const stripTags = (html = "") =>
         String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
-      // 新增：前端本地过滤“只看我的”（后端不改也能用）
+      // 新增：前端本地过滤"只看我的"（后端不改也能用）
       if (myOnly) {
         if (!user) {
-          alert("请先登录后再使用‘只看我的’筛选");
+          showLoginPrompt = true;
           myOnly = false;
         } else {
           const uid = user.id;
@@ -115,19 +118,28 @@
 {:else if articles.length === 0}
   <p>No articles found.</p>
 {:else}
-  {#each articles as art}
-    <article>
-      <h2><a href="/articles/{art.article_id}">{art.title}</a></h2>
-      <p><small>By {art.username} · {new Date(art.created_at).toLocaleString()}</small></p>
-      {#if art.header_image}
-        <img src="{BASE}{art.header_image}" alt="" style="max-width: 200px;" />
-      {/if}
-      <!-- 改为纯文本摘要，避免残缺的<img>标签出现在列表 -->
-      <!-- 建议：摘要显示改为纯文本 -->
-      <!-- <p>{plainExcerpt(art.content, 200)}</p> 或在渲染前 stripTags -->
-      <p>❤️ {art.likes} likes</p>
-    </article>
-  {/each}
+  <div class="article-list">
+    {#each articles as art}
+      <!-- 使用与用户资料页面相同的结构和容器 -->
+      <ArticleCard article={{ 
+        id: art.article_id, 
+        title: art.title, 
+        content: art.content, 
+        created_at: art.created_at,
+        likes_count: art.likes_count || art.likes || 0,
+        comments_count: art.comments_count || art.comments || 0,
+        favorites_count: art.favorites_count || art.favorites || 0,
+        username: art.username,
+        user_id: art.user_id,
+        avatar_url: art.avatar_url
+      }} />
+    {/each}
+  </div>
+{/if}
+
+<!-- 登录提示组件：当需要登录时显示 -->
+{#if showLoginPrompt}
+  <LoginPrompt message="请先登录后再使用'只看我的'筛选" />
 {/if}
 
 <style>
@@ -138,14 +150,12 @@
     align-items: center;
   }
 
-  article {
-    margin-bottom: 2rem;
-    border-bottom: 1px solid #ddd;
-    padding-bottom: 1rem;
+  /* 与用户资料页面相同的文章列表容器样式 */
+  .article-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
-  a {
-    text-decoration: none;
-    color: #0066cc;
-  }
+  /* 样式已由ArticleCard组件处理 */
 </style>

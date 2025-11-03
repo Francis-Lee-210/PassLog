@@ -1,5 +1,6 @@
 <script>
   import Navigation from "$lib/components/Navigation.svelte";
+  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
   import { goto } from "$app/navigation";
   export let data;
 </script>
@@ -30,7 +31,6 @@
     <p>登录状态: 已登录 ✓</p>
   {:else}
     <h2>您尚未登录</h2>
-    <p>请先登录以查看个人信息</p>
     <button on:click={() => goto('/login')}>去登录</button>
     <span> 或者 </span>
     <button on:click={() => goto('/register')}>去注册</button>
