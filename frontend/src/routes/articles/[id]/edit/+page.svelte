@@ -3,8 +3,25 @@
   import { page } from "$app/stores";
   import TinyEditor from "$lib/components/TinyEditor.svelte";
   import LoginPrompt from "$lib/components/LoginPrompt.svelte";
-  import { http } from "$lib/api";
-  import { BASE, urls } from "$lib/constants";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  
+  // 创建http客户端
+  const http = makeClient();
+  // 构建基础URL
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+  
+  // 确保URL格式正确，避免重复拼接BASE URL
+  function getFullUrl(url) {
+    if (!url) return '';
+    // 如果已经是完整URL，则直接使用
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    // 否则拼接BASE URL
+    return BASE + url;
+  }
 
   // 新增：表单状态
   let loading = true;
@@ -24,7 +41,7 @@
       const art = await http.get(urls.articles.detail(id));
       title = art.title || "";
       content = art.content || "";
-      existingHeaderImage = art.header_image ? `${BASE}${art.header_image}` : "";
+      existingHeaderImage = art.header_image ? getFullUrl(art.header_image) : "";
     } catch (e) {
       console.error("Load article for edit failed:", e);
       alert(e.message || "加载失败");

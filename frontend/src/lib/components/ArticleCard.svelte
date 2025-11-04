@@ -35,9 +35,23 @@
     return article.id ?? article.article_id;
   }
   
-  // 安全获取文章内容，用于生成摘要
+  // 安全获取文章内容并过滤HTML标签，用于生成摘要
   function getArticleContent() {
-    return String(article.content || '');
+    const content = String(article.content || '');
+    
+    // 使用DOMParser安全地移除HTML标签
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(content, 'text/html');
+      // 获取纯文本内容
+      let text = doc.body.textContent || doc.body.innerText || '';
+      // 移除多余的空白字符
+      text = text.replace(/\s+/g, ' ').trim();
+      return text;
+    } catch (e) {
+      // 如果DOMParser不可用或出错，使用正则表达式作为备选方案
+      return content.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    }
   }
 </script>
 
