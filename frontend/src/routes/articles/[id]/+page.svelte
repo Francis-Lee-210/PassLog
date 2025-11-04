@@ -13,6 +13,17 @@
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+  
+  // 确保URL格式正确，避免重复拼接BASE URL
+  function getFullUrl(url) {
+    if (!url) return '';
+    // 如果已经是完整URL，则直接使用
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    // 否则拼接BASE URL
+    return BASE + url;
+  }
 
   let art = null;
   let comments = [];
@@ -161,7 +172,7 @@
     </p>
 
     {#if art.header_image}
-      <img src="{BASE}{art.header_image}" alt="" class="header-img" />
+      <img src="{getFullUrl(art.header_image)}" alt="" class="header-img" />
     {/if}
 
     <div class="content" use:enhanceImages>{@html art.content}</div>
@@ -250,8 +261,8 @@
   }
   .header-img {
     width: 100%;
-    max-height: 400px;
-    object-fit: cover;
+    height: auto;
+    object-fit: contain;
     margin: 1rem 0;
   }
   .content {
