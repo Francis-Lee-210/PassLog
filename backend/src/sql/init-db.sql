@@ -134,21 +134,25 @@ CREATE TABLE article_tags (
 
 INSERT OR IGNORE INTO tags (tag_name)
 VALUES
-  ('Music News'),
-  ('Music Review'),
-  ('Music Introduction'),
-  ('Music Recommendation'),
+  ('News'),
+  ('Review'),
+  ('Introduction'),
+  ('Recommendation'),
   ('Single'),
   ('Album'),
   ('Singer'),
+  ('Live'),
   ('EP'),
+  ('Events'),
   ('Rock'),
   ('Hip-Hop'),
   ('Country'),
   ('R&B'),
   ('Electronic'),
   ('Pop'),
-  ('Classical');
+  ('Classical'),
+  ('Experimental'),
+  ('Metal');
 
 INSERT OR IGNORE INTO article_tags (article_id, tag_id)
 VALUES
@@ -160,3 +164,12 @@ VALUES
   (3, 5),
   (3, 4),
   (4, 8);
+
+
+CREATE TABLE IF NOT EXISTS article_favorites (
+  favorite_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
+  favorited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, article_id)
+);

@@ -314,6 +314,7 @@
 <section aria-label="选择标签" style="margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
   <h2 style="margin:0; font-size:1.1rem;">选择标签</h2>
   <!-- 仅隐藏“All”，保留其他标签 -->
+  <!-- 文章新建页中的标签选择区域 -->
   <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false} />
 </section>
 
