@@ -3,6 +3,8 @@ DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS articles;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS article_tags;
 
 CREATE TABLE users (
   user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,6 +30,7 @@ CREATE TABLE articles (
   content TEXT NOT NULL,
   header_image TEXT,
   likes INTEGER DEFAULT 0,
+  is_draft INTEGER NOT NULL DEFAULT 0, 
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
@@ -105,3 +108,55 @@ CREATE TABLE notifications (
   FOREIGN KEY (recipient_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
+CREATE TABLE tags (
+  tag_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tag_name TEXT NOT NULL,
+  user_id INTEGER,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_tag_name_ci_unique
+  ON tags (lower(trim(tag_name)));
+
+
+CREATE TABLE article_tags (
+  article_tag_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  article_id INTEGER NOT NULL,
+  tag_id INTEGER NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (article_id) REFERENCES articles(article_id) ON DELETE CASCADE,
+  FOREIGN KEY (tag_id) REFERENCES tags(tag_id) ON DELETE CASCADE,
+  UNIQUE(article_id, tag_id)
+);
+
+INSERT OR IGNORE INTO tags (tag_name)
+VALUES
+  ('Music News'),
+  ('Music Review'),
+  ('Music Introduction'),
+  ('Music Recommendation'),
+  ('Single'),
+  ('Album'),
+  ('Singer'),
+  ('EP'),
+  ('Rock'),
+  ('Hip-Hop'),
+  ('Country'),
+  ('R&B'),
+  ('Electronic'),
+  ('Pop'),
+  ('Classical');
+
+INSERT OR IGNORE INTO article_tags (article_id, tag_id)
+VALUES
+  (1, 1),
+  (1, 2),
+  (2, 2),
+  (2, 3),
+  (2, 6),
+  (3, 5),
+  (3, 4),
+  (4, 8);

@@ -1,5 +1,6 @@
 <script>
   export let article;
+  import TagList from "$lib/components/TagList.svelte";
   
   // 格式化日期函数
   function formatDate(dateString) {
@@ -53,6 +54,9 @@
     <span>·</span>
     <span>{getFavoritesCount()} 收藏</span>
   </div>
+
+  <!-- 新增：标签展示（紧凑） -->
+  <TagList articleId={getArticleId()} compact={true} />
 </a>
 
 <style>

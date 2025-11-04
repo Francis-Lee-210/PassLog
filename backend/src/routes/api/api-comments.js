@@ -1,6 +1,7 @@
 import express from "express";
 import * as commentsDao from "../../data/comments-dao.js";
 import { authRequired } from "../../middleware/auth.js";
+import { getDatabase } from "../../data/database.js";
 
 const router = express.Router();
 
@@ -75,24 +76,32 @@ router.delete("/comments/:id", authRequired, async (req, res) => {
       return res.status(403).json({ error: "Not authorized to delete this comment" });
     }
 
-    // 使用事务确保数据一致性
-    await db.run("BEGIN TRANSACTION");
-        
-    // 清理与该评论相关的所有通知
-    // 包括评论回复通知和评论点赞通知
+    // 获取数据库连接
+    const db = await getDatabase();
+
+    try {
+      // 使用事务确保数据一致性
+      await db.run("BEGIN TRANSACTION");
+
+      // 清理与该评论相关的所有通知
+      // 包括评论回复通知和评论点赞通知
       await db.run(
-          "DELETE FROM notifications WHERE related_id = ? AND (type = 'comment_reply' OR type = 'comment_like')",
-          [commentId]
+        "DELETE FROM notifications WHERE related_id = ? AND (type = 'comment_reply' OR type = 'comment_like')",
+        [commentId]
       );
 
-    await commentsDao.deleteComment(commentId);
-    // 提交事务
-    await db.run("COMMIT");
-    res.status(204).end();
+      await commentsDao.deleteComment(commentId);
+
+      // 提交事务
+      await db.run("COMMIT");
+      res.status(204).end();
+    } catch (transactionErr) {
+      // 发生错误时回滚事务
+      await db.run("ROLLBACK");
+      throw transactionErr;
+    }
   } catch (err) {
-    // 发生错误时回滚事务
-    await db.run("ROLLBACK");
-    console.error("Error deleting comment and related notifications:", error);
+    console.error("Error deleting comment and related notifications:", err);
     res.status(500).json({ error: "Failed to delete comment" });
   }
 });

@@ -3,8 +3,14 @@
   import { page } from "$app/stores";
   import TinyEditor from "$lib/components/TinyEditor.svelte";
   import LoginPrompt from "$lib/components/LoginPrompt.svelte";
-  import { http } from "$lib/api";
-  import { BASE, urls } from "$lib/constants";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+
+  const http = makeClient();
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+  import TagsFilter from "$lib/components/TagsFilter.svelte";
+
 
   // 新增：表单状态
   let loading = true;
@@ -18,6 +24,29 @@
 
   const id = $page.params.id;
 
+  // 标签状态
+  let allTags = [];
+  let selectedTagIds = [];
+
+  async function loadAllTags() {
+    try {
+      const tags = await http.get(urls.tags.list);
+      allTags = Array.isArray(tags) ? tags : [];
+    } catch (e) {
+      console.error("加载标签列表失败:", e);
+    }
+  }
+
+  async function loadArticleTags() {
+    try {
+      const tags = await http.get(urls.articles.getTags(id));
+      selectedTagIds = Array.isArray(tags) ? tags.map(t => t.tag_id) : [];
+    } catch (e) {
+      console.error("加载文章标签失败:", e);
+      selectedTagIds = [];
+    }
+  }
+
   onMount(async () => {
     // 新增：加载现有文章并回填表单
     try {
@@ -25,6 +54,9 @@
       title = art.title || "";
       content = art.content || "";
       existingHeaderImage = art.header_image ? `${BASE}${art.header_image}` : "";
+      // 加载标签列表与文章已有标签
+      await loadAllTags();
+      await loadArticleTags();
     } catch (e) {
       console.error("Load article for edit failed:", e);
       alert(e.message || "加载失败");
@@ -89,6 +121,11 @@
         content,
         header_image: headerUrl
       });
+
+      // 新增：更新文章的标签
+      if (Array.isArray(selectedTagIds)) {
+        await http.post(urls.articles.setTags(id), { tagIds: selectedTagIds });
+      }
 
       window.location.href = `/articles/${id}`;
     } catch (e) {
@@ -183,10 +220,19 @@
       {/if}
   </div>
 
+    <!-- 新增：标签选择（点击选中、再次点击取消；复用 TagsFilter） -->
+<section aria-label="选择标签" style="margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+  <h2 style="margin:0; font-size:1.1rem;">选择标签</h2>
+  <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false}/>
+</section>
+
   <div style="margin-top:16px; display:flex; gap:8px;">
     <button on:click={save}>Save</button>
     <button on:click={cancel}>Cancel</button>
   </div>
+
+
+
   <nav class="page-nav">
     <a href="/articles">← 返回文章列表</a>
     <a href="/">首页</a>

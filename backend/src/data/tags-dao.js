@@ -9,7 +9,7 @@ export async function getAllTags() {
   
   try {
     return await db.all(
-      "SELECT * FROM tags ORDER BY name ASC"
+      "SELECT * FROM tags ORDER BY tag_id ASC"
     );
   } catch (error) {
     console.error("Error fetching tags:", error);
@@ -17,83 +17,83 @@ export async function getAllTags() {
   }
 }
 
-/**
- * 创建新标签
- * @param {string} name - 标签名称
- * @returns {Promise<object>} 创建的标签
- */
-export async function createTag(name) {
-  const db = await getDatabase();
+// /**
+//  * 创建新标签
+//  * @param {string} name - 标签名称
+//  * @returns {Promise<object>} 创建的标签
+//  */
+// export async function createTag(name) {
+//   const db = await getDatabase();
   
-  try {
-    const result = await db.run(
-      "INSERT INTO tags (name) VALUES (?)",
-      [name.trim()]
-    );
+//   try {
+//     const result = await db.run(
+//       "INSERT INTO tags (tag_name) VALUES (?)",
+//       [name.trim()]
+//     );
     
-    return {
-      tagId: result.lastID,
-      name: name.trim(),
-      message: "标签创建成功"
-    };
-  } catch (error) {
-    console.error("Error creating tag:", error);
-    throw new Error("创建标签失败");
-  }
-}
+//     return {
+//       tagId: result.lastID,
+//       name: name.trim(),
+//       message: "标签创建成功"
+//     };
+//   } catch (error) {
+//     console.error("Error creating tag:", error);
+//     throw new Error("创建标签失败");
+//   }
+// }
 
-/**
- * 更新标签
- * @param {number} tagId - 标签ID
- * @param {string} name - 新标签名称
- * @returns {Promise<object>} 更新后的标签
- */
-export async function updateTag(tagId, name) {
-  const db = await getDatabase();
+// /**
+//  * 更新标签
+//  * @param {number} tagId - 标签ID
+//  * @param {string} name - 新标签名称
+//  * @returns {Promise<object>} 更新后的标签
+//  */
+// export async function updateTag(tagId, name) {
+//   const db = await getDatabase();
   
-  try {
-    const result = await db.run(
-      "UPDATE tags SET name = ? WHERE tag_id = ?",
-      [name.trim(), tagId]
-    );
+//   try {
+//     const result = await db.run(
+//       "UPDATE tags SET tag_name = ? WHERE tag_id = ?",
+//       [name.trim(), tagId]
+//     );
     
-    if (result.changes === 0) {
-      throw new Error("标签不存在");
-    }
+//     if (result.changes === 0) {
+//       throw new Error("标签不存在");
+//     }
     
-    return {
-      tagId,
-      name: name.trim(),
-      message: "标签更新成功"
-    };
-  } catch (error) {
-    console.error("Error updating tag:", error);
-    throw error;
-  }
-}
+//     return {
+//       tagId,
+//       name: name.trim(),
+//       message: "标签更新成功"
+//     };
+//   } catch (error) {
+//     console.error("Error updating tag:", error);
+//     throw error;
+//   }
+// }
 
-/**
- * 删除标签
- * @param {number} tagId - 标签ID
- * @returns {Promise<void>}
- */
-export async function deleteTag(tagId) {
-  const db = await getDatabase();
+// /**
+//  * 删除标签
+//  * @param {number} tagId - 标签ID
+//  * @returns {Promise<void>}
+//  */
+// export async function deleteTag(tagId) {
+//   const db = await getDatabase();
   
-  try {
-    // 先删除关联关系
-    await db.run("DELETE FROM article_tags WHERE tag_id = ?", [tagId]);
-    // 再删除标签
-    const result = await db.run("DELETE FROM tags WHERE tag_id = ?", [tagId]);
+//   try {
+//     // 先删除关联关系
+//     await db.run("DELETE FROM article_tags WHERE tag_id = ?", [tagId]);
+//     // 再删除标签
+//     const result = await db.run("DELETE FROM tags WHERE tag_id = ?", [tagId]);
     
-    if (result.changes === 0) {
-      throw new Error("标签不存在");
-    }
-  } catch (error) {
-    console.error("Error deleting tag:", error);
-    throw error;
-  }
-}
+//     if (result.changes === 0) {
+//       throw new Error("标签不存在");
+//     }
+//   } catch (error) {
+//     console.error("Error deleting tag:", error);
+//     throw error;
+//   }
+// }
 
 /**
  * 为文章添加标签
@@ -142,6 +142,32 @@ export async function getArticleTags(articleId) {
     throw new Error("获取文章标签失败");
   }
 }
+
+/**
+ * 获取某个标签下的所有文章
+ * @param {number} tagId - 标签ID
+ * @returns {Promise<Array>} 文章列表
+ */
+export async function getArticlesByTagId(tagId) {
+  const db = await getDatabase();
+  
+  try {
+    return await db.all(
+      `SELECT a.*, u.username, u.profile_pic_url
+       FROM articles a
+       JOIN users u ON a.user_id = u.user_id
+       JOIN article_tags at ON a.article_id = at.article_id
+       WHERE at.tag_id = ? AND a.is_draft = 0
+       ORDER BY a.created_at DESC`,
+      [tagId]
+    );
+  } catch (error) {
+    console.error("Error fetching articles by tag ID:", error);
+    throw new Error("获取标签下的文章失败");
+  }
+}
+
+
 
 /**
  * 搜索文章（支持标签、关键词组合搜索）

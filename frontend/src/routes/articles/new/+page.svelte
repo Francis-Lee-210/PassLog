@@ -7,7 +7,8 @@
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.create 等）
-  import urls from "$lib/js/api-urls.js";
+  import TagsFilter from "$lib/components/TagsFilter.svelte";
+  import urls from "$lib/js/api-urls.js"; // 已存在的导入保持
   import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：构建图片完整URL
   import { onMount } from "svelte";
 
@@ -152,6 +153,19 @@
     }
   }
 
+  // 标签状态
+  let allTags = [];
+  let selectedTagIds = [];
+
+  async function loadAllTags() {
+    try {
+      const tags = await http.get(urls.tags.list);
+      allTags = Array.isArray(tags) ? tags : [];
+    } catch (e) {
+      console.error("加载标签列表失败:", e);
+    }
+  }
+
   // 初始化检查用户登录状态并加载数据
   async function init() {
     try {
@@ -163,6 +177,8 @@
       }
       // 用户已登录，加载草稿列表
       await loadDrafts();
+      // 加载标签列表
+      await loadAllTags();
     } catch (e) {
       console.error("初始化失败:", e);
     }
@@ -199,6 +215,11 @@
       // 步骤3：如果有头图 URL，立即 PUT 更新 header_image
       if (newId && headerUrl) {
         await http.put(urls.articles.update(newId), { title, content, header_image: headerUrl });
+      }
+
+      // 新增：设置标签（创建成功后）
+      if (newId && Array.isArray(selectedTagIds)) {
+        await http.post(urls.articles.setTags(newId), { tagIds: selectedTagIds });
       }
 
       window.location.href = "/articles";
@@ -289,6 +310,13 @@
     插入图片到正文
   </button>
 
+  <!-- 新增：标签选择（点击选中、再次点击取消；复用 TagsFilter） -->
+<section aria-label="选择标签" style="margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+  <h2 style="margin:0; font-size:1.1rem;">选择标签</h2>
+  <!-- 仅隐藏“All”，保留其他标签 -->
+  <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false} />
+</section>
+
   <!-- 新增：草稿箱 -->
   <section
     aria-label="草稿箱"
@@ -351,3 +379,5 @@
     padding: 0.5rem;
   }
 </style>
+
+

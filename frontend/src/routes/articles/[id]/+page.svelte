@@ -10,6 +10,7 @@
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
   import FavoriteButton from "$lib/components/FavoriteButton.svelte";
+  import TagList from "$lib/components/TagList.svelte";
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -165,6 +166,11 @@
     {/if}
 
     <div class="content" use:enhanceImages>{@html art.content}</div>
+
+    <!-- 新增：标签展示 -->
+    <div class="article-tags">
+      <TagList articleId={art.article_id} />
+    </div>
 
     <div class="actions">
       <LikeButton articleId={art.article_id} />
@@ -331,5 +337,8 @@
   }
   .comment-tree {
     margin-top: 2rem;
+  }
+  .article-tags {
+    margin: 1rem 0;
   }
 </style>
