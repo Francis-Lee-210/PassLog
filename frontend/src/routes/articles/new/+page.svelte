@@ -39,7 +39,7 @@
 
       // 统一 API：创建文章（含上传），成功后跳转文章列表页
       await http.upload(urls.articles.create, form);
-      window.location.href = "/articles";
+      window.location.href = "/articles/my";
     } catch (e) {
       // 异常情况：显示错误提示
       error = e.message || "Create failed";

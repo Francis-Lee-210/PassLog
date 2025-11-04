@@ -1,6 +1,17 @@
 <script>
     import "$lib/css/app.css";
     import { goto } from '$app/navigation';
+    import { onMount } from "svelte";
+    import { makeClient } from "$lib/js/http.js";
+    import urls from "$lib/js/api-urls.js";
+    import { PUBLIC_API_BASE_URL } from "$env/static/public";
+    
+    const http = makeClient();
+    const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+    
+    let articles = [];
+    let loading = true;
+    let error = null;
     
     function handleArticleClick(articleId){
         goto(`/ArticleDetails?id=${articleId}`);
@@ -10,7 +21,93 @@
         goto(`/ViewAllArticles`);
     }
 
-    const articles = [
+    // 生成摘要：从HTML内容中提取纯文本并截取
+    function generateAbstract(content, maxLength = 150) {
+        if (!content) return "";
+        try {
+            // 移除HTML标签，保留纯文本
+            const text = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
+        } catch {
+            return "";
+        }
+    }
+
+    // 处理图片路径：如果是相对路径则拼接BASE URL
+    function processImagePath(imagePath) {
+        if (!imagePath) return "";
+        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+            return imagePath; // 绝对URL直接返回
+        }
+        return BASE + imagePath; // 相对路径拼接BASE URL
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+        try {
+            return new Date(dateString).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long", 
+                day: "numeric"
+            });
+        } catch {
+            return "Unknown Date";
+        }
+    }
+
+    // 计算阅读时间（基于内容长度）
+    function calculateReadTime(content) {
+        if (!content) return "1 min read";
+        const wordsPerMinute = 200;
+        const wordCount = content.replace(/<[^>]*>/g, " ").split(/\s+/).length;
+        const minutes = Math.ceil(wordCount / wordsPerMinute);
+        return `${minutes} min read`;
+    }
+
+    // 数据字段映射：将API数据转换为组件需要的格式
+    function mapArticleData(apiArticle) {
+        return {
+            id: apiArticle.article_id,
+            title: apiArticle.title,
+            username: apiArticle.username,
+            articleImage: processImagePath(apiArticle.header_image),
+            abstract: generateAbstract(apiArticle.content),
+            aspectRatio: "1",
+            content: apiArticle.content,
+            publishDate: formatDate(apiArticle.created_at),
+            readTime: calculateReadTime(apiArticle.content),
+            tags: ["Music", "Album Review", "Pop", "R&B"] // 暂时使用硬编码tags，等tag功能实现后再替换
+        };
+    }
+
+    // 加载文章数据
+    async function loadArticles() {
+        loading = true;
+        error = null;
+        try {
+            // 调用API获取文章列表
+            const response = await http.get(urls.articles.list({ sortBy: 'date' }));
+            const apiArticles = Array.isArray(response) ? response : [];
+
+            const mappedArticles = apiArticles.map(mapArticleData);
+            articles = mappedArticles;
+            displayedArticles = getRandomArticles(articles, 10);
+
+        } catch (err) {
+            console.error("Failed to load articles:", err);
+            error = "Failed to load articles. Please try again later.";
+            articles = [];
+        } finally {
+            loading = false;
+        }
+    }
+
+    // 组件挂载时加载数据
+    onMount(() => {
+        loadArticles();
+    });
+
+    const fallbackArticles = [
         {
             id: 1,
             title: "Essex Honey by Blood Orange",
@@ -346,13 +443,30 @@
         return shuffled.slice(0, count);
     }
 
-    let displayedArticles = getRandomArticles(articles);
-
+    let displayedArticles = [];
     let animationActive = true;
 
+    // 响应式更新显示的文章
+    $: {
+        if (articles.length > 0) {
+            displayedArticles = getRandomArticles(articles);
+        } else if (!loading && error) {
+            displayedArticles = getRandomArticles(fallbackArticles);
+        }
+    }
+
     function handleRefresh() {
+        if (loading) return; // 防止在加载时重复刷新
+        
         animationActive = false;
-        displayedArticles = getRandomArticles(articles);
+        
+        if (articles.length > 0) {
+            displayedArticles = getRandomArticles(articles, 10);
+        } else {
+            // 如果API数据不可用，重新加载或使用fallback数据
+            loadArticles();
+        }
+        
         requestAnimationFrame(() => {
             animationActive = true;
         });
@@ -361,50 +475,62 @@
 
 <div class="wrapper">
     <div class="article_container">
-        <div class="card_3d" class:animations-active={animationActive}>
-            {#each displayedArticles as article, index (article.id)}
-            <div class="article_card" class:animations-active={animationActive} role="article" aria-labelledby="card_title_{article.id}">
-                <div class="card_header">
-                    <div class="card_avatar"></div>
-                    <div class="card_user_info">
-                        <p class="card_title" id="card_title_{article.id}">{article.title}</p>
-                        <p class="card_username">@{article.username}</p>
-                    </div>
-                </div>
-
-                <div class="card_content">
-                    <!-- svelte-ignore a11y-click-events-have-key-events -->
-                    <div class="card_image_container" style="aspect-ratio: {article.aspectRatio};" on:click={() => handleArticleClick(article.id)} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && handleArticleClick(article.id)}>
-                        <img src={article.articleImage} alt="Article Image for {article.title}" class="card_image"/>
-                    </div>
-                    <p class="card_caption">{article.abstract}</p>
-                </div>
-
-                <div class="card_actions">
-                    <button class="action_button like_button" aria-label="Like Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
-                            </path>
-                        </svg>
-                    </button>
-
-                    <button class="action_button comment_button" aria-label="Comment on Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
-                            </path>
-                        </svg>
-                    </button>
-
-                    <button class="action_button favorite_button" aria-label="Favorite Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
-                            </path>
-                        </svg>
-                    </button>
-                </div>
+        {#if loading}
+            <div class="loading-container">
+                <div class="loading-spinner"></div>
+                <p>Loading articles...</p>
             </div>
-            {/each}
-        </div>
+        {:else if error && displayedArticles.length === 0}
+            <div class="error-container">
+                <p class="error-message">{error}</p>
+                <button class="retry-button" on:click={loadArticles}>Retry</button>
+            </div>
+        {:else}
+            <div class="card_3d" class:animations-active={animationActive}>
+                {#each displayedArticles as article, index (article.id)}
+                <div class="article_card" class:animations-active={animationActive} role="article" aria-labelledby="card_title_{article.id}">
+                    <div class="card_header">
+                        <div class="card_avatar"></div>
+                        <div class="card_user_info">
+                            <p class="card_title" id="card_title_{article.id}">{article.title}</p>
+                            <p class="card_username">@{article.username}</p>
+                        </div>
+                    </div>
+
+                    <div class="card_content">
+                        <!-- svelte-ignore a11y-click-events-have-key-events -->
+                        <div class="card_image_container" style="aspect-ratio: {article.aspectRatio};" on:click={() => handleArticleClick(article.id)} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && handleArticleClick(article.id)}>
+                            <img src={article.articleImage} alt="Article Image for {article.title}" class="card_image"/>
+                        </div>
+                        <p class="card_caption">{article.abstract}</p>
+                    </div>
+
+                    <div class="card_actions">
+                        <button class="action_button like_button" aria-label="Like Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <button class="action_button comment_button" aria-label="Comment on Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <button class="action_button favorite_button" aria-label="Favorite Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                {/each}
+            </div>
+        {/if}
 
         <div class="button_container">
             <button class="view_all_button" on:click={handleViewAllClick} on:keydown={(e) => e.key === 'Enter' && handleViewAllClick()}>
@@ -453,6 +579,7 @@
         align-items: center;
         justify-content: center;
         box-sizing: border-box;
+        padding-top: 80px;
     }
 
     .article_container {
@@ -465,6 +592,7 @@
         font-family:Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
         position: relative;
         flex: 1;
+        margin-top: 20px;
     }
 
     .card_3d {
@@ -821,5 +949,65 @@
         letter-spacing: 0px;
         transform: skew(-10deg) translateY(8px);
         box-shadow: 0 0 0 #654dff63;
+    }
+
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 400px;
+        gap: 1rem;
+    }
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid var(--accent-blue);
+        border-top: 4px solid var(--primary-yellow);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .error-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 400px;
+        gap: 1rem;
+    }
+
+    .error-message {
+        color: var(--accent-red);
+        font-size: 1.1rem;
+        text-align: center;
+        margin: 0;
+    }
+
+    .retry-button {
+        cursor: pointer;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: white;
+        background: var(--accent-red);
+        border: 2px solid #bb4848;
+        border-radius: 0.5rem;
+        transition: all 0.2s ease;
+    }
+
+    .retry-button:hover {
+        background: #bb4848;
+        transform: translateY(-2px);
+    }
+
+    .retry-button:active {
+        transform: translateY(0);
     }
 </style>

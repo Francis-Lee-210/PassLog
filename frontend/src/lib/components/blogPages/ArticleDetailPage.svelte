@@ -1,40 +1,247 @@
 <script>
     import "$lib/css/app.css";
-    import CommentSection from "../comment/CommentSection.svelte";
+    import { page } from "$app/stores";
+    import LikeButton from "$lib/components/LikeButton.svelte";
+    import Comment from "$lib/components/Comment.svelte";
+    import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+    import { onMount } from "svelte";
+    import { makeClient } from "$lib/js/http.js";
+    import urls from "$lib/js/api-urls.js";
+    import { PUBLIC_API_BASE_URL } from "$env/static/public";
     
-    let showComments = false;
+    const http = makeClient();
+    const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+    
+    let showComments = true;
 
     function toggleComments() {
         showComments = !showComments;
     }
-    
-    export let article = {
-        id: 1,
-        title: "Essex Honey by Blood Orange",
-        username: "Stephen Kearse",
-        articleImage: "https://media.pitchfork.com/photos/6878f48a81d661e77eea5194/1:1/w_320,c_limit/Blood-Orange-Essex-Honey.jpeg",
-        abstract: "Dev Hynes' elegant new album, his first in six years, inhabits memories of an English childhood filled with joy, pain, and music.",
+
+    // 文章显示数据（从API加载）
+    let article = {
+        id: null,
+        title: "",
+        username: "",
+        articleImage: "",
+        abstract: "",
         aspectRatio: "1",
-        content: `
-            <p>Dev Hynes has always been a master of emotional nuance, but on "Essex Honey," his first Blood Orange album in six years, he reaches new heights of introspective artistry. The album serves as both a love letter to his English childhood and a meditation on the complex relationship between memory, identity, and belonging.</p>
-            
-            <p>From the opening track, Hynes establishes a sonic palette that feels both nostalgic and forward-thinking. The production is characteristically lush, with layers of synthesizers, strings, and percussion creating a dreamlike atmosphere that perfectly complements the album's themes of remembrance and longing.</p>
-            
-            <p>What makes "Essex Honey" particularly compelling is Hynes' ability to weave together personal narrative with broader social commentary. Songs like "Honey" and "Fields" explore themes of displacement and belonging, while tracks such as "Mother" delve into family relationships and generational trauma.</p>
-            
-            <p>The album's emotional core lies in its exploration of childhood memories. Hynes doesn't romanticize his past; instead, he presents it with all its complexity—the joy and pain intertwined in ways that feel authentically human. This emotional honesty is what elevates "Essex Honey" from mere nostalgia to something more profound.</p>
-            
-            <p>Musically, the album showcases Hynes' growth as both a songwriter and producer. The arrangements are more sophisticated than his previous work, with each element serving the emotional narrative. The use of space and silence is particularly effective, allowing moments of vulnerability to breathe and resonate.</p>
-            
-            <p>"Essex Honey" stands as Blood Orange's most cohesive and emotionally resonant work to date. It's an album that rewards repeated listening, revealing new layers of meaning with each encounter. In a musical landscape often dominated by surface-level emotions, Hynes offers something deeper—a genuine exploration of what it means to carry the past into the present.</p>
-        `,
-        publishDate: "January 15, 2024",
-        readTime: "8 min read",
-        tags: ["Music", "Album Review", "R&B", "Electronic"]
+        content: "",
+        publishDate: "",
+        readTime: "",
+        tags: []
     };
+
+    // API数据
+    let art = null;
+    let comments = [];
+    let commentTree = [];
+    let newComment = "";
+    let replyTo = null;
+    let loading = true;
+    let user = null;
+    
+    // 确认对话框状态
+    let showConfirmDialog = false;
+    let commentToDelete = null;
+    let actionType = null; // 'delete_comment' 或 'delete_article'
+
+    // 响应式权限判断（作者或管理员显示编辑/删除）
+    $: canEditDelete = user && art && (user.id === art.user_id || user.isAdmin);
+
+    // 解析本地token获取当前用户
+    function getCurrentUser() {
+        try {
+            const token = localStorage.getItem("token");
+            if (!token) return null;
+            const payload = JSON.parse(atob(token.split(".")[1]));
+            return payload; // { id, username, isAdmin }
+        } catch {
+            return null;
+        }
+    }
+
+    // 加载文章和评论数据
+    async function loadData() {
+        // 优先从路由参数获取ID，如果没有则从查询参数获取
+        const id = $page.params.id || $page.url.searchParams.get('id');
+        if (!id) {
+            loading = false;
+            return;
+        }
+        try {
+            const [artRes, comRes] = await Promise.all([
+                http.get(urls.articles.detail(id)),
+                http.get(urls.comments.list(id))
+            ]);
+            art = artRes;
+            comments = Array.isArray(comRes) ? comRes : [];
+            commentTree = buildTree(comments);
+            
+            // 更新article对象以适配UI
+            if (art) {
+                article = {
+                    id: art.article_id,
+                    title: art.title,
+                    username: art.username,
+                    articleImage: art.header_image ? `${BASE}${art.header_image}` : article.articleImage,
+                    abstract: art.abstract || article.abstract,
+                    aspectRatio: "1",
+                    content: art.content,
+                    publishDate: formatDate(art.created_at),
+                    readTime: `${Math.ceil(art.content.length / 1000)} min read`,
+                    tags: art.tags ? art.tags.split(",").map(tag => tag.trim()) : article.tags
+                };
+            }
+        } catch (e) {
+            console.error("Load article failed:", e);
+        } finally {
+            loading = false;
+        }
+    }
+
+    // 跳转编辑页
+    function goEdit() {
+        if (!canEditDelete) return;
+        window.location.href = `/articles/${art.article_id}/edit`;
+    }
+
+    // 构建评论树
+    function buildTree(flat) {
+        const map = {};
+        const roots = [];
+        flat.forEach((c) => {
+            map[c.comment_id] = { ...c, replies: [] };
+        });
+        flat.forEach((c) => {
+            if (c.parent_id) {
+                map[c.parent_id]?.replies.push(map[c.comment_id]);
+            } else {
+                roots.push(map[c.comment_id]);
+            }
+        });
+        return roots;
+    }
+
+    // 发布评论
+    async function postComment() {
+        if (!newComment.trim()) return;
+        if (!user) {
+            showLoginConfirm = true;
+            return;
+        }
+        
+        const id = art ? art.article_id : article.id;
+        try {
+            await http.post(urls.comments.create(id), {
+                content: newComment,
+                parent_id: replyTo
+            });
+            newComment = "";
+            replyTo = null;
+            await loadData();
+        } catch {
+            alert("Failed to post comment");
+        }
+    }
+
+    // 显示删除评论确认对话框
+    function showDeleteConfirmation(commentId) {
+        commentToDelete = commentId;
+        actionType = 'delete_comment';
+        showConfirmDialog = true;
+    }
+    
+    // 显示删除文章确认对话框
+    function showDeleteArticleConfirmation() {
+        if (!canEditDelete) return;
+        actionType = 'delete_article';
+        showConfirmDialog = true;
+    }
+    
+    // 确认删除操作
+    async function confirmDeleteAction() {
+        try {
+            if (actionType === 'delete_comment' && commentToDelete) {
+                await http.del(urls.comments.remove(commentToDelete));
+                await loadData();
+                commentToDelete = null;
+            } else if (actionType === 'delete_article' && canEditDelete) {
+                await http.del(urls.articles.remove(art.article_id));
+                window.location.href = "/articles";
+            }
+        } catch (error) {
+            console.error("删除失败:", error);
+            alert("删除失败");
+        }
+    }
+    
+    // 取消删除操作
+    function cancelDeleteAction() {
+        commentToDelete = null;
+        actionType = null;
+    }
+    
+    // 设置回复目标
+    function setReplyTo(commentId) {
+        replyTo = commentId;
+    }
+    
+    // 登录确认对话框
+    let showLoginConfirm = false;
+    function handleLoginConfirm() {
+        window.location.href = "/login";
+    }
+    
+    function cancelLoginConfirm() {
+        showLoginConfirm = false;
+    }
+
+    // 格式化日期
+    function formatDate(dt) {
+        return new Date(dt).toLocaleString();
+    }
+    
+    // 生命周期
+    onMount(async () => {
+        user = getCurrentUser();
+        // 如果有路由参数ID或查询参数ID，则加载数据
+        const id = $page.params.id || $page.url.searchParams.get('id');
+        if (id) {
+            await loadData();
+        } else {
+            loading = false;
+        }
+    });
+    
+    // 兼容原有的评论功能
+    function submitComment() {
+        postComment();
+    }
+    
+    function likeComment(commentId) {
+        comments = comments.map(comment => 
+            comment.id === commentId 
+                ? { ...comment, likes: comment.likes + 1 }
+                : comment
+        );
+    }
+    
+    function handleKeyPress(event) {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            submitComment();
+        }
+    }
 </script>
 
 <div class="wrapper">
+    {#if loading}
+        <!-- Loading State -->
+        <div class="loading_container">
+            <div class="loading_spinner"></div>
+            <p class="loading_text">Loading article...</p>
+        </div>
+    {:else if article.id}
     <div class="article_detail_container">
         <!-- Header Section -->
         <header class="article_header">
@@ -66,14 +273,6 @@
             <div class="image_overlay"></div>
         </div>
 
-        <!-- Abstract Section -->
-        <div class="abstract_section">
-            <div class="abstract_card">
-                <h2 class="abstract_title">Abstract</h2>
-                <p class="abstract_text">{article.abstract}</p>
-            </div>
-        </div>
-
         <!-- Content Section -->
         <article class="content_section">
             <div class="content_card">
@@ -84,11 +283,15 @@
         <!-- Action Section -->
         <div class="action_section">
             <div class="action_card">
-                <button class="action_button like_button">
-                    <svg class="action_button_icon" viewBox="0 0 24 24">
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                    </svg>
-                </button>
+                {#if art}
+                    <LikeButton articleId={art.article_id} />
+                {:else}
+                    <button class="action_button like_button">
+                        <svg class="action_button_icon" viewBox="0 0 24 24">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                    </button>
+                {/if}
                 
                 <button class="action_button share_button">
                     <svg class="action_button_icon" viewBox="0 0 24 24">
@@ -111,7 +314,95 @@
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
                 </button>
+                
+                {#if canEditDelete}
+                    <button class="action_button edit_button" on:click={goEdit}>
+                        <svg class="action_button_icon" viewBox="0 0 24 24">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                    <button class="action_button delete_button" on:click={showDeleteArticleConfirmation}>
+                        <svg class="action_button_icon" viewBox="0 0 24 24">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                {/if}
             </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="comments_section">
+            {#if showComments}
+                <div class="comments_card">
+                    <div class="comment_section_header">
+                        <h2 class="comment_section_title">Comments {#if comments && comments.length}({comments.length}){/if}</h2>
+                        <button class="close_comment_button" on:click={toggleComments}>
+                            <svg class="close_icon" viewBox="0 0 24 24">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="comment_content_wrapper">
+                        <!-- New Comment Form -->
+                        {#if user}
+                            <div class="new_comment_section">
+                                <div class="new_comment_card">
+                                    <div class="comment_form">
+                                        <div class="user_avatar">{user ? user.username?.substring(0, 2).toUpperCase() : 'YOU'}</div>
+                                        <div class="comment_input_container">
+                                            <textarea 
+                                                bind:value={newComment}
+                                                placeholder={replyTo ? "Write a reply..." : "Share your thoughts about this article..."}
+                                                class="comment_input"
+                                                on:keydown={handleKeyPress}
+                                            ></textarea>
+                                            <div class="comment_actions">
+                                                <span class="comment_hint">Ctrl+Enter to submit</span>
+                                                {#if replyTo}
+                                                    <button class="cancel_reply_button" on:click={() => (replyTo = null)}>Cancel Reply</button>
+                                                {/if}
+                                                <button 
+                                                    class="submit_button" 
+                                                    on:click={postComment}
+                                                    disabled={!newComment.trim()}
+                                                >
+                                                    Post Comment
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {:else}
+                            <div class="login_prompt">
+                                <p><a href="/login">Login</a> to leave a comment.</p>
+                            </div>
+                        {/if}
+                        
+                        <!-- Comments List -->
+                        <div class="comments_list">
+                            {#if commentTree && commentTree.length}
+                                {#each commentTree as comment (comment.comment_id)}
+                                    <Comment 
+                                        c={comment} 
+                                        {user} 
+                                        art={art || {article_id: article.id, user_id: null}} 
+                                        on:reply={(e) => setReplyTo(e.detail)}
+                                        on:delete={(e) => showDeleteConfirmation(e.detail)}
+                                    />
+                                {/each}
+                            {:else}
+                                <div class="no_comments">
+                                    <p>No comments yet. Be the first to comment!</p>
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+            {/if}
         </div>
 
         <!-- Back Button -->
@@ -125,15 +416,45 @@
             </button>
         </div>
     </div>
+    {:else}
+        <!-- Error/Empty State -->
+        <div class="error_container">
+            <div class="error_card">
+                <h2>Article Not Found</h2>
+                <p>The article you're looking for doesn't exist or couldn't be loaded.</p>
+                <button class="back_button" on:click={() => window.history.back()}>
+                    <svg class="back_icon" viewBox="0 0 24 24">
+                        <path d="M19 12H5"></path>
+                        <path d="M12 19l-7-7 7-7"></path>
+                    </svg>
+                    Back to Articles
+                </button>
+            </div>
+        </div>
+    {/if}
 </div>
 
-{#if showComments}
-    <div class="comments_section">
-        <div class="comments_card">
-            <CommentSection bind:isVisible={showComments} articleId={article.id} />
-        </div>
-    </div>
-{/if}
+<!-- 确认对话框 -->
+<ConfirmDialog
+    bind:isOpen={showConfirmDialog}
+    title={actionType === 'delete_article' ? "确认删除文章" : "确认删除评论"}
+    message={actionType === 'delete_article' ? "确定删除这篇文章吗？此操作不可恢复。" : "Delete this comment?"}
+    confirmText="确认"
+    cancelText="取消"
+    on:confirm={confirmDeleteAction}
+    on:cancel={cancelDeleteAction}
+/>
+
+<!-- 登录确认对话框 -->
+<ConfirmDialog
+    bind:isOpen={showLoginConfirm}
+    title="需要登录"
+    message="您需要登录才能发表评论。是否前往登录页面？"
+    confirmText="前往登录"
+    cancelText="取消"
+    on:confirm={handleLoginConfirm}
+    on:cancel={cancelLoginConfirm}
+/>
 
 <style>
     :global(body){
@@ -154,6 +475,71 @@
         align-items: flex-start;
         padding: calc(80px + 2em) 1em 2em 1em;
         box-sizing: border-box;
+    }
+
+    /* Loading State */
+    .loading_container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 3rem;
+    }
+
+    .loading_spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid var(--paper-white);
+        border-top: 4px solid var(--login-button-purple);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    .loading_text {
+        font-size: 1.2rem;
+        color: var(--paper-white);
+        font-weight: 500;
+        margin: 0;
+    }
+
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Error State */
+    .error_container {
+        max-width: 600px;
+        width: 100%;
+    }
+
+    .error_card {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.5em;
+        padding: 3em 2em;
+        box-shadow: 0.5em 0.5em 0 var(--ink-black);
+        text-align: center;
+    }
+
+    .error_card h2 {
+        font-size: 2em;
+        font-weight: 700;
+        color: var(--ink-black);
+        margin-bottom: 1em;
+        font-family: var(--font-heading);
+    }
+
+    .error_card p {
+        font-size: 1.1em;
+        color: var(--ink-black);
+        margin-bottom: 2em;
+        line-height: 1.6;
     }
 
     .article_detail_container {
@@ -261,47 +647,6 @@
         pointer-events: none;
     }
 
-    /* Abstract Section */
-    .abstract_section {
-        animation: slideInFromRight 0.6s ease-out 0.4s both;
-    }
-
-    .abstract_card {
-        background-color: var(--paper-white);
-        border: var(--border-stroke) solid var(--ink-black);
-        border-radius: 0.5em;
-        padding: 2em;
-        box-shadow: 0.5em 0.5em 0 var(--ink-black);
-        position: relative;
-    }
-
-    .abstract_title {
-        font-size: 1.5em;
-        font-weight: 600;
-        color: var(--ink-black);
-        margin-bottom: 1em;
-        font-family: var(--font-heading);
-    }
-
-    .abstract_text {
-        font-size: 1.1em;
-        line-height: 1.6;
-        color: var(--ink-black);
-        letter-spacing: 0.3px;
-        font-weight: 400;
-    }
-
-    .abstract_card::before {
-        content: "";
-        position: absolute;
-        top: -0.4em;
-        left: 2em;
-        width: 0;
-        height: 0;
-        border: 0.4em solid var(--paper-white);
-        border-color: transparent transparent var(--paper-white) transparent;
-    }
-
     /* Content Section */
     .content_section {
         animation: slideInFromBottom 0.6s ease-out 0.6s both;
@@ -402,12 +747,326 @@
     .like_button:hover .action_button_icon {
         fill: var(--paper-white);
     }
+    
+    /* 编辑和删除按钮的特殊样式 */
+    .edit_button {
+        background-color: var(--accent-blue);
+    }
+    
+    .edit_button:hover {
+        background-color: #4a90e2;
+    }
+    
+    .delete_button {
+        background-color: var(--accent-red);
+    }
+    
+    .delete_button:hover {
+        background-color: #c0392b;
+    }
+    
+    .edit_button .action_button_icon,
+    .delete_button .action_button_icon {
+        stroke: var(--paper-white);
+    }
 
-    /* Back Section */
+    /* Comments Section */
+    .comments_section {
+        animation: slideInFromBottom 0.6s ease-out 0.7s both;
+    }
+    
+    .comments_card {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.5em;
+        box-shadow: 0.5em 0.5em 0 var(--ink-black);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .comment_section_header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5em 2em;
+        border-bottom: var(--border-stroke) solid var(--ink-black);
+        background-color: var(--primary-yellow);
+    }
+    
+    .comment_section_title {
+        font-size: 1.5em;
+        font-weight: 600;
+        color: var(--ink-black);
+        margin: 0;
+        font-family: var(--font-heading);
+    }
+    
+    .close_comment_button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 0.5em;
+        border-radius: 0.3em;
+    }
+    
+    .close_comment_button:hover {
+        background-color: var(--accent-red);
+    }
+    
+    .close_icon {
+        width: 1.2em;
+        height: 1.2em;
+        stroke: var(--ink-black);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+    }
+    
+    .close_comment_button:hover .close_icon {
+        stroke: var(--paper-white);
+    }
+    
+    .comment_content_wrapper {
+        padding: 0;
+    }
+    
+    .new_comment_section {
+        padding: 1.5em 2em;
+        border-bottom: var(--border-stroke) solid var(--ink-black);
+        background-color: #f8f9fa;
+    }
+    
+    .new_comment_card {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.5em;
+        padding: 1.5em;
+        box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    }
+    
+    .comment_form {
+        display: flex;
+        gap: 1em;
+        align-items: flex-start;
+    }
+    
+    .user_avatar, .comment_avatar {
+        width: 2.5em;
+        height: 2.5em;
+        border-radius: 50%;
+        background: linear-gradient(45deg, var(--accent-blue), #6ba9e4);
+        border: var(--border-stroke) solid var(--ink-black);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        color: var(--paper-white);
+        font-size: 0.9em;
+        flex-shrink: 0;
+    }
+    
+    .comment_input_container {
+        flex: 1;
+    }
+    
+    .comment_input {
+        width: 100%;
+        min-height: 4em;
+        padding: 0.8em;
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.3em;
+        font-family: inherit;
+        font-size: 1em;
+        resize: vertical;
+        background-color: var(--paper-white);
+        color: var(--ink-black);
+        box-sizing: border-box;
+    }
+    
+    .comment_input:focus {
+        outline: none;
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+    
+    .comment_actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.8em;
+        gap: 1em;
+    }
+    
+    .comment_hint {
+        font-size: 0.8em;
+        color: var(--ink-black);
+        opacity: 0.6;
+    }
+    
+    .submit_button, .cancel_reply_button {
+        background-color: var(--accent-blue);
+        border: var(--border-stroke) solid var(--ink-black);
+        color: var(--paper-white);
+        padding: 0.6em 1.2em;
+        border-radius: 0.3em;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9em;
+        box-shadow: 0.1em 0.1em 0 var(--ink-black);
+        transition: all 0.1s ease;
+    }
+    
+    .submit_button:hover, .cancel_reply_button:hover {
+        background-color: var(--accent-red);
+    }
+    
+    .submit_button:active, .cancel_reply_button:active {
+        transform: translate(0.1em, 0.1em);
+        box-shadow: none;
+    }
+    
+    .submit_button:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+    
+    .cancel_reply_button {
+        background-color: #6c757d;
+    }
+    
+    .login_prompt {
+        padding: 2em;
+        text-align: center;
+        background-color: #f8f9fa;
+        border-bottom: var(--border-stroke) solid var(--ink-black);
+    }
+    
+    .login_prompt p {
+        margin: 0;
+        color: var(--ink-black);
+        font-size: 1.1em;
+    }
+    
+    .login_prompt a {
+        color: var(--accent-blue);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    
+    .login_prompt a:hover {
+        text-decoration: underline;
+    }
+    
+    .comments_list {
+        padding: 1.5em 2em;
+    }
+    
+    .no_comments {
+        text-align: center;
+        padding: 3em 2em;
+        color: var(--ink-black);
+        opacity: 0.6;
+    }
+    
+    .no_comments p {
+        margin: 0;
+        font-size: 1.1em;
+    }
+
+    .comment_item {
+        margin-bottom: 1.5em;
+    }
+    
+    .comment_item:last-child {
+        margin-bottom: 0;
+    }
+    
+    .comment_card {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.5em;
+        padding: 1.5em;
+        box-shadow: 0.2em 0.2em 0 var(--ink-black);
+        transition: transform 0.2s ease;
+    }
+    
+    .comment_card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .comment_content {
+        display: flex;
+        gap: 1em;
+        align-items: flex-start;
+    }
+    
+    .comment_body {
+        flex: 1;
+    }
+    
+    .comment_meta {
+        display: flex;
+        gap: 1em;
+        margin-bottom: 0.5em;
+        align-items: center;
+    }
+    
+    .comment_username {
+        font-weight: 600;
+        color: var(--ink-black);
+    }
+    
+    .comment_timestamp {
+        font-size: 0.8em;
+        color: var(--ink-black);
+        opacity: 0.6;
+    }
+    
+    .comment_text {
+        margin: 0 0 1em 0;
+        line-height: 1.6;
+        color: var(--ink-black);
+    }
+    
+    .comment_footer {
+        display: flex;
+        gap: 1em;
+        align-items: center;
+    }
+    
+    .like_comment_button, .reply_button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
+        padding: 0.3em 0.5em;
+        border-radius: 0.3em;
+        transition: background-color 0.2s ease;
+        font-size: 0.9em;
+        color: var(--ink-black);
+    }
+    
+    .like_comment_button:hover, .reply_button:hover {
+        background-color: var(--primary-yellow);
+    }
+    
+    .like_icon {
+        width: 1em;
+        height: 1em;
+        stroke: var(--ink-black);
+        stroke-width: 2;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
     .back_section {
-        animation: slideInFromBottom 0.6s ease-out 1s both;
         display: flex;
         justify-content: center;
+        animation: slideInFromBottom 0.6s ease-out 1s both;
     }
 
     .back_button {

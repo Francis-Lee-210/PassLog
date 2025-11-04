@@ -26,7 +26,7 @@
   let saveError = '';
   let saveSuccess = false;
   let activeTab = 'articles';
-  // My Articles 状态
+  // My Articles state
   let myArticles = [];
   let myLoading = false;
   let myError = '';
@@ -50,7 +50,7 @@
     try {
       await http.post('/api/logout');
     } catch (err) {
-      console.warn('登出接口调用失败，但已成功清除本地token:', err);
+      console.warn('Logout API call failed, but local token cleared successfully:', err);
     }
     window.location.href = '/';
   }
@@ -90,8 +90,8 @@
       }
       myArticles = items;
     } catch (err) {
-      console.error('加载我的文章失败:', err);
-      myError = '加载我的文章失败，请稍后重试';
+      console.error('Failed to load my articles:', err);
+      myError = 'Failed to load my articles, please try again later';
       myArticles = [];
     } finally {
       myLoading = false;
@@ -135,17 +135,17 @@
         bio: user.bio || ''
       };
       
-      console.log('用户信息获取成功:', user);
+      console.log('User information retrieved successfully:', user);
     } catch (err) {
-      console.error('获取用户信息失败:', err);
+      console.error('Failed to retrieve user information:', err);
       
       if (err.status === 401) {
-        error = '请先登录';
+        error = 'Please login first';
         setTimeout(() => {
           goto('/');
         }, 1500);
       } else {
-        error = err.message || '获取用户信息失败';
+        error = err.message || 'Failed to retrieve user information';
       }
     } finally {
       isLoading = false;
@@ -245,9 +245,9 @@
         saveSuccess = false;
       }, 3000);
     } catch (err) {
-      console.error('保存个人资料失败:', err);
+      console.error('Failed to save profile:', err);
       // 安全地获取错误信息
-      saveError = (err && err.message) ? String(err.message) : '保存个人资料失败，请重试';
+      saveError = (err && err.message) ? String(err.message) : 'Failed to save profile, please try again';
       
       setTimeout(() => {
         saveError = '';
@@ -261,19 +261,19 @@
 </script>
 
 <svelte:head>
-  <title>个人资料</title>
+  <title>Profile</title>
 </svelte:head>
 
-<!-- 加载状态 - 可修改样式 -->
+<!-- Loading state - can modify styles -->
 {#if isLoading}
   <div class="loading-container">
-    <p>加载中...</p>
+    <p>Loading...</p>
   </div>
 {:else if error}
   <!-- 错误提示 - 可修改样式 -->
   <div class="error-container" data-error={error}>
     <p>{error}</p>
-    {#if error !== '请先登录'}
+    {#if error !== 'Please login first'}
       <p class="login-prompt">Please <a href="/">login first</a></p>
     {/if}
   </div>
@@ -290,7 +290,7 @@
                 <img 
                   class="user-avatar" 
                   src={user.profile_pic_url} 
-                  alt="{user.username}的头像" 
+                  alt="{user.username}'s avatar" 
                   on:error={() => {
                     // 保持此前修复：图片加载失败时清空URL以触发占位头像展示
                     user.profile_pic_url = '';
@@ -305,55 +305,55 @@
             
             <!-- 用户信息与编辑区域（保留原逻辑） -->
             <div class="user-info-section">
-              <h1 class="profile-title">个人资料</h1>
-              <h2 class="username-display">用户名: {user.username}</h2>
+              <h1 class="profile-title">Profile</h1>
+              <h2 class="username-display">Username: {user.username}</h2>
               
               {#if isEditing}
                 <div class="edit-form">
                   <div class="form-group">
-                    <label for="real_name">真实姓名:</label>
-                    <input type="text" id="real_name" bind:value={editForm.real_name} placeholder="请输入真实姓名" class="form-input" />
+                    <label for="real_name">Real Name:</label>
+                    <input type="text" id="real_name" bind:value={editForm.real_name} placeholder="Enter your real name" class="form-input" />
                   </div>
                   <div class="form-group">
-                    <label for="birthday">出生日期:</label>
+                    <label for="birthday">Birthday:</label>
                     <input type="date" id="birthday" bind:value={editForm.birthday} class="form-input" />
                   </div>
                   <div class="form-group">
-                    <label for="bio">个人简介:</label>
-                    <textarea id="bio" bind:value={editForm.bio} placeholder="请输入个人简介" rows="4" class="form-textarea"></textarea>
+                    <label for="bio">Bio:</label>
+                    <textarea id="bio" bind:value={editForm.bio} placeholder="Enter your bio" rows="4" class="form-textarea"></textarea>
                   </div>
                   <div class="avatar-management-section">
-                    <h3 class="section-title">修改头像</h3>
+                    <h3 class="section-title">Change Avatar</h3>
                     <AvatarUpload bind:this={avatarUploadComponent} currentAvatar={user.profile_pic_url || ''} userId={user.id || user.user_id} onUploadSuccess={handleAvatarUploadSuccess} />
                   </div>
                   <div class="edit-action-buttons">
-                    <button type="button" class="save-button" on:click={saveProfile}>保存修改</button>
-                    <button type="button" class="cancel-button" on:click={cancelEditing}>取消</button>
+                    <button type="button" class="save-button" on:click={saveProfile}>Save Changes</button>
+                    <button type="button" class="cancel-button" on:click={cancelEditing}>Cancel</button>
                   </div>
                   {#if saveError}
                     <div class="save-error-message"><p>{saveError}</p></div>
                   {/if}
                   {#if saveSuccess}
-                    <div class="save-success-message"><p>个人资料保存成功！</p></div>
+                    <div class="save-success-message"><p>Profile saved successfully!</p></div>
                   {/if}
                 </div>
               {:else}
                 <div class="info-details">
-                  <p class="info-item"><strong>真实姓名:</strong> {user.real_name || '未设置'}</p>
+                  <p class="info-item"><strong>Real Name:</strong> {user.real_name || 'Not set'}</p>
                   {#if user.birthday}
-                    <p class="info-item"><strong>出生日期:</strong> {new Date(user.birthday).toLocaleDateString('zh-CN')}</p>
+                    <p class="info-item"><strong>Birthday:</strong> {new Date(user.birthday).toLocaleDateString('en-US')}</p>
                   {:else}
-                    <p class="info-item info-item-empty"><strong>出生日期:</strong> 未设置</p>
+                    <p class="info-item info-item-empty"><strong>Birthday:</strong> Not set</p>
                   {/if}
                   {#if user.bio}
-                    <p class="info-item"><strong>个人简介:</strong> {user.bio}</p>
+                    <p class="info-item"><strong>Bio:</strong> {user.bio}</p>
                   {:else}
-                    <p class="info-item info-item-empty"><strong>个人简介:</strong> 未设置</p>
+                    <p class="info-item info-item-empty"><strong>Bio:</strong> Not set</p>
                   {/if}
                 </div>
                 <div class="action-buttons-section">
-                  <button type="button" class="edit-button" on:click={startEditing}>修改个人资料</button>
-                  <a href="/" class="back-button">返回首页</a>
+                  <button type="button" class="edit-button" on:click={startEditing}>Edit Profile</button>
+                  <a href="/" class="back-button">Back to Home</a>
                 </div>
               {/if}
             </div>
@@ -365,7 +365,7 @@
               <div class="notification-container">
                 <NotificationDropdown />
               </div>
-              <button class="action_button logout_button" on:click={handleLogout}>登出</button>
+              <button class="action_button logout_button" on:click={handleLogout}>Logout</button>
             </div>
           {/if}
         </div>
@@ -388,22 +388,22 @@
       <div class="profile_content">
         {#if activeTab === 'articles'}
           {#if myLoading}
-            <div class="empty_state"><p>加载文章中...</p></div>
+            <div class="empty_state"><p>Loading articles...</p></div>
           {:else if myError}
             <div class="empty_state"><p>{myError}</p></div>
           {:else if myArticles.length === 0}
             <div class="empty_state">
-              <h3>暂无文章</h3>
-              <p>这里将显示你发布的文章。</p>
+              <h3>No Articles Yet</h3>
+              <p>Your published articles will appear here.</p>
             </div>
           {:else}
             <section class="article_list">
               {#each myArticles as art}
                 <article class="article_item_card">
                   <h2 class="item_title"><a class="link" href="/articles/{art.article_id}">{art.title}</a></h2>
-                  <p class="item_meta"><small>发布于 {new Date(art.created_at).toLocaleString()}</small></p>
+                  <p class="item_meta"><small>Published on {new Date(art.created_at).toLocaleString()}</small></p>
                   <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
-                  <p class="item_likes">❤️ {art.likes} 点赞</p>
+                  <p class="item_likes">❤️ {art.likes} likes</p>
                 </article>
               {/each}
             </section>
@@ -411,14 +411,14 @@
         {:else if activeTab === 'liked'}
           <div class="empty_state">
             <svg class="empty_icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            <h3>暂无点赞文章</h3>
-            <p>你点赞的文章会显示在这里。</p>
+            <h3>No Liked Articles Yet</h3>
+            <p>Articles you like will appear here.</p>
           </div>
         {:else if activeTab === 'about'}
           <div class="about_section">
             <div class="about_card">
-              <h3>关于我</h3>
-              <p>{user.bio || '未设置个人简介'}</p>
+              <h3>About Me</h3>
+              <p>{user.bio || 'No bio set'}</p>
             </div>
           </div>
         {/if}
@@ -528,36 +528,45 @@
   /* 【可安全修改】操作按钮区域样式 */
   .action-buttons-section {
     margin-top: 30px;
-    text-align: center;
     display: flex;
     gap: 15px;
     justify-content: center;
-    flex-wrap: wrap;
+    align-items: center;
+  }
+  
+  /* 统一按钮基础样式 */
+  .back-button,
+  .edit-button {
+    flex: 1;
+    max-width: 150px;
+    min-width: 120px;
+    height: 44px;
+    padding: 12px 16px;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    line-height: 1;
   }
   
   .back-button {
-    padding: 8px 16px;
     background-color: #4CAF50;
-    color: white;
-    text-decoration: none;
-    border-radius: 4px;
-    display: inline-block;
-    border: none;
-    cursor: pointer;
   }
   
   .back-button:hover {
     background-color: #45a049;
   }
   
-  /* 新增：编辑按钮样式 */
   .edit-button {
-    padding: 8px 16px;
     background-color: #2196F3;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
   }
   
   .edit-button:hover {
@@ -782,10 +791,14 @@
   }
   .action_button.logout_button:hover { background: var(--primary-yellow, #ffe26a); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
 
-  .error-container[data-error="请先登录"] p{
-    font-size: 5rem;
-    font-weight: 700;
+  .error-container[data-error="Please login first"] p{
+    font-size: 3rem;
+    font-weight: 600;
     font-family: 'Rock Salt', cursive;
+    color: #e74c3c;
+    text-align: center;
+    margin: 2rem 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
   }
 
   /* 响应式 */

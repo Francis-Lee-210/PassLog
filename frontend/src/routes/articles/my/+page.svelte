@@ -32,7 +32,7 @@
     try {
       user = getCurrentUser();
       if (!user) {
-        error = "请先登录查看您的文章";
+        error = "Please login to view your articles";
         articles = [];
         return;
       }
@@ -48,7 +48,7 @@
       articles = items;
     } catch (err) {
       console.error("Load my articles failed:", err);
-      error = "加载文章失败，请稍后重试";
+      error = "Failed to load articles, please try again later";
       articles = [];
     } finally {
       loading = false;
@@ -83,7 +83,7 @@
   }
 </script>
 
-<svelte:head><title>我的文章 - My Articles</title></svelte:head>
+<svelte:head><title>My Articles</title></svelte:head>
 
 <div class="wrapper">
   <div class="my_articles_container">
@@ -91,10 +91,10 @@
     <header class="article_header">
       <div class="header_content">
         <div class="article_meta">
-          <span class="publish_date">个人空间</span>
-          <span class="read_time">我的文章列表</span>
+          <span class="publish_date">Personal Space</span>
+          <span class="read_time">My Articles List</span>
         </div>
-        <h1 class="article_title">我的文章</h1>
+        <h1 class="article_title">My Articles</h1>
       </div>
     </header>
 
@@ -102,16 +102,16 @@
     <section class="controls_section">
       <div class="controls_card">
         <div class="controls">
-          <input class="control_input" type="text" bind:value={search} placeholder="搜索您的文章..." />
-          <button class="primary_button" on:click={handleSearch}>搜索</button>
+          <input class="control_input" type="text" bind:value={search} placeholder="Search your articles..." />
+          <button class="primary_button" on:click={handleSearch}>Search</button>
 
           <select class="control_select" bind:value={sortBy} on:change={handleSort}>
-            <option value="date">按日期排序</option>
-            <option value="title">按标题排序</option>
-            <option value="likes">按点赞数量排序</option>
+            <option value="date">Sort by Date</option>
+            <option value="title">Sort by Title</option>
+            <option value="likes">Sort by Likes</option>
           </select>
 
-          <button class="accent_button" on:click={() => goto("/articles/new")}>写新文章</button>
+          <button class="accent_button" on:click={() => goto("/articles/new")}>Write New Article</button>
         </div>
       </div>
     </section>
@@ -120,7 +120,7 @@
     {#if loading}
       <section class="list_section">
         <div class="info_card">
-          <p>加载文章中...</p>
+          <p>Loading articles...</p>
         </div>
       </section>
     {:else if error}
@@ -128,29 +128,29 @@
         <div class="error_card">
           <p>{error}</p>
           {#if !user}
-            <button class="primary_button" on:click={handleLogin}>去登录</button>
+            <button class="primary_button" on:click={handleLogin}>Go to Login</button>
           {/if}
         </div>
       </section>
     {:else if articles.length === 0}
       <section class="list_section">
         <div class="info_card">
-          <p>您还没有发表任何文章。<a class="link" href="/articles/new">写一篇新文章</a>吧！</p>
+          <p>You haven't published any articles yet. <a class="link" href="/articles/new">Write a new article</a>!</p>
         </div>
       </section>
     {:else}
       <section class="list_section">
         {#each articles as art}
           <article class="article_item_card">
-            <h2 class="item_title"><a class="link" href="/articles/{art.article_id}">{art.title}</a></h2>
-            <p class="item_meta"><small>发布于 {new Date(art.created_at).toLocaleString()}</small></p>
+            <h2 class="item_title"><a class="link" href={`/ArticleDetails?id=${art.article_id}`} on:click|preventDefault={() => goto(`/ArticleDetails?id=${art.article_id}`)}>{art.title}</a></h2>
+            <p class="item_meta"><small>Published on {new Date(art.created_at).toLocaleString()}</small></p>
             {#if art.header_image}
               <div class="item_image_wrap">
                 <img class="item_image" src="{BASE}{art.header_image}" alt="" />
               </div>
             {/if}
             <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
-            <p class="item_likes">❤️ {art.likes} 点赞</p>
+            <p class="item_likes">❤️ {art.likes} likes</p>
           </article>
         {/each}
       </section>
