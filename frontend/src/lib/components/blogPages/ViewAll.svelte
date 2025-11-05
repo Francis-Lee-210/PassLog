@@ -1,10 +1,13 @@
 <script>
     import "$lib/css/app.css";
     import { goto } from '$app/navigation';
-    import { onMount } from "svelte";
+    import { page } from '$app/stores';
+    import { onMount, onDestroy } from "svelte";
     import { makeClient } from "$lib/js/http.js";
     import urls from "$lib/js/api-urls.js";
     import { PUBLIC_API_BASE_URL } from "$env/static/public";
+    import TagList from "$lib/components/TagList.svelte";
+    import TagsFilter from "$lib/components/TagsFilter.svelte";
 
     const http = makeClient();
     const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -15,16 +18,24 @@
     let loading = true;
     let error = null;
     let favoriteStates = {}; // 跟踪每个文章的收藏状态
+    let likeStates = {}; // 跟踪每个文章的点赞状态 {articleId: {liked: boolean, likes: number}}
     let user = null;
 
     // 搜索和排序
     let search = "";
     let sortBy = "date";
 
+    // Tags筛选
+    let allTags = [];
+    let selectedTagIds = [];
+
     // 分页相关
     let currentPage = 1;
     const articlesPerPage = 18;
     let totalPages = 1;
+
+    // 空状态自动重置计时器
+    let emptyStateTimeout = null;
 
     function handleArticleClick(articleId) {
         goto(`/ArticleDetails?id=${articleId}`);
@@ -96,6 +107,66 @@
         favoriteStates = states;
     }
 
+    // 加载单篇文章的点赞状态
+    async function loadLikeStatus(articleId) {
+        if (!user) {
+            // 未登录用户只显示点赞数，不显示已点赞状态
+            const article = displayedArticles.find(a => a.id === articleId);
+            return {
+                liked: false,
+                likes: article?.likes || 0
+            };
+        }
+        try {
+            const res = await http.get(urls.likes.status(articleId));
+            return {
+                liked: res.liked || false,
+                likes: res.likes || 0
+            };
+        } catch {
+            const article = displayedArticles.find(a => a.id === articleId);
+            return {
+                liked: false,
+                likes: article?.likes || 0
+            };
+        }
+    }
+
+    // 加载所有文章的点赞状态
+    async function loadAllLikeStates() {
+        const states = {};
+        for (const article of displayedArticles) {
+            states[article.id] = await loadLikeStatus(article.id);
+        }
+        likeStates = states;
+    }
+
+    // 切换点赞状态
+    async function toggleLike(articleId, event) {
+        event.stopPropagation(); // 阻止事件冒泡，避免触发文章跳转
+
+        if (!user) {
+            goto("/login");
+            return;
+        }
+
+        try {
+            const data = await http.post(urls.likes.like(articleId), {});
+
+            // 更新点赞状态
+            likeStates[articleId] = {
+                liked: data.liked,
+                likes: Math.max(0, data.likes || 0)
+            };
+            likeStates = { ...likeStates }; // 触发响应式更新
+        } catch (err) {
+            console.error("Toggle like failed:", err);
+            // 重新加载该文章的点赞状态
+            likeStates[articleId] = await loadLikeStatus(articleId);
+            likeStates = { ...likeStates };
+        }
+    }
+
     // 处理图片路径：拼接BASE URL
     function processImagePath(imagePath) {
         if (!imagePath) return "";
@@ -161,16 +232,37 @@
             content: apiArticle.content,
             publishDate: formatDate(apiArticle.created_at),
             readTime: calculateReadTime(apiArticle.content),
-            tags: ["Music", "Album Review", "Pop", "R&B"]
+            likes: apiArticle.likes || 0
         };
     }
 
     // 加载文章数据
+    // 加载所有tags
+    async function loadAllTags() {
+        try {
+            const response = await http.get(urls.tags.list);
+            allTags = Array.isArray(response) ? response : [];
+        } catch (err) {
+            console.error("Failed to load tags:", err);
+            allTags = [];
+        }
+    }
+
     async function loadArticles() {
         loading = true;
         error = null;
         try {
-            const response = await http.get(urls.articles.list({ q: search, sortBy }));
+            let response;
+            // 如果选择了tags，使用tags API
+            if (selectedTagIds.length > 0) {
+                response = await http.get(urls.tags.searchArticles({
+                    q: search,
+                    tagIds: selectedTagIds,
+                    sortBy
+                }));
+            } else {
+                response = await http.get(urls.articles.list({ q: search, sortBy }));
+            }
             const apiArticles = Array.isArray(response) ? response : [];
 
             // 将API数据映射为组件需要的格式
@@ -191,6 +283,22 @@
         } finally {
             loading = false;
         }
+
+        // 检查是否需要自动重置（在loading变为false之后）
+        if (!error && displayedArticles.length === 0 && (selectedTagIds.length > 0 || search)) {
+            // 清除之前的计时器
+            if (emptyStateTimeout) {
+                clearTimeout(emptyStateTimeout);
+                emptyStateTimeout = null;
+            }
+
+            // 5秒后重置到所有文章
+            emptyStateTimeout = setTimeout(() => {
+                selectedTagIds = [];
+                search = "";
+                loadArticles();
+            }, 5000);
+        }
     }
 
     // 搜索处理函数
@@ -208,9 +316,11 @@
         const startIndex = (currentPage - 1) * articlesPerPage;
         const endIndex = startIndex + articlesPerPage;
         displayedArticles = articles.slice(startIndex, endIndex);
-        // 当文章列表更新时，加载收藏状态
+
+        // 当文章列表更新时，加载收藏状态和点赞状态
         if (displayedArticles.length > 0) {
             loadAllFavoriteStates();
+            loadAllLikeStates();
         }
     }
 
@@ -226,7 +336,41 @@
     // 组件挂载时加载数据
     onMount(() => {
         user = getCurrentUser();
+
+        // 检查 URL 参数中是否有 tagId
+        const tagIdParam = $page.url.searchParams.get('tagId');
+        if (tagIdParam) {
+            const tagId = parseInt(tagIdParam);
+            if (!isNaN(tagId)) {
+                selectedTagIds = [tagId];
+            }
+        }
+
+        loadAllTags();
         loadArticles();
+    });
+
+    // 处理标签选择变化
+    function handleTagsChange(event) {
+        selectedTagIds = event.detail.selected;
+        loadArticles();
+    }
+
+    // 处理卡片中标签的点击（在ViewAll页面内部直接筛选，不导航）
+    function handleCardTagClick(tag) {
+        // 直接更新选中的标签并重新加载
+        selectedTagIds = [tag.tag_id];
+        loadArticles();
+
+        // 滚动到顶部
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 组件销毁时清除计时器
+    onDestroy(() => {
+        if (emptyStateTimeout) {
+            clearTimeout(emptyStateTimeout);
+        }
     });
 </script>
 
@@ -266,6 +410,11 @@
 
                     <button class="accent_button" on:click={() => goto("/articles/new")}>Write New Article</button>
                 </div>
+
+                <!-- Tags Filter -->
+                <div class="tags_filter_wrapper">
+                    <TagsFilter tags={allTags} selected={selectedTagIds} on:change={handleTagsChange} compact={false} showAll={true} />
+                </div>
             </div>
         </section>
 
@@ -286,6 +435,7 @@
                 <div class="card_user_info">
                     <p class="card_title" id="card_title_{article.id}">{article.title}</p>
                     <p class="card_username">@{article.username}</p>
+                    <TagList articleId={article.id} compact={true} clickable={true} onClickCallback={handleCardTagClick} />
                 </div>
             </div>
 
@@ -303,14 +453,23 @@
             </div>
 
             <div class="card_actions">
-                <button class="action_button like_button" aria-label="Like Post">
+                <button
+                    class="action_button like_button {likeStates[article.id]?.liked ? 'liked' : ''}"
+                    aria-label="Like Post"
+                    on:click={(e) => toggleLike(article.id, e)}
+                >
                     <svg class="action_button_icon" viewBox="0 0 24 24">
-                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
                         </path>
                     </svg>
+                    <span class="like_count">{likeStates[article.id]?.likes || article.likes || 0}</span>
                 </button>
 
-                <button class="action_button comment_button" aria-label="Comment on Post">
+                <button
+                    class="action_button comment_button"
+                    aria-label="Comment on Post"
+                    on:click={(e) => { e.stopPropagation(); goto(`/ArticleDetails?id=${article.id}`); }}
+                >
                     <svg class="action_button_icon" viewBox="0 0 24 24">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
                         </path>
@@ -435,6 +594,80 @@
         justify-content: center;
     }
 
+    .tags_filter_wrapper {
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-top: var(--border-stroke) solid var(--ink-black);
+    }
+
+    .tags_filter_wrapper :global(.filter-wrapper) {
+        background-color: transparent;
+        border: none;
+        padding: 0;
+        box-shadow: none;
+        margin: 0;
+        min-height: 3em;
+    }
+
+    .tags_filter_wrapper :global(.scroll-container) {
+        min-height: 3em;
+        display: flex;
+        align-items: center;
+    }
+
+    .tags_filter_wrapper :global(.chip) {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        border-radius: 0.5em;
+        padding: 0.6em 1em;
+        font-size: 0.95em;
+        color: var(--ink-black);
+        box-shadow: 0.15em 0.15em 0 var(--ink-black);
+        font-family: inherit;
+        font-weight: 600;
+        transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        margin-right: 1em;
+    }
+
+    .tags_filter_wrapper :global(.chip:hover) {
+        transform: translateY(-0.1em) translateX(-0.08em);
+        box-shadow: 0.25em 0.25em 0 var(--ink-black);
+        background-color: var(--primary-yellow);
+    }
+
+    .tags_filter_wrapper :global(.chip.selected) {
+        background-color: var(--primary-yellow);
+        box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    }
+
+    .tags_filter_wrapper :global(.chip:active) {
+        transform: translateY(0.05em) translateX(0.03em);
+        box-shadow: 0.1em 0.1em 0 var(--ink-black);
+    }
+
+    .tags_filter_wrapper :global(.scroll-btn) {
+        background-color: var(--paper-white);
+        border: var(--border-stroke) solid var(--ink-black);
+        box-shadow: 0.15em 0.15em 0 var(--ink-black);
+        color: var(--ink-black);
+        font-weight: bold;
+        font-size: 1.2em;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2em;
+        height: 2em;
+        line-height: 1;
+    }
+
+    .tags_filter_wrapper :global(.scroll-btn:hover) {
+        background-color: var(--primary-yellow);
+        transform: translateY(-0.1em);
+        box-shadow: 0.25em 0.25em 0 var(--ink-black);
+    }
+
     .control_input,
     .control_select {
         background-color: var(--paper-white);
@@ -540,9 +773,10 @@
 
     .card_header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         margin-bottom: 1em;
         flex-shrink: 0;
+        min-height: 7em;
     }
 
     .card_avatar {
@@ -699,6 +933,9 @@
             transform 0.1s ease,
             box-shadow 0.1s ease,
             background-color 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
     }
 
     .action_button:hover {
@@ -725,8 +962,34 @@
         stroke: var(--paper-white);
     }
 
+    /* 点赞按钮样式 */
+    .like_button {
+        position: relative;
+    }
+
+    .like_button.liked {
+        background-color: var(--accent-red);
+    }
+
+    .like_button.liked .action_button_icon {
+        fill: var(--paper-white);
+        stroke: var(--paper-white);
+    }
+
     .like_button:hover .action_button_icon {
         fill: var(--paper-white);
+    }
+
+    .like_count {
+        font-size: 0.85em;
+        font-weight: 600;
+        color: var(--ink-black);
+        transition: color 0.2s ease;
+    }
+
+    .like_button:hover .like_count,
+    .like_button.liked .like_count {
+        color: var(--paper-white);
     }
 
     /* 收藏按钮样式 */
@@ -743,7 +1006,8 @@
     }
 
     .favorite_button:hover .action_button_icon {
-        fill: var(--ink-black);
+        fill: var(--paper-white);
+        stroke: var(--paper-white);
     }
 
     /* 加载状态 */
@@ -822,9 +1086,11 @@
         align-items: center;
         justify-content: center;
         min-height: 400px;
-        font-size: 1.3em;
-        color: var(--ink-black);
-        opacity: 0.7;
+        font-size: 3em;
+        color: var(--paper-white);
+        font-family: 'Rock Salt', cursive;
+        font-weight: 700;
+        text-align: center;
     }
 
     /* 分页样式 */
@@ -1042,5 +1308,28 @@
             font-size: 0.9em;
             padding: 0.8em 1.2em 1.2em 1.2em;
         }
+    }
+
+    /* ViewAll中的tag样式优化 */
+    .card_user_info :global(.tag-list) {
+        margin-top: 0.4rem;
+    }
+
+    .card_user_info :global(.tag) {
+        padding: 0.3em 0.6em;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border-radius: 0.3em;
+        box-shadow: 0.12em 0.12em 0 var(--ink-black, #212121);
+    }
+
+    .card_user_info :global(.tag:hover) {
+        transform: translateY(-0.08em) translateX(-0.06em);
+        box-shadow: 0.18em 0.18em 0 var(--ink-black, #212121);
+    }
+
+    .card_user_info :global(.tag:active) {
+        transform: translateY(0.05em) translateX(0.03em);
+        box-shadow: 0.08em 0.08em 0 var(--ink-black, #212121);
     }
 </style>

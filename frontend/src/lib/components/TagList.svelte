@@ -8,6 +8,7 @@
   export let tags = null;       // 如果父组件已提供标签，就用它
   export let clickable = true;  // 是否可以点击跳转
   export let compact = false;   // 紧凑风格，列表卡片中使用
+  export let onClickCallback = null; // 可选的点击回调函数
 
   const http = makeClient();
   let internalTags = [];
@@ -39,7 +40,14 @@
   //处理标签点击事件
   function onTagClick(tag) {
     if (!clickable) return;
-    goto(`/articles?tagId=${idOf(tag)}`); 
+
+    // 如果提供了回调函数，使用回调
+    if (onClickCallback) {
+      onClickCallback(tag);
+    } else {
+      // 否则使用默认的导航行为
+      goto(`/ViewAllArticles?tagId=${idOf(tag)}`);
+    }
   }
 </script>
 
@@ -62,25 +70,45 @@
     margin-top: 0.5rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.6rem;
   }
   .tag {
-    display: inline-block;
-    padding: 4px 8px;
-    font-size: 0.75rem;
-    border-radius: 999px;
-    background: #f3f4f6;
-    color: #374151;
-    border: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45em 0.9em;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 0.4em;
+    background: var(--primary-yellow, #ffd900);
+    color: var(--ink-black, #212121);
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
+    letter-spacing: 0.02em;
   }
   .tag:hover {
-    background: #e5e7eb;
-    color: #111827;
+    transform: translateY(-0.15em) translateX(-0.1em);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+  }
+  .tag:active {
+    transform: translateY(0.1em) translateX(0.05em);
+    box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
   }
   .tag-list.compact .tag {
-    padding: 2px 6px;
-    font-size: 0.7rem;
+    padding: 0.35em 0.7em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 0.35em;
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+  }
+  .tag-list.compact .tag:hover {
+    transform: translateY(-0.1em) translateX(-0.08em);
+    box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
+  }
+  .tag-list.compact .tag:active {
+    transform: translateY(0.05em) translateX(0.03em);
+    box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
   }
 </style>

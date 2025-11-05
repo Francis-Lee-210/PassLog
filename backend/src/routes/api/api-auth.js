@@ -145,7 +145,7 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { id: user.user_id, username: user.username, isAdmin: !!user.is_admin },
       process.env.JWT_SECRET,
-      { expiresIn: "2h" }
+      { expiresIn: "6h" } // Expire in 6 hours
     );
     return res.json({ token });
   } catch (e) {

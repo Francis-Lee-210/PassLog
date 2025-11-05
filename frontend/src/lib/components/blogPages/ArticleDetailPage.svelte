@@ -5,6 +5,8 @@
     import LikeButton from "$lib/components/LikeButton.svelte";
     import Comment from "$lib/components/Comment.svelte";
     import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+    import ErrorToast from "$lib/components/ErrorToast.svelte";
+    import TagList from "$lib/components/TagList.svelte";
     import { onMount } from "svelte";
     import { makeClient } from "$lib/js/http.js";
     import urls from "$lib/js/api-urls.js";
@@ -48,8 +50,7 @@
         aspectRatio: "1",
         content: "",
         publishDate: "",
-        readTime: "",
-        tags: []
+        readTime: ""
     };
 
     // API数据
@@ -58,10 +59,12 @@
     let commentTree = [];
     let newComment = "";
     let replyTo = null;
+    let replyToUsername = "";
     let loading = true;
     let user = null;
     let isFavorited = false; // 收藏状态
-    
+    let errorMessage = ""; // 错误消息
+
     // 确认对话框状态
     let showConfirmDialog = false;
     let commentToDelete = null;
@@ -69,6 +72,24 @@
 
     // 响应式权限判断（作者或管理员显示编辑/删除）
     $: canEditDelete = user && art && (user.id === art.user_id || user.isAdmin);
+
+    // 递归计算总评论数（包括所有回复）
+    function countTotalComments(comments) {
+        let total = 0;
+        for (const comment of comments) {
+            total += 1; // 计数当前评论
+            if (comment.replies && comment.replies.length > 0) {
+                total += countTotalComments(comment.replies); // 递归计算回复
+            }
+            if (comment.children && comment.children.length > 0) {
+                total += countTotalComments(comment.children); // 递归计算children
+            }
+        }
+        return total;
+    }
+
+    // 响应式计算总评论数
+    $: totalCommentCount = commentTree ? countTotalComments(commentTree) : 0;
 
     // 解析本地token获取当前用户
     function getCurrentUser() {
@@ -145,8 +166,7 @@
                     aspectRatio: "1",
                     content: art.content,
                     publishDate: formatDate(art.created_at),
-                    readTime: `${Math.ceil(art.content.length / 1000)} min read`,
-                    tags: art.tags ? art.tags.split(",").map(tag => tag.trim()) : article.tags
+                    readTime: `${Math.ceil(art.content.length / 1000)} min read`
                 };
             }
         } catch (e) {
@@ -194,8 +214,9 @@
             showLoginConfirm = true;
             return;
         }
-        
+
         const id = art ? art.article_id : article.id;
+        errorMessage = ""; // 清除之前的错误
         try {
             await http.post(urls.comments.create(id), {
                 content: newComment,
@@ -203,9 +224,20 @@
             });
             newComment = "";
             replyTo = null;
+            replyToUsername = "";
             await loadData();
-        } catch {
-            alert("Failed to post comment");
+        } catch (err) {
+            console.error("Post comment error:", err);
+
+            // 显示错误消息
+            if (err?.status === 401) {
+                errorMessage = "Your session has expired. Please log in again.";
+            } else if (err?.message) {
+                errorMessage = `Failed to post comment: ${err.message}`;
+            } else {
+                errorMessage = "Failed to post comment. Please try again.";
+            }
+            // ErrorToast组件会自动在5秒后隐藏
         }
     }
 
@@ -236,7 +268,17 @@
             }
         } catch (error) {
             console.error("删除失败:", error);
-            alert("删除失败");
+
+            // 显示错误消息
+            if (error?.status === 401) {
+                errorMessage = "Your session has expired. Please log in again.";
+            } else if (error?.message) {
+                errorMessage = `Failed to delete: ${error.message}`;
+            } else {
+                errorMessage = actionType === 'delete_article'
+                    ? "Failed to delete article. Please try again."
+                    : "Failed to delete comment. Please try again.";
+            }
         }
     }
     
@@ -249,6 +291,34 @@
     // 设置回复目标
     function setReplyTo(commentId) {
         replyTo = commentId;
+
+        // 查找被回复的评论，获取用户名
+        function findComment(comments, id) {
+            for (const comment of comments) {
+                if (comment.comment_id === id) {
+                    return comment;
+                }
+                if (comment.children || comment.replies) {
+                    const found = findComment(comment.children || comment.replies, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        const targetComment = findComment(commentTree, commentId);
+        if (targetComment) {
+            replyToUsername = targetComment.username;
+        }
+
+        // 滚动到输入框并聚焦
+        setTimeout(() => {
+            const inputElement = document.querySelector('.comment_input');
+            if (inputElement) {
+                inputElement.focus();
+                inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 100);
     }
     
     // 登录确认对话框
@@ -343,11 +413,7 @@
                     />
                     <div class="author_info">
                         <span class="author_name">By {article.username}</span>
-                        <div class="article_tags">
-                            {#each article.tags as tag}
-                                <span class="tag">{tag}</span>
-                            {/each}
-                        </div>
+                        <TagList articleId={article.id} compact={false} clickable={true} />
                     </div>
                 </div>
             </div>
@@ -427,7 +493,7 @@
             {#if showComments}
                 <div class="comments_card">
                     <div class="comment_section_header">
-                        <h2 class="comment_section_title">Comments {#if comments && comments.length}({comments.length}){/if}</h2>
+                        <h2 class="comment_section_title">Comments {#if totalCommentCount > 0}({totalCommentCount}){/if}</h2>
                         <button class="close_comment_button" on:click={toggleComments}>
                             <svg class="close_icon" viewBox="0 0 24 24">
                                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -436,6 +502,13 @@
                         </button>
                     </div>
                     <div class="comment_content_wrapper">
+                        <!-- Error Message Toast -->
+                        <ErrorToast
+                            message={errorMessage}
+                            onClose={() => errorMessage = ""}
+                            duration={5000}
+                        />
+
                         <!-- New Comment Form -->
                         {#if user}
                             <div class="new_comment_section">
@@ -453,6 +526,12 @@
                                         />
                                         <div class="user_avatar hidden">{user ? user.username?.substring(0, 2).toUpperCase() : 'YOU'}</div>
                                         <div class="comment_input_container">
+                                            {#if replyTo && replyToUsername}
+                                                <div class="replying_indicator">
+                                                    <span>Replying to <strong>@{replyToUsername}</strong></span>
+                                                    <button class="cancel_reply_indicator" on:click={() => { replyTo = null; replyToUsername = ''; }}>Cancel</button>
+                                                </div>
+                                            {/if}
                                             <textarea
                                                 bind:value={newComment}
                                                 placeholder={replyTo ? "Write a reply..." : "Share your thoughts about this article..."}
@@ -461,15 +540,12 @@
                                             ></textarea>
                                             <div class="comment_actions">
                                                 <span class="comment_hint">Ctrl+Enter to submit</span>
-                                                {#if replyTo}
-                                                    <button class="cancel_reply_button" on:click={() => (replyTo = null)}>Cancel Reply</button>
-                                                {/if}
-                                                <button 
-                                                    class="submit_button" 
+                                                <button
+                                                    class="submit_button"
                                                     on:click={postComment}
                                                     disabled={!newComment.trim()}
                                                 >
-                                                    Post Comment
+                                                    {replyTo ? 'Post Reply' : 'Post Comment'}
                                                 </button>
                                             </div>
                                         </div>
@@ -537,21 +613,21 @@
 <!-- 确认对话框 -->
 <ConfirmDialog
     bind:isOpen={showConfirmDialog}
-    title={actionType === 'delete_article' ? "确认删除文章" : "确认删除评论"}
-    message={actionType === 'delete_article' ? "确定删除这篇文章吗？此操作不可恢复。" : "Delete this comment?"}
-    confirmText="确认"
-    cancelText="取消"
+    title={actionType === 'delete_article' ? "Confirm Delete Article" : "Confirm Delete Comment"}
+    message={actionType === 'delete_article' ? "Are you sure you want to delete this article? This action cannot be undone." : "Are you sure you want to delete this comment?"}
+    confirmText="Delete"
+    cancelText="Cancel"
     on:confirm={confirmDeleteAction}
     on:cancel={cancelDeleteAction}
 />
 
-<!-- 登录确认对话框 -->
+<!-- Login Confirmation Dialog -->
 <ConfirmDialog
     bind:isOpen={showLoginConfirm}
-    title="需要登录"
-    message="您需要登录才能发表评论。是否前往登录页面？"
-    confirmText="前往登录"
-    cancelText="取消"
+    title="Login Required"
+    message="You need to login to post comments. Would you like to go to the login page?"
+    confirmText="Go to Login"
+    cancelText="Cancel"
     on:confirm={handleLoginConfirm}
     on:cancel={cancelLoginConfirm}
 />
@@ -873,7 +949,7 @@
     }
 
     .bookmark_button:hover .action_button_icon {
-        fill: var(--ink-black);
+        fill: none;
     }
 
     /* 编辑和删除按钮的特殊样式 */
@@ -1005,7 +1081,39 @@
     .comment_input_container {
         flex: 1;
     }
-    
+
+    .replying_indicator {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8em 1em;
+        margin-bottom: 0.8em;
+        background-color: var(--primary-yellow, #ffd900);
+        border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+        border-radius: 0.3em;
+        font-size: 0.9em;
+    }
+
+    .replying_indicator strong {
+        color: var(--ink-black, #212121);
+    }
+
+    .cancel_reply_indicator {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--accent-red, #d92b2b);
+        font-weight: 600;
+        padding: 0.3em 0.8em;
+        border-radius: 0.3em;
+        transition: background-color 0.2s ease;
+    }
+
+    .cancel_reply_indicator:hover {
+        background-color: var(--accent-red, #d92b2b);
+        color: var(--paper-white, #fff);
+    }
+
     .comment_input {
         width: 100%;
         min-height: 4em;

@@ -189,8 +189,26 @@
   // 提交发布：表单校验 -> 构造 FormData -> 上传 -> 跳转 -> 异常处理
   async function submit() {
     error = "";
+
+    // 验证标题和内容
     if (!title.trim() || !content.trim()) {
       error = "Title and content are required";
+      return;
+    }
+
+    // 验证头图（必须）
+    if (!headerFile && !headerPreview) {
+      error = "Header image is required";
+      return;
+    }
+
+    // 验证标签（至少1个，最多3个）
+    if (selectedTagIds.length < 1) {
+      error = "Please select at least 1 tag";
+      return;
+    }
+    if (selectedTagIds.length > 3) {
+      error = "Please select no more than 3 tags";
       return;
     }
 
@@ -301,7 +319,7 @@
 
       <!-- 头图选择区域 -->
       <div class="form_section">
-        <label for="header-image" class="form_label">Header Image (Optional)</label>
+        <label for="header-image" class="form_label">Header Image (Required) <span class="required_asterisk">*</span></label>
         <div class="file_input_wrapper">
           <input
             id="header-image"
@@ -368,7 +386,7 @@
 
       <!-- 标签选择 -->
       <div class="form_section tags_section">
-        <label class="form_label">Tags (Optional)</label>
+        <label class="form_label">Tags (Select 1-3 tags) <span class="required_asterisk">*</span></label>
         <div class="tags_filter_wrapper">
           <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false} />
         </div>
@@ -911,6 +929,11 @@
     padding: 1rem;
     background: #fff;
     border-radius: 8px;
+  }
+
+  .required_asterisk {
+    color: #dc2626;
+    font-weight: 700;
   }
 
   /* 响应式设计 */

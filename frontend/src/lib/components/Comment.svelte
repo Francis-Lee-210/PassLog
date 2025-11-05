@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher } from "svelte";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import ReplyItem from "./comment/ReplyItem.svelte";
 
   import urls from "$lib/js/api-urls.js";
   import { makeClient } from "$lib/js/http.js";
@@ -53,6 +54,75 @@
   // 修复：使用 c.profile_pic_url 作为头像字段（之前可能误用 c.avatar）
   // 展示删除按钮（只有评论作者或文章作者才有删除按钮，其他用户不展示）
   $: canDelete = user && (user.id === c.user_id || user.id === art.user_id);
+
+  // 扁平化replies，保持插入顺序
+  function flattenReplies(replies, parentUsername = null, result = []) {
+    if (!replies || !replies.length) return result;
+
+    for (const reply of replies) {
+      // 添加当前回复到结果数组
+      result.push({
+        ...reply,
+        replied_to_username: parentUsername
+      });
+
+      // 递归处理子回复
+      if (reply.children?.length || reply.replies?.length) {
+        flattenReplies(
+          reply.children || reply.replies,
+          reply.username,
+          result
+        );
+      }
+    }
+
+    return result;
+  }
+
+  // 获取扁平化的回复列表
+  $: flatReplies = flattenReplies(c.children || c.replies || []);
+
+  // 点赞回复评论（支持扁平化结构）
+  async function toggleReplyLike(commentId) {
+    working = true;
+    try {
+      // 在扁平化的列表中查找
+      const replyIndex = flatReplies.findIndex(r => r.comment_id === commentId);
+      if (replyIndex === -1) return;
+
+      const reply = flatReplies[replyIndex];
+      const liked = !!reply.liked_by_current_user;
+      const endpoint = liked
+        ? urls.comments.unlike(commentId)
+        : urls.comments.like(commentId);
+
+      if (liked) {
+        await http.del(endpoint);
+      } else {
+        await http.post(endpoint, {});
+      }
+
+      // 更新回复的点赞状态
+      reply.liked_by_current_user = !liked;
+      const next = (reply.like_count ?? 0) + (liked ? -1 : 1);
+      reply.like_count = next < 0 ? 0 : next;
+
+      // 触发响应式更新
+      if (c.children) {
+        c.children = [...c.children];
+      } else if (c.replies) {
+        c.replies = [...c.replies];
+      }
+    } catch (err) {
+      if (err?.status === 401) {
+        error = "Please sign in first";
+      } else {
+        error = err?.message || "Unknown error";
+      }
+    } finally {
+      working = false;
+    }
+  }
 </script>
 
 <div class="comment">
@@ -100,10 +170,26 @@
     {/if}
   </div>
 
-  {#if c.children?.length}
+  {#if flatReplies.length > 0}
     <div class="replies">
-      {#each c.children as r}
-        <svelte:self c={r} {user} {art} on:reply on:delete />
+      {#each flatReplies as r}
+        <ReplyItem
+          reply={{
+            id: r.comment_id,
+            user_id: r.user_id,
+            username: r.username,
+            profile_pic_url: r.profile_pic_url,
+            avatarUrl: r.avatar_url,
+            avatar: r.username?.substring(0, 2).toUpperCase() || 'AN',
+            content: r.content,
+            timestamp: new Date(r.created_at).toLocaleString(),
+            likes: r.like_count ?? 0,
+            replied_to_username: r.replied_to_username
+          }}
+          onLike={() => toggleReplyLike(r.comment_id)}
+          onReply={() => dispatch("reply", r.comment_id)}
+          onDelete={user && (user.id === r.user_id || user.id === art.user_id) ? () => dispatch("delete", r.comment_id) : null}
+        />
       {/each}
     </div>
   {/if}
@@ -283,11 +369,12 @@
     stroke: var(--paper-white, #fff);
   }
 
-  /* Replies Section */
+  /* Replies Section - 简洁样式容器 */
   .replies {
     margin-top: 1rem;
-    margin-left: 1.5rem;
-    padding-left: 1rem;
+    margin-left: 2.5rem;
+    padding-left: 1.5rem;
+    padding-top: 0.5rem;
     border-left: 3px solid var(--accent-blue, #3b82f6);
   }
 

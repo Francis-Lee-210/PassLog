@@ -1,13 +1,14 @@
 <script>
-  import { createEventDispatcher, onMount } from 'svelte';
+  import { createEventDispatcher, tick } from 'svelte';
 
   export let tags = [];       // 来自后端的标签列表 [{ tag_id, tag_name }, ...]
   export let selected = [];   // 当前选中的标签ID数组
   export let compact = false; // 可选：紧凑样式
-  export let showAll = true;  // 新增：是否显示“全部”标签，默认显示
+  export let showAll = true;  // 新增：是否显示"全部"标签，默认显示
 
   const dispatch = createEventDispatcher();
   let container;
+  let chipElements = {}; // 存储每个tag的DOM元素引用
 
   function selectAll() {
     selected = [];                 // 关键：直接更新 prop，支持 bind:selected
@@ -15,10 +16,21 @@
   }
 
   function toggle(id) {
-    const next = selected.includes(id)
-      ? selected.filter((x) => x !== id)
-      : [...selected, id];
-    selected = next;               // 关键：直接更新 prop，支持 bind:selected
+    // 如果已选中该标签，则取消选中
+    if (selected.includes(id)) {
+      selected = selected.filter((x) => x !== id);
+      dispatch('change', { selected });
+      return;
+    }
+
+    // 如果未选中且未达到最大数量（3个），则添加
+    // 注意：只在不显示"全部"标签时才限制数量
+    if (!showAll && selected.length >= 3) {
+      // 已达到最大选择数量，不添加
+      return;
+    }
+
+    selected = [...selected, id];
     dispatch('change', { selected });
   }
 
@@ -29,13 +41,41 @@
   function scrollRight() {
     if (container) container.scrollBy({ left: SCROLL_STEP, behavior: 'smooth' });
   }
+
+  // 暴露的方法：滚动到选中的tag
+  export async function scrollToSelectedTag() {
+    await tick(); // 确保DOM已更新
+    if (!container || selected.length === 0) return;
+
+    const tagId = selected[0]; // 获取第一个选中的tag
+    const chipElement = chipElements[tagId];
+
+    if (chipElement) {
+      // 计算chip相对于容器的位置
+      const containerRect = container.getBoundingClientRect();
+      const chipRect = chipElement.getBoundingClientRect();
+
+      // 计算需要滚动的距离，使chip居中显示
+      const scrollLeft = chipElement.offsetLeft - (container.clientWidth / 2) + (chipElement.clientWidth / 2);
+
+      container.scrollTo({
+        left: scrollLeft,
+        behavior: 'smooth'
+      });
+    }
+  }
+
+  // 监听selected变化，自动滚动到选中的tag
+  $: if (selected.length > 0 && container) {
+    scrollToSelectedTag();
+  }
 </script>
 
 <div class="filter-wrapper" class:compact={compact}>
   <button type="button" class="scroll-btn left" on:click={scrollLeft} aria-label="Scroll left">‹</button>
   <div class="scroll-container" bind:this={container}>
     {#if showAll}
-      <!-- 默认“全部”标签 -->
+      <!-- 默认"全部"标签 -->
       <button
         type="button"
         class="chip all"
@@ -52,6 +92,7 @@
         class="chip"
         class:selected={selected.includes(tag.tag_id)}
         on:click={() => toggle(tag.tag_id)}
+        bind:this={chipElements[tag.tag_id]}
       >
         {tag.tag_name}
       </button>

@@ -5,6 +5,7 @@
     import { makeClient } from "$lib/js/http.js";
     import urls from "$lib/js/api-urls.js";
     import { PUBLIC_API_BASE_URL } from "$env/static/public";
+    import TagList from "$lib/components/TagList.svelte";
     
     const http = makeClient();
     const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -94,8 +95,7 @@
             aspectRatio: "1",
             content: apiArticle.content,
             publishDate: formatDate(apiArticle.created_at),
-            readTime: calculateReadTime(apiArticle.content),
-            tags: ["Music", "Album Review", "Pop", "R&B"] // 暂时使用硬编码tags，等tag功能实现后再替换
+            readTime: calculateReadTime(apiArticle.content)
         };
     }
 
@@ -123,7 +123,6 @@
 
     // 组件挂载时加载数据
     onMount(() => {
-        user = getCurrentUser();
         loadArticles();
     });
 
@@ -465,66 +464,6 @@
 
     let displayedArticles = [];
     let animationActive = true;
-    let favoriteStates = {}; // 跟踪每个文章的收藏状态
-    let user = null;
-
-    // 获取当前用户
-    function getCurrentUser() {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return null;
-            return JSON.parse(atob(token.split(".")[1]));
-        } catch {
-            return null;
-        }
-    }
-
-    // 加载文章的收藏状态
-    async function loadFavoriteStatus(articleId) {
-        if (!user) return false;
-        try {
-            const res = await http.get(urls.favorites.status(articleId));
-            return res.favorited || false;
-        } catch {
-            return false;
-        }
-    }
-
-    // 切换收藏状态
-    async function toggleFavorite(articleId, event) {
-        event.stopPropagation(); // 阻止事件冒泡，避免触发文章跳转
-
-        if (!user) {
-            goto("/login");
-            return;
-        }
-
-        try {
-            const isFavorited = favoriteStates[articleId];
-            if (isFavorited) {
-                await http.del(urls.favorites.remove(articleId));
-            } else {
-                await http.post(urls.favorites.add(articleId));
-            }
-
-            // 更新状态
-            favoriteStates[articleId] = !isFavorited;
-            favoriteStates = { ...favoriteStates }; // 触发响应式更新
-        } catch (err) {
-            console.error("Toggle favorite failed:", err);
-            alert(err.message || "操作失败");
-        }
-    }
-
-    // 加载所有文章的收藏状态
-    async function loadAllFavoriteStates() {
-        if (!user) return;
-        const states = {};
-        for (const article of displayedArticles) {
-            states[article.id] = await loadFavoriteStatus(article.id);
-        }
-        favoriteStates = states;
-    }
 
     // 响应式更新显示的文章
     $: {
@@ -532,10 +471,6 @@
             displayedArticles = getRandomArticles(articles);
         } else if (!loading && error) {
             displayedArticles = getRandomArticles(fallbackArticles);
-        }
-        // 当文章列表更新时，加载收藏状态
-        if (displayedArticles.length > 0) {
-            loadAllFavoriteStates();
         }
     }
 
@@ -598,31 +533,8 @@
                         <p class="card_caption">{article.abstract}</p>
                     </div>
 
-                    <div class="card_actions">
-                        <button class="action_button like_button" aria-label="Like Post">
-                            <svg class="action_button_icon" viewBox="0 0 24 24">
-                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
-                                </path>
-                            </svg>
-                        </button>
-
-                        <button class="action_button comment_button" aria-label="Comment on Post">
-                            <svg class="action_button_icon" viewBox="0 0 24 24">
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
-                                </path>
-                            </svg>
-                        </button>
-
-                        <button
-                            class="action_button favorite_button {favoriteStates[article.id] ? 'favorited' : ''}"
-                            aria-label="Favorite Post"
-                            on:click={(e) => toggleFavorite(article.id, e)}
-                        >
-                            <svg class="action_button_icon" viewBox="0 0 24 24">
-                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
-                                </path>
-                            </svg>
-                        </button>
+                    <div class="card_tags_section">
+                        <TagList articleId={article.id} compact={false} clickable={true} />
                     </div>
                 </div>
                 {/each}
@@ -948,69 +860,19 @@
         border-color: var(--paper-white) transparent transparent transparent;
     }
 
-    .card_actions {
+    .card_tags_section {
         display: flex;
-        justify-content: space-around;
+        justify-content: center;
+        align-items: center;
         margin-top: auto;
-        padding-top: 0.4em;
+        padding-top: 0.6em;
         flex-shrink: 0;
+        min-height: 3em;
     }
 
-    .action_button {
-        background-color: var(--primary-yellow);
-        border: var(--border-stroke) solid var(--ink-black);
-        padding: 0.4em;
-        cursor: pointer;
-        border-radius: 0.4em;
-        box-shadow: 0.15em 0.15em 0 var(--ink-black);
-        transition:
-            transform 0.1 ease,
-            box-shadow 0.1s ease,
-            background-color 0.2s ease;
-    }
-
-    .action_button:hover {
-        background-color: var(--accent-red);
-    }
-
-    .action_button:active {
-        transform: translate(0.15em, 0.15em);
-        box-shadow: none;
-    }
-
-    .action_button_icon {
-        width: 1.1em;
-        height: 1.1em;
-        stroke-width: 3;
-        stroke: var(--ink-black);
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        display: block;
-    }
-
-    .action_button:hover .action_button_icon {
-        stroke: var(--paper-white);
-    }
-
-    .like_button:hover .action_button_icon {
-        fill: var(--paper-white);
-    }
-
-    .favorite_button.favorited {
-        background-color: var(--primary-yellow);
-    }
-
-    .favorite_button.favorited .action_button_icon {
-        fill: var(--ink-black);
-    }
-
-    .favorite_button:hover {
-        background-color: var(--primary-yellow);
-    }
-
-    .favorite_button:hover .action_button_icon {
-        fill: var(--ink-black);
+    .card_tags_section :global(.tag-list) {
+        margin-top: 0;
+        justify-content: center;
     }
 
     .button_container {

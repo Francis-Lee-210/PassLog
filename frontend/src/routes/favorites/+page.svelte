@@ -131,7 +131,9 @@
     </div>
   {:else if error}
     <div class="error-container">
-      <p class="error-message">{error}</p>
+      <div class="error-card">
+        <p class="error-message">{error}</p>
+      </div>
       {#if !user}
         <button class="login-button" on:click={() => goto("/")}>Go to Login</button>
       {/if}
@@ -269,19 +271,26 @@
 
   /* Loading State */
   .loading-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 400px;
-    gap: 1.5rem;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
+    padding: 3rem;
+    gap: 2rem;
+    z-index: 9999;
   }
 
   .loading-spinner {
-    width: 50px;
-    height: 50px;
-    border: 4px solid var(--accent-blue);
-    border-top: 4px solid var(--primary-yellow);
+    width: 80px;
+    height: 80px;
+    border: 6px solid var(--paper-white);
+    border-top: 6px solid var(--primary-yellow);
     border-radius: 50%;
     animation: spin 1s linear infinite;
   }
@@ -292,27 +301,61 @@
   }
 
   .loading-container p {
-    font-size: 1.2em;
-    color: var(--ink-black);
-    font-weight: 500;
+    font-size: 3em;
+    color: var(--paper-white);
+    font-weight: 700;
+    font-family: 'Rock Salt', cursive;
+    text-shadow: 0.1em 0.1em 0 var(--ink-black);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.05); }
   }
 
   /* Error State */
   .error-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 400px;
-    gap: 1.5rem;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
+    padding: 3rem;
+    gap: 2rem;
+    z-index: 9999;
+  }
+
+  .error-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .error-message {
-    color: var(--accent-red);
-    font-size: 4em;
+    font-size: 2.5em;
     text-align: center;
     margin: 0;
+    padding: 0.5em 1em;
+    background-color: var(--paper-white);
+    color: var(--accent-red);
+    border: var(--border-stroke, 0.2em) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
     font-family: 'Rock Salt', cursive;
+    font-weight: 700;
+    animation: shake 0.5s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
   }
 
   .login-button {

@@ -579,53 +579,85 @@
   /* Loading & Error States */
   .loading-container,
   .error-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    min-height: 50vh;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
     padding: 3rem;
-    gap: 1.5rem;
+    gap: 2rem;
+    z-index: 9999;
   }
 
   .loading-container {
-    font-size: 1.5em;
+    font-size: 3em;
     font-weight: 700;
-    color: var(--ink-black);
-    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    color: var(--paper-white);
+    font-family: 'Rock Salt', cursive;
+    text-shadow: 0.1em 0.1em 0 var(--ink-black);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.05); }
   }
 
   .error-container {
-    font-size: 1.2em;
-    font-weight: 600;
-    color: var(--accent-red);
+    font-size: 2.5em;
+    font-weight: 700;
+    color: var(--paper-white);
+    font-family: 'Rock Salt', cursive;
+    animation: shake 0.5s ease;
   }
 
-  .error-container[data-error="Please login first"] p {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--accent-red);
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+  }
+
+  .error-container p {
+    font-size: 1em;
     text-align: center;
     margin: 0;
+    padding: 0.5em 1em;
+    background-color: var(--paper-white);
+    color: var(--accent-red);
+    border: var(--border-stroke, 0.2em) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
   }
 
   .login-prompt {
-    margin-top: 1rem;
-    font-size: 1rem;
-    color: var(--ink-black);
+    margin-top: 1.5rem;
+    font-size: 0.6em;
+    color: var(--paper-white);
+    background-color: rgba(0, 0, 0, 0.3);
+    padding: 1em 2em;
+    border-radius: 0.5em;
+    border: var(--border-stroke, 0.15em) solid var(--paper-white);
   }
 
   .login-prompt a {
-    color: var(--accent-blue);
+    color: var(--primary-yellow);
     text-decoration: none;
     font-weight: 700;
-    border-bottom: 2px solid var(--accent-blue);
+    border-bottom: 3px solid var(--primary-yellow);
     transition: all 0.2s ease;
+    padding: 0.2em 0.5em;
   }
 
   .login-prompt a:hover {
-    color: var(--accent-red);
-    border-bottom-color: var(--accent-red);
+    color: var(--accent-blue);
+    border-bottom-color: var(--accent-blue);
+    background-color: var(--paper-white);
+    border-radius: 0.3em;
   }
   
   /* 【可安全修改】操作按钮区域样式 */
@@ -640,7 +672,7 @@
   /* 统一按钮基础样式 */
   .back-button,
   .edit-button {
-    flex: 1;
+    flex: 0 0 auto;
     max-width: 150px;
     min-width: 120px;
     height: 44px;
