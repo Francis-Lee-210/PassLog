@@ -5,20 +5,31 @@ import { findUserByUsername, createUser, setUserProfilePicUrl } from "../../data
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 
 const router = express.Router();
 
 // 计算默认上传目录
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const defaultDir = path.join(__dirname, "../../uploads/profile");
+const defaultDir = path.join(__dirname, "../../../uploads/profile");
+
+// 确保上传目录存在
+if (!fs.existsSync(defaultDir)) {
+  fs.mkdirSync(defaultDir, { recursive: true });
+}
 // 头像图片类型限制
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 // 配置multer存储
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, process.env.PROFILE_PIC_DIR || defaultDir);
+    const uploadDir = process.env.PROFILE_PIC_DIR || defaultDir;
+    // 再次确保目录存在（防止运行时被删除）
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     // 生成唯一文件名，保留原始扩展名
@@ -92,13 +103,22 @@ router.post("/register", upload.single("profilePic"), async (req, res) => {
       profile_pic_url: profilePicUrl ? `/${profilePicUrl}` : null
     });
   } catch (error) {
+    console.error("Registration error:", error);
     if (error instanceof multer.MulterError) {
-      next(createBadRequestError("Invalid file format, please upload an image file."));
+      return res.status(400).json({
+        code: "INVALID_FILE",
+        message: "Invalid file format, please upload an image file."
+      });
     } else if (error.code === "SQLITE_CONSTRAINT") {
-      next(new ApiError(409, "CONFLICT", "Username already exists"));
+      return res.status(409).json({
+        code: "CONFLICT",
+        message: "Username already exists"
+      });
     } else {
-      console.error("Registration error:", error);
-      next(new ApiError(500, "INTERNAL_ERROR", "Internal server error"));
+      return res.status(500).json({
+        code: "INTERNAL_ERROR",
+        message: "Internal server error"
+      });
     }
   }
 });

@@ -4,6 +4,7 @@ import { findUserByUsername, findUserById, updateUserProfile } from "../../data/
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 import { authRequired } from "../../middleware/auth.js";
 import { setUserProfilePicUrl } from "../../data/users-dao.js";
 
@@ -25,13 +26,24 @@ router.get("/check-username", async (req, res) => {
 // 计算默认上传目录（可用 env 覆盖）
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const defaultDir = path.join(__dirname, "../../uploads/profile");
+const defaultDir = path.join(__dirname, "../../../uploads/profile");
+
+// 确保上传目录存在
+if (!fs.existsSync(defaultDir)) {
+  fs.mkdirSync(defaultDir, { recursive: true });
+}
+
 // 头像图片类型限制：jpeg, png, webp（可按需增加）
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 // 用 diskStorage：自定义文件名，保留正确扩展名
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, process.env.PROFILE_PIC_DIR || defaultDir);
+    const uploadDir = process.env.PROFILE_PIC_DIR || defaultDir;
+    // 再次确保目录存在（防止运行时被删除）
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     // 从原始文件名取扩展名；若没有或不可信，则根据 mimetype 兜底
