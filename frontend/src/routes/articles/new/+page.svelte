@@ -39,7 +39,7 @@
       const tags = await http.get(urls.tags.list);
       allTags = Array.isArray(tags) ? tags : [];
     } catch (e) {
-      console.error("加载标签列表失败:", e);
+      console.error("Failed to load tag list:", e);
     }
   }
 
@@ -72,7 +72,7 @@
       return;
     }
     if (!file.type.startsWith("image/")) {
-      error = "请选择图片文件";
+      error = "Please select an image file";
       headerFile = null;
       headerPreview = "";
       return;
@@ -93,7 +93,7 @@
       const list = await http.get(urls.drafts.list());
       drafts = Array.isArray(list) ? list : [];
     } catch (e) {
-      draftsError = e.message || "获取草稿列表失败";
+      draftsError = e.message || "Failed to get drafts list";
     } finally {
       draftsLoading = false;
     }
@@ -103,7 +103,7 @@
   async function saveDraft() {
     draftsError = "";
     if (!title.trim() && !content.trim()) {
-      draftsError = "请输入标题或内容再保存草稿";
+      draftsError = "Please enter title or content before saving draft";
       return;
     }
     savingDraft = true;
@@ -129,7 +129,7 @@
 
       await loadDrafts();
     } catch (e) {
-      draftsError = e.message || "保存草稿失败";
+      draftsError = e.message || "Failed to save draft";
     } finally {
       savingDraft = false;
     }
@@ -149,7 +149,7 @@
       // 滚动到顶部标题，提示已加载
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
-      draftsError = e.message || "加载草稿失败";
+      draftsError = e.message || "Failed to load draft";
     }
   }
 
@@ -161,7 +161,7 @@
       if (currentDraftId === did) currentDraftId = null;
       await loadDrafts();
     } catch (e) {
-      draftsError = e.message || "删除草稿失败";
+      draftsError = e.message || "Failed to delete draft";
     }
   }
 
@@ -171,7 +171,7 @@
       // 首先检查用户是否登录
       user = getCurrentUser();
       if (!user) {
-        loginError = "请先登录后再发布文章";
+        loginError = "Please login first to publish articles";
         return;
       }
       // 用户已登录，加载草稿列表
@@ -179,7 +179,7 @@
       // 加载标签列表
       await loadAllTags();
     } catch (e) {
-      console.error("初始化失败:", e);
+      console.error("Initialization failed:", e);
     }
   }
 
@@ -269,12 +269,12 @@
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      error = "请选择图片文件";
+      error = "Please select an image file";
       e.target.value = "";
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      error = "文件大小不能超过10MB";
+      error = "File size cannot exceed 10MB";
       e.target.value = "";
       return;
     }
@@ -283,11 +283,11 @@
       fd.append("image", file);
       const up = await http.upload(urls.upload.image, fd);
       const url = up?.url ? buildFullUrl(up.url) : "";
-      if (!url) throw new Error("上传失败");
+      if (!url) throw new Error("Upload failed");
       content = `${content || ""}<p><img src="${url}" alt="" /></p>`;
       e.target.value = "";
     } catch (e2) {
-      error = e2.message || "图片上传失败";
+      error = e2.message || "Image upload failed";
       e.target.value = "";
     }
   }

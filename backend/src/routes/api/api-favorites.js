@@ -19,7 +19,7 @@ router.post("/articles/:id", authRequired, async (req, res) => {
     res.status(201).json(result);
   } catch (error) {
     console.error("Error adding favorite:", error);
-    res.status(400).json({ error: error.message || "收藏失败" });
+    res.status(400).json({ error: error.message || "Failed to add favorite" });
   }
 });
 
@@ -38,7 +38,7 @@ router.delete("/articles/:id", authRequired, async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error("Error removing favorite:", error);
-    res.status(400).json({ error: error.message || "取消收藏失败" });
+    res.status(400).json({ error: error.message || "Failed to remove favorite" });
   }
 });
 
@@ -57,7 +57,7 @@ router.get("/articles/:id/status", authRequired, async (req, res) => {
     res.json({ favorited });
   } catch (error) {
     console.error("Error checking favorite status:", error);
-    res.status(500).json({ error: error.message || "检查收藏状态失败" });
+    res.status(500).json({ error: error.message || "Failed to check favorite status" });
   }
 });
 
@@ -83,7 +83,7 @@ router.get("/my", authRequired, async (req, res) => {
     res.json(favorites);
   } catch (error) {
     console.error("Error fetching user favorites:", error);
-    res.status(500).json({ error: error.message || "获取收藏列表失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch favorites" });
   }
 });
 
@@ -101,7 +101,7 @@ router.get("/articles/:id/count", async (req, res) => {
     res.json({ count });
   } catch (error) {
     console.error("Error getting favorite count:", error);
-    res.status(500).json({ error: error.message || "获取收藏数量失败" });
+    res.status(500).json({ error: error.message || "Failed to get favorite count" });
   }
 });
 

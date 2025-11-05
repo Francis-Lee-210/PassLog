@@ -40,18 +40,18 @@
   let likedLoading = false;
   let likedError = '';
 
-  // 收藏数量缓存
+  // Favorite count cache
   let favoriteCounts = {};
 
-  // 新增：用于引用AvatarUpload组件的实例
+  // Reference to AvatarUpload component instance
   let avatarUploadComponent = null;
-  // 新增：标记是否有新的头像需要上传
+  // Flag to mark if there's a new avatar to upload
   let hasNewAvatar = false;
 
-  // 判断是否是查看自己的profile
+  // Check if viewing own profile
   $: isOwnProfile = currentUser && user && (currentUser.user_id === user.user_id || currentUser.id === user.user_id);
 
-  // 处理头像URL
+  // Handle avatar URL
   function avatarUrl(url) {
     if (!url) return "/default-avatar.svg";
     if (url.startsWith("http://") || url.startsWith("https://")) {
@@ -59,8 +59,8 @@
     }
     return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   }
-  
-  // 与 Navigation.svelte 保持一致的登录判断与登出逻辑
+
+  // Login check and logout logic consistent with Navigation.svelte
   function isLoggedIn() {
     try {
       return !!localStorage.getItem('token');
@@ -68,7 +68,7 @@
       return false;
     }
   }
-  
+
   async function handleLogout() {
     http.clearToken();
     try {
@@ -82,24 +82,30 @@
   function switchTab(tab) {
     activeTab = tab;
     if (activeTab === 'articles') {
-      // 切换到"我的文章"时加载数据
+      // Load data when switching to "My Articles"
       loadMyArticles();
     } else if (activeTab === 'liked') {
-      // 切换到"收藏的文章"时加载数据
+      // Load data when switching to "Liked Articles"
       loadLikedArticles();
     }
   }
 
   function plainExcerpt(html = '', max = 200) {
     try {
-      const text = String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      // Create a temporary div element to decode HTML entities
+      const div = document.createElement('div');
+      div.innerHTML = String(html);
+      // Get text content which will have entities decoded and tags removed
+      const text = (div.textContent || div.innerText || '')
+        .replace(/\s+/g, ' ')
+        .trim();
       return text.length > max ? text.slice(0, max) + '...' : text;
     } catch {
       return '';
     }
   }
 
-  // 加载单个文章的收藏数量
+  // Load favorite count for a single article
   async function loadFavoriteCount(articleId) {
     try {
       const res = await http.get(urls.favorites.count(articleId));
@@ -109,7 +115,7 @@
     }
   }
 
-  // 批量加载文章的收藏数量
+  // Batch load favorite counts for articles
   async function loadAllFavoriteCounts(articles) {
     const counts = {};
     for (const art of articles) {
@@ -123,10 +129,10 @@
     likedLoading = true;
     likedError = '';
     try {
-      // 获取收藏的文章列表
+      // Get liked articles list
       const data = await http.get(urls.favorites.my({ sortBy: 'date' }));
       likedArticles = Array.isArray(data) ? data : [];
-      // 加载收藏数量
+      // Load favorite counts
       if (likedArticles.length > 0) {
         await loadAllFavoriteCounts(likedArticles);
       }
@@ -143,12 +149,12 @@
     myLoading = true;
     myError = '';
     try {
-      // 需要用户信息以确保过滤
+      // Need user info to ensure filtering
       if (!user) {
         await fetchUserProfile();
       }
 
-      // 如果是查看自己的profile，使用my=true；否则获取所有文章并过滤
+      // If viewing own profile, use my=true; otherwise get all articles and filter
       const listUrl = isOwnProfile
         ? urls.articles.list({ my: true, sortBy: 'date' })
         : urls.articles.list({ sortBy: 'date' });
@@ -156,14 +162,14 @@
       const data = await http.get(listUrl);
       let items = Array.isArray(data) ? data : [];
 
-      // 过滤出该用户的文章
+      // Filter articles by this user
       const uid = user?.id || user?.user_id;
       const uname = user?.username;
       if (uid || uname) {
         items = items.filter((a) => (uid ? a.user_id === uid : (uname ? a.username === uname : false)));
       }
       myArticles = items;
-      // 加载收藏数量
+      // Load favorite counts
       if (myArticles.length > 0) {
         await loadAllFavoriteCounts(myArticles);
       }
@@ -191,10 +197,10 @@
       isLoading = true;
       error = '';
 
-      // 获取URL参数中的userId
+      // Get userId from URL parameters
       const userId = $page.url.searchParams.get('userId');
 
-      // 先获取当前登录用户信息
+      // First get current logged in user info
       try {
         currentUser = await http.get(urls.users.currentUser);
       } catch (err) {
@@ -202,13 +208,13 @@
         currentUser = null;
       }
 
-      // 根据userId决定获取哪个用户的信息
+      // Decide which user info to get based on userId
       if (userId) {
-        // 查看其他用户的profile
+        // View other user's profile
         const response = await http.get(urls.users.getUserById(userId));
         user = response;
       } else {
-        // 查看自己的profile，如果没有登录则显示错误
+        // View own profile, show error if not logged in
         if (!currentUser) {
           error = 'Please login first';
           setTimeout(() => {
@@ -243,12 +249,12 @@
   }
   
   function handleAvatarUploadSuccess(response) {
-    // 适应新的回调参数格式
+    // Adapt to new callback parameter format
     if (response.hasNewAvatar) {
       hasNewAvatar = true;
-      // 不需要立即更新头像URL，等待保存时一起处理
+      // No need to update avatar URL immediately, wait to handle together when saving
     } else if (response.profilePicUrl || response.avatarUrl) {
-      // 兼容保存时上传的情况，直接设置新的头像URL（不要在这里调用avatarUrl）
+      // Compatible with save-time upload scenario, directly set new avatar URL (don't call avatarUrl here)
       const newAvatarUrl = response.profilePicUrl || response.avatarUrl;
       user.profile_pic_url = newAvatarUrl;
     }
@@ -273,10 +279,10 @@
     saveError = '';
     saveSuccess = false;
     hasNewAvatar = false;
-    // 重置头像上传组件状态
+    // Reset avatar upload component state
     if (avatarUploadComponent && avatarUploadComponent.selectedFile) {
       avatarUploadComponent.selectedFile = null;
-      // 触发组件内部的取消逻辑
+      // Trigger internal cancel logic of component
       const cancelUploadMethod = avatarUploadComponent.cancelUpload;
       if (typeof cancelUploadMethod === 'function') {
         cancelUploadMethod();
@@ -288,48 +294,48 @@
     try {
       saveError = '';
       saveSuccess = false;
-      
-      // 步骤1：如果有新头像，先上传头像
+
+      // Step 1: If there's a new avatar, upload it first
       let avatarResponse = null;
       if (hasNewAvatar && avatarUploadComponent && avatarUploadComponent.uploadAvatar) {
         avatarResponse = await avatarUploadComponent.uploadAvatar();
       }
-      
-      // 步骤2：保存用户资料
-      // 创建安全的更新数据对象，确保没有undefined值
+
+      // Step 2: Save user profile
+      // Create safe update data object, ensure no undefined values
       const updateData = {
         real_name: editForm.real_name || '',
         birthday: editForm.birthday || '',
         bio: editForm.bio || ''
       };
-      
+
       const response = await http.put(urls.users.updateProfile, updateData);
-      
-      // 步骤3：安全地更新用户数据
+
+      // Step 3: Safely update user data
       if (response) {
         user.real_name = response.real_name || '';
         user.birthday = response.birthday || '';
         user.bio = response.bio || '';
       }
-      
-      // 步骤4：处理头像上传响应
+
+      // Step 4: Handle avatar upload response
       if (avatarResponse) {
         handleAvatarUploadSuccess(avatarResponse);
       }
-      
-      // 重置状态
+
+      // Reset state
       hasNewAvatar = false;
       saveSuccess = true;
       isEditing = false;
-      
+
       setTimeout(() => {
         saveSuccess = false;
       }, 3000);
     } catch (err) {
       console.error('Failed to save profile:', err);
-      // 安全地获取错误信息
+      // Safely get error message
       saveError = (err && err.message) ? String(err.message) : 'Failed to save profile, please try again';
-      
+
       setTimeout(() => {
         saveError = '';
       }, 3000);
@@ -848,6 +854,8 @@
     padding: 2em;
     box-shadow: 0.5em 0.5em 0 var(--ink-black);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    z-index: 2;
   }
 
   .profile_header:hover {
@@ -880,7 +888,7 @@
   .notification-container {
     position: relative;
     display: inline-block;
-    z-index: 1100;
+    z-index: 9999;
   }
 
   .profile_bio {
@@ -908,6 +916,8 @@
     padding: 0.5em;
     box-shadow: 0.5em 0.5em 0 var(--ink-black);
     gap: 0.5em;
+    position: relative;
+    z-index: 1;
   }
 
   .nav_tab {

@@ -28,12 +28,12 @@ const { user, articles, interactions, error, currentUserId } = data;
 <div class="user-profile-page">
 	{#if error}
 		<div class="error-container">
-			<h2>用户资料加载失败</h2>
+			<h2>Failed to load user profile</h2>
 			<p>{error}</p>
 		</div>
 	{:else if !user}
 		<div class="loading">
-			<p>加载中...</p>
+			<p>Loading...</p>
 		</div>
 	{:else}
 		<!-- 用户基本信息区域 -->
@@ -44,31 +44,31 @@ const { user, articles, interactions, error, currentUserId } = data;
 			<div class="profile-info">
 				<h1>{user.username}</h1>
 				{#if user.real_name}
-					<p class="real-name">真名: {user.real_name}</p>
+					<p class="real-name">Real Name: {user.real_name}</p>
 				{/if}
 				{#if user.birthday}
-					<p class="birthday">生日: {formatDate(user.birthday)}</p>
+					<p class="birthday">Birthday: {formatDate(user.birthday)}</p>
 				{/if}
 				{#if user.bio}
-					<p class="bio">简介: {user.bio}</p>
+					<p class="bio">Bio: {user.bio}</p>
 				{:else}
-					<p class="bio">该用户暂无简介</p>
+					<p class="bio">No bio available</p>
 				{/if}
 				
 				<!-- 用户统计信息 -->
 				<div class="stats">
 					<div class="stat-item">
 						<span class="stat-value">{articles?.length || 0}</span>
-						<span class="stat-label">文章</span>
+						<span class="stat-label">Articles</span>
 					</div>
 					{#if interactions}
 						<div class="stat-item">
 							<span class="stat-value">{interactions.total_likes || 0}</span>
-							<span class="stat-label">获得点赞</span>
+							<span class="stat-label">Likes Received</span>
 						</div>
 						<div class="stat-item">
 							<span class="stat-value">{interactions.total_comments || 0}</span>
-							<span class="stat-label">获得评论</span>
+							<span class="stat-label">Comments Received</span>
 						</div>
 					{/if}
 				</div>
@@ -77,11 +77,11 @@ const { user, articles, interactions, error, currentUserId } = data;
 		
 		<!-- 用户文章列表 -->
 		<section class="user-articles">
-			<h2>{user.username}的文章</h2>
+			<h2>{user.username}'s Articles</h2>
 			{#if articles && articles.length > 0}
 				<div class="article-list">
 					{#each articles as article}
-						<ArticleCard article={{ 
+						<ArticleCard article={{
 							id: article.id || article.article_id,
 							title: article.title,
 							content: article.content,
@@ -96,7 +96,7 @@ const { user, articles, interactions, error, currentUserId } = data;
 					{/each}
 				</div>
 			{:else}
-				<p class="no-articles">该用户暂无发布文章</p>
+				<p class="no-articles">No articles published yet</p>
 			{/if}
 		</section>
 	{/if}

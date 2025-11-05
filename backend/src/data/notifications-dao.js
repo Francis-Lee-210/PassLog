@@ -113,7 +113,7 @@ export async function getUserNotifications(userId, { limit = 20, offset = 0, unr
     return processedNotifications;
   } catch (error) {
     console.error("Error fetching user notifications:", error);
-    throw new Error("获取通知列表失败");
+    throw new Error("Failed to fetch notifications");
   }
 }
 
@@ -133,7 +133,7 @@ export async function getUnreadNotificationsCount(userId) {
     return result.count;
   } catch (error) {
     console.error("Error getting unread notifications count:", error);
-    throw new Error("获取未读通知数量失败");
+    throw new Error("Failed to get unread notifications count");
   }
 }
 
@@ -153,7 +153,7 @@ export async function markNotificationAsRead(notificationId, userId) {
     );
     
     if (result.changes === 0) {
-      throw new Error("通知不存在或无权限操作");
+      throw new Error("Notification not found or no permission");
     }
   } catch (error) {
     console.error("Error marking notification as read:", error);
@@ -176,7 +176,7 @@ export async function markAllNotificationsAsRead(userId) {
     );
   } catch (error) {
     console.error("Error marking all notifications as read:", error);
-    throw new Error("标记所有通知为已读失败");
+    throw new Error("Failed to mark all notifications as read");
   }
 }
 
@@ -202,11 +202,11 @@ export async function createNotification({ recipientId, senderId, type, content,
     
     return {
       notificationId: result.lastID,
-      message: "通知创建成功"
+      message: "Notification created successfully"
     };
   } catch (error) {
     console.error("Error creating notification:", error);
-    throw new Error("创建通知失败");
+    throw new Error("Failed to create notification");
   }
 }
 
@@ -226,7 +226,7 @@ export async function deleteNotification(notificationId, userId) {
     );
     
     if (result.changes === 0) {
-      throw new Error("通知不存在或无权限操作");
+      throw new Error("Notification not found or no permission");
     }
   } catch (error) {
     console.error("Error deleting notification:", error);

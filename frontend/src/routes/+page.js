@@ -17,7 +17,7 @@ export async function load({ fetch }) {
     user = await http.get(urls.users.currentUser);
   } catch (error) {
     // 未登录时会返回401错误，这是正常的，不需要显示错误
-    console.log('用户未登录或获取用户信息失败');
+    console.log('User not logged in or failed to get user info');
   }
   
   return { 

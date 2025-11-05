@@ -27,7 +27,7 @@ router.post("/", authRequired, async (req, res) => {
     res.status(201).json(draft);
   } catch (error) {
     console.error("Error saving draft:", error);
-    res.status(400).json({ error: error.message || "保存草稿失败" });
+    res.status(400).json({ error: error.message || "Failed to save draft" });
   }
 });
 
@@ -56,7 +56,7 @@ router.put("/:id", authRequired, async (req, res) => {
     res.json(draft);
   } catch (error) {
     console.error("Error updating draft:", error);
-    res.status(400).json({ error: error.message || "更新草稿失败" });
+    res.status(400).json({ error: error.message || "Failed to update draft" });
   }
 });
 
@@ -75,7 +75,7 @@ router.post("/:id/publish", authRequired, async (req, res) => {
     res.json(article);
   } catch (error) {
     console.error("Error publishing draft:", error);
-    res.status(400).json({ error: error.message || "发布草稿失败" });
+    res.status(400).json({ error: error.message || "Failed to publish draft" });
   }
 });
 
@@ -99,7 +99,7 @@ router.get("/", authRequired, async (req, res) => {
     res.json(drafts);
   } catch (error) {
     console.error("Error fetching drafts:", error);
-    res.status(500).json({ error: error.message || "获取草稿列表失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch drafts" });
   }
 });
 
@@ -118,7 +118,7 @@ router.get("/:id", authRequired, async (req, res) => {
     res.json(draft);
   } catch (error) {
     console.error("Error fetching draft:", error);
-    res.status(404).json({ error: error.message || "草稿不存在" });
+    res.status(404).json({ error: error.message || "Draft not found" });
   }
 });
 
@@ -134,10 +134,10 @@ router.delete("/:id", authRequired, async (req, res) => {
     const userId = req.user.id;
 
     await draftsDao.deleteDraft(userId, draftId);
-    res.json({ message: "草稿已删除" });
+    res.json({ message: "Draft deleted successfully" });
   } catch (error) {
     console.error("Error deleting draft:", error);
-    res.status(400).json({ error: error.message || "删除草稿失败" });
+    res.status(400).json({ error: error.message || "Failed to delete draft" });
   }
 });
 

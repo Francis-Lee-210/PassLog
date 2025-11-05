@@ -79,7 +79,7 @@ export async function createComment({ content, user_id, article_id, parent_id = 
           recipientId: parentComment.user_id,
           senderId: user_id,
           type: 'comment_reply',
-          content: `${senderInfo.username} 回复了你的评论`,
+          content: `${senderInfo.username} replied to your comment`,
           relatedId: comment.comment_id
         });
       }
@@ -91,7 +91,7 @@ export async function createComment({ content, user_id, article_id, parent_id = 
           recipientId: articleInfo.user_id,
           senderId: user_id,
           type: 'article_comment',
-          content: `${senderInfo.username} 评论了你的文章`,
+          content: `${senderInfo.username} commented on your article`,
           relatedId: article_id
         });
       }
@@ -158,7 +158,7 @@ export async function likeComment(commentId, userId) {
           recipientId: commentInfo.user_id,
           senderId: userId,
           type: 'comment_like',
-          content: `${senderInfo.username} 点赞了你的评论`,
+          content: `${senderInfo.username} liked your comment`,
           relatedId: commentId
         });
       }

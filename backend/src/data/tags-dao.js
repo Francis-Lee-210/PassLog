@@ -13,7 +13,7 @@ export async function getAllTags() {
     );
   } catch (error) {
     console.error("Error fetching tags:", error);
-    throw new Error("获取标签列表失败");
+    throw new Error("Failed to fetch tags");
   }
 }
 
@@ -117,7 +117,7 @@ export async function addTagsToArticle(articleId, tagIds) {
     }
   } catch (error) {
     console.error("Error adding tags to article:", error);
-    throw new Error("为文章添加标签失败");
+    throw new Error("Failed to add tags to article");
   }
 }
 
@@ -139,7 +139,7 @@ export async function getArticleTags(articleId) {
     );
   } catch (error) {
     console.error("Error fetching article tags:", error);
-    throw new Error("获取文章标签失败");
+    throw new Error("Failed to fetch article tags");
   }
 }
 
@@ -163,7 +163,7 @@ export async function getArticlesByTagId(tagId) {
     );
   } catch (error) {
     console.error("Error fetching articles by tag ID:", error);
-    throw new Error("获取标签下的文章失败");
+    throw new Error("Failed to fetch articles by tag");
   }
 }
 
@@ -226,6 +226,6 @@ export async function searchArticles({ q, tagIds, sortBy = "date", limit = 10, o
     return await db.all(sql, params);
   } catch (error) {
     console.error("Error searching articles:", error);
-    throw new Error("搜索文章失败");
+    throw new Error("Failed to search articles");
   }
 }

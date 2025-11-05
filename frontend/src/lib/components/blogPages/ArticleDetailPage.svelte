@@ -39,6 +39,15 @@
         return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
     }
 
+    // 计算阅读时间
+    function calculateReadTime(content) {
+        if (!content) return "1 min read";
+        const wordsPerMinute = 200;
+        const wordCount = content.replace(/<[^>]*>/g, " ").split(/\s+/).length;
+        const minutes = Math.ceil(wordCount / wordsPerMinute);
+        return `${minutes} min read`;
+    }
+
     // 文章显示数据（从API加载）
     let article = {
         id: null,
@@ -130,7 +139,7 @@
             isFavorited = !isFavorited;
         } catch (err) {
             console.error("Toggle favorite failed:", err);
-            alert(err.message || "操作失败");
+            alert(err.message || "Operation failed");
         }
     }
 
@@ -166,7 +175,7 @@
                     aspectRatio: "1",
                     content: art.content,
                     publishDate: formatDate(art.created_at),
-                    readTime: `${Math.ceil(art.content.length / 1000)} min read`
+                    readTime: calculateReadTime(art.content)
                 };
             }
         } catch (e) {
@@ -267,7 +276,7 @@
                 goto("/ViewAllArticles");
             }
         } catch (error) {
-            console.error("删除失败:", error);
+            console.error("Delete failed:", error);
 
             // 显示错误消息
             if (error?.status === 401) {
@@ -445,20 +454,10 @@
                     </button>
                 {/if}
                 
-                <button class="action_button share_button">
-                    <svg class="action_button_icon" viewBox="0 0 24 24">
-                        <circle cx="18" cy="5" r="3"></circle>
-                        <circle cx="6" cy="12" r="3"></circle>
-                        <circle cx="18" cy="19" r="3"></circle>
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg>
-                </button>
-                
                 <button
                     class="action_button bookmark_button {isFavorited ? 'favorited' : ''}"
                     on:click={toggleFavorite}
-                    title={isFavorited ? "取消收藏" : "收藏文章"}
+                    title={isFavorited ? "Unfavorite" : "Favorite article"}
                 >
                     <svg class="action_button_icon" viewBox="0 0 24 24">
                         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>

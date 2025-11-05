@@ -1,9 +1,9 @@
 <!-- 登录提示组件：用于统一显示需要登录的提示信息 -->
 <script>
   // 提示消息内容
-  export let message = "请先登录";
+  export let message = "Please login first";
   // 按钮文本
-  export let buttonText = "去登录";
+  export let buttonText = "Login";
   // 登录页面URL
   export let loginUrl = "/login";
   // 点击处理函数（可选）

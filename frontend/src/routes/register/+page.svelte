@@ -28,8 +28,7 @@
   let birthday = '';
   let bio = '';
   let avatarFile = null;
-  let avatarPreview = '';
-  
+
   // 状态和错误
   let error = '';
   let success = '';
@@ -39,10 +38,13 @@
   let passwordMatch = true;
   let avatarError = '';
   let passwordStrength = { strength: 0, message: '', color: '#ccc', feedback: [], isValid: false };
-  
+
   // AvatarUpload组件相关变量
   let avatarUploadComponent;
   let newAvatarFile = null;
+
+  // 防抖计时器
+  let usernameCheckTimeout;
   
   // 组件挂载时尝试恢复表单状态
   onMount(() => {
@@ -74,14 +76,40 @@
       usernameStatus = '';
       return;
     }
-    
+
     try {
       usernameStatus = 'checking';
-      await http.get(urls.users.checkUsername(username));
-      usernameStatus = 'available';
+      const response = await http.get(urls.users.checkUsername(username));
+      // 后端返回 { available: true/false }
+      if (response.available === true) {
+        usernameStatus = 'available';
+      } else {
+        usernameStatus = 'taken';
+      }
     } catch (err) {
-      usernameStatus = 'taken';
+      // 网络错误或服务器错误
+      console.error('Error checking username:', err);
+      usernameStatus = 'taken'; // 出错时保守处理，认为不可用
     }
+  }
+
+  // 防抖检查用户名（用户输入时调用）
+  function debouncedCheckUsername() {
+    // 清除之前的计时器
+    if (usernameCheckTimeout) {
+      clearTimeout(usernameCheckTimeout);
+    }
+
+    // 如果用户名为空，立即清空状态
+    if (!username.trim()) {
+      usernameStatus = '';
+      return;
+    }
+
+    // 设置新的计时器，500ms后检查
+    usernameCheckTimeout = setTimeout(() => {
+      checkUsername();
+    }, 500);
   }
   
   // 处理密码输入，更新密码强度和匹配状态
@@ -107,7 +135,6 @@
     console.log('Profile picture uploaded successfully:', file.name);
     console.log('File object:', file);
     avatarFile = file;
-    avatarPreview = URL.createObjectURL(file);
     avatarError = '';
     newAvatarFile = file;
   }
@@ -229,7 +256,7 @@
       if (err.response) {
         // 服务器返回错误
         if (err.response.status === 409) {
-          error = '用Username already exists. Please choose another.';
+          error = 'Username already exists. Please choose another.';
           usernameStatus = 'taken';
         } else if (err.response.status === 400) {
           error = 'Invalid request parameters. Please check your input.';
@@ -272,7 +299,10 @@
           class:error={usernameStatus === 'taken'}
           bind:value={username}
           on:blur={checkUsername}
-          on:input={handleInputChange}
+          on:input={() => {
+            handleInputChange();
+            debouncedCheckUsername();
+          }}
           placeholder="Please enter your username"
           disabled={isSubmitting}
           autofocus
@@ -294,6 +324,7 @@
           class="form-input"
           class:error={!passwordStrength.isValid && password}
           bind:value={password}
+          on:focus={checkUsername}
           on:input={handlePasswordInput}
           placeholder="Please enter your password(At least 8 characters, including uppercase, lowercase, number, special character)"
           disabled={isSubmitting}
@@ -334,6 +365,7 @@
           class="form-input"
           class:error={confirmPassword && !passwordMatch}
           bind:value={confirmPassword}
+          on:focus={checkUsername}
           on:input={handleConfirmPasswordInput}
           placeholder="Please confirm your password"
           disabled={isSubmitting}
@@ -350,12 +382,13 @@
           id="real_name"
           class="form-input"
           bind:value={real_name}
+          on:focus={checkUsername}
           on:input={handleInputChange}
           placeholder="Please enter your real name"
           disabled={isSubmitting}
         />
       </div>
-      
+
       <div class="form-group">
         <label for="birthday">Date of Birth *</label>
         <input
@@ -363,17 +396,19 @@
           id="birthday"
           class="form-input"
           bind:value={birthday}
+          on:focus={checkUsername}
           on:input={handleInputChange}
           disabled={isSubmitting}
         />
       </div>
-      
+
       <div class="form-group">
         <label for="bio">Personal Bio</label>
         <textarea
           id="bio"
           class="form-textarea"
           bind:value={bio}
+          on:focus={checkUsername}
           on:input={handleInputChange}
           placeholder="Please enter a brief bio about yourself"
           rows="3"
@@ -391,20 +426,13 @@
             placeholderText="Upload profile picture"
             disabled={isSubmitting}
           />
-          
-          <!-- 头像预览 -->
-          {#if avatarPreview}
-            <div class="avatar-preview">
-              <img src={avatarPreview} alt="Preview avatar" />
-            </div>
-          {/if}
         </div>
 
         <!-- 头像错误信息 -->
         {#if avatarError}
           <div class="status-message error">{avatarError}</div>
         {/if}
-        
+
         <!-- 提示信息 -->
         <div class="help-text">
           Supported formats: JPG, PNG, WEBP. Max file size: 10 MB.
@@ -575,19 +603,6 @@
     justify-content: center;
     gap: 15px;
     margin-bottom: 10px;
-  }
-  
-  .avatar-preview {
-    width: 100px;
-    height: 100px;
-  }
-  
-  .avatar-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    border: 2px solid #323232;
   }
 
   .help-text {

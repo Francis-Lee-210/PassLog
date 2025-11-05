@@ -34,8 +34,13 @@
     function generateAbstract(content, maxLength = 150) {
         if (!content) return "";
         try {
-            // 移除HTML标签，保留纯文本
-            const text = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            // Create a temporary div element to decode HTML entities
+            const div = document.createElement('div');
+            div.innerHTML = String(content);
+            // Get text content which will have entities decoded and tags removed
+            const text = (div.textContent || div.innerText || '')
+                .replace(/\s+/g, ' ')
+                .trim();
             return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
         } catch {
             return "";

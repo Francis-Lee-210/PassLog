@@ -37,7 +37,7 @@
           liked = data.liked;
           likes = data.likes;
         } catch (likeStatusError) {
-          console.warn("获取点赞状态失败，使用降级方案:", likeStatusError);
+          console.warn("Failed to get like status, using fallback:", likeStatusError);
           // 降级到文章详情接口
           await loadFromArticleDetail();
         }
@@ -46,7 +46,7 @@
         await loadFromArticleDetail();
       }
     } catch (e) {
-      console.error("加载点赞信息失败:", e);
+      console.error("Failed to load like info:", e);
       // 保持默认值（0/false）
     }
   }
@@ -58,7 +58,7 @@
       likes = Math.max(0, art.likes || 0); // 确保点赞数不为负
       liked = false; // 未登录用户默认未点赞
     } catch (detailError) {
-      console.warn("获取文章详情失败:", detailError);
+      console.warn("Failed to get article detail:", detailError);
     }
   }
 
@@ -82,7 +82,7 @@
       liked = data.liked;
       likes = Math.max(0, data.likes || 0); // 确保点赞数不为负数
     } catch (e) {
-      console.error("点赞操作失败:", e);
+      console.error("Like operation failed:", e);
       // 不使用alert，而是重新加载最新的点赞状态
       await load();
     } finally {
@@ -127,10 +127,10 @@
 <!-- 登录确认对话框 -->
 <ConfirmDialog
   bind:isOpen={showLoginConfirm}
-  title="需要登录"
-  message="请先登录后再点赞，是否前往登录页面？"
-  confirmText="去登录"
-  cancelText="取消"
+  title="Login Required"
+  message="Please login first to like. Go to login page?"
+  confirmText="Login"
+  cancelText="Cancel"
   on:confirm={handleLoginConfirm}
   on:cancel={handleLoginCancel}
 />
@@ -211,8 +211,8 @@
     z-index: 10;
     padding: 15px 25px;
     box-shadow: 0 10px 30px rgba(65, 72, 86, 0.15);
-    opacity: 0;
-    left: -100px;
+    opacity: 1;
+    left: -150px;
     top: 50%;
     transform: translateY(-50%);
     display: flex;
@@ -246,16 +246,8 @@
     z-index: 1;
   }
 
-  /* Show tooltip on hover */
-  .like_button_wrapper:hover .like_tooltip {
-    opacity: 1;
-    left: -150px;
-  }
-
-  /* Show tooltip when liked with animation */
+  /* Show tooltip with animation when user clicks like button */
   .action_button.liked ~ .like_tooltip {
-    opacity: 1;
-    left: -150px;
     animation: stretch-animation 1s ease-out forwards 0.15s;
   }
 

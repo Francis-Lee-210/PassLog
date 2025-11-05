@@ -28,7 +28,7 @@ export async function load({ fetch }) {
     return {
       notifications: [],
       unreadCount: 0,
-      error: error.message || '获取通知失败'
+      error: error.message || 'Failed to get notifications'
     };
   }
 }

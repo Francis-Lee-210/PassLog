@@ -40,7 +40,7 @@
         favorited = true;
       }
     } catch (e) {
-      alert(e.message || e.error || "操作失败");
+      alert(e.message || e.error || "Operation failed");
     } finally {
       busy = false;
     }
@@ -54,17 +54,17 @@
   onMount(load);
 </script>
 
-<button on:click={toggle} class:favorited disabled={busy} title={favorited ? "取消收藏" : "收藏"}>
-  {favorited ? "⭐ 已收藏" : "☆ 收藏"}
+<button on:click={toggle} class:favorited disabled={busy} title={favorited ? "Unfavorite" : "Favorite"}>
+  {favorited ? "⭐ Favorited" : "☆ Favorite"}
 </button>
 
 <!-- 绑定 isOpen，确保未登录时弹窗能显示 -->
 <ConfirmDialog
     bind:isOpen={showLoginConfirm}
-    title="需要登录"
-    message="请先登录后再收藏，是否前往登录页面？"
-    confirmText="去登录"
-    cancelText="取消"
+    title="Login Required"
+    message="Please login first to favorite. Go to login page?"
+    confirmText="Login"
+    cancelText="Cancel"
     on:confirm={handleLoginConfirm}
     on:cancel={handleLoginCancel}
 />

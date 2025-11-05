@@ -14,7 +14,7 @@ router.get("/", async (req, res) => {
     res.json(tags);
   } catch (error) {
     console.error("Error fetching tags:", error);
-    res.status(500).json({ error: error.message || "获取标签列表失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch tags list" });
   }
 });
 
@@ -116,7 +116,7 @@ router.get("/articles", async (req, res) => {
     res.json(articles);
   } catch (error) {
     console.error("Error searching articles:", error);
-    res.status(500).json({ error: error.message || "搜索文章失败" });
+    res.status(500).json({ error: error.message || "Failed to search articles" });
   }
 });
 
@@ -127,7 +127,7 @@ router.get("/:id/articles", async (req, res) => {
     res.json(articles);
   } catch (error) {
     console.error("Error fetching articles by tag ID:", error);
-    res.status(500).json({ error: error.message || "获取标签下的文章失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch articles by tag" });
   }
 });
 

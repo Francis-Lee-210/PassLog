@@ -39,26 +39,6 @@
             <h3>View All</h3>
             <ul class="sidebar_menu">
                 <li><a href="/ArticleAbstracts" on:click={closeSidebar}>View Blogs</a></li>
-                <li>Write Blogs</li>
-                <li>Drafts</li>
-            </ul>
-        </div>
-
-        <div class="sidebar_section">
-            <h3>Fliter</h3>
-            <ul class="sidebar_menu">
-                <li>Sort: Randomized</li>
-                <li>Sort: Views</li>
-                <li>Sort: Likes</li>
-            </ul>
-        </div>
-
-        <div class="sidebar_section">
-            <h3>Notifications</h3>
-            <ul class="sidebar_menu">
-                <li><a href="/likes" on:click={closeSidebar}>Likes</a></li>
-                <li>XXX</li>
-                <li>XXX</li>
             </ul>
         </div>
 

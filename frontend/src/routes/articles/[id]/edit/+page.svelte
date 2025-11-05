@@ -50,7 +50,7 @@
       const tags = await http.get(urls.tags.list);
       allTags = Array.isArray(tags) ? tags : [];
     } catch (e) {
-      console.error("加载标签列表失败:", e);
+      console.error("Failed to load tag list:", e);
     }
   }
 
@@ -59,7 +59,7 @@
       const tags = await http.get(urls.articles.getTags(id));
       selectedTagIds = Array.isArray(tags) ? tags.map(t => t.tag_id) : [];
     } catch (e) {
-      console.error("加载文章标签失败:", e);
+      console.error("Failed to load article tags:", e);
       selectedTagIds = [];
     }
   }
@@ -369,7 +369,7 @@
 
   <!-- 登录提示组件：当登录过期时显示 -->
   {#if showLoginPrompt}
-    <LoginPrompt message="登录已过期，请重新登录" loginUrl="/login?expired=1" />
+    <LoginPrompt message="Session expired, please login again" loginUrl="/login?expired=1" />
   {/if}
 {/if}
 

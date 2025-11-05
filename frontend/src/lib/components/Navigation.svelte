@@ -7,10 +7,10 @@
   
   // 简单的导航链接
   const navLinks = [
-    { name: '首页', path: '/', showWhenLoggedIn: true, showWhenLoggedOut: true },
-    { name: '登录', path: '/login', showWhenLoggedIn: false, showWhenLoggedOut: true },
-    { name: '注册', path: '/register', showWhenLoggedIn: false, showWhenLoggedOut: true },
-    { name: '个人资料', path: '/profile', showWhenLoggedIn: true, showWhenLoggedOut: false }
+    { name: 'Home', path: '/', showWhenLoggedIn: true, showWhenLoggedOut: true },
+    { name: 'Login', path: '/login', showWhenLoggedIn: false, showWhenLoggedOut: true },
+    { name: 'Register', path: '/register', showWhenLoggedIn: false, showWhenLoggedOut: true },
+    { name: 'Profile', path: '/profile', showWhenLoggedIn: true, showWhenLoggedOut: false }
   ];
   
   // 检查是否已登录
@@ -31,7 +31,7 @@
       // 尝试调用后端登出接口（可选）
       await http.post('/api/logout');
     } catch (err) {
-      console.warn('登出接口调用失败，但已成功清除本地token:', err);
+      console.warn('Logout API call failed, but local token cleared successfully:', err);
       // 即使接口调用失败，也继续执行重定向
     }
     
@@ -55,7 +55,7 @@
         <NotificationDropdown />
       </li>
       <li>
-        <button on:click={handleLogout}>登出</button>
+        <button on:click={handleLogout}>Logout</button>
       </li>
     {/if}
   </ul>
@@ -106,5 +106,6 @@
   .notification-container {
     position: relative;
     display: inline-block;
+    z-index: 9999;
   }
 </style>
