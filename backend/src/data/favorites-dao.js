@@ -90,9 +90,10 @@ export async function isArticleFavorited(userId, articleId) {
  */
 export async function getUserFavorites(userId, { sortBy = "date", limit = 10, offset = 0 } = {}) {
   const db = await getDatabase();
-  
+
   let sql = `
-    SELECT a.*, u.username, u.profile_pic_url, af.favorited_at
+    SELECT a.*, u.username, u.profile_pic_url, af.favorited_at,
+           (SELECT COUNT(*) FROM comments WHERE article_id = a.article_id) as comments_count
     FROM article_favorites af
     JOIN articles a ON af.article_id = a.article_id
     JOIN users u ON a.user_id = u.user_id

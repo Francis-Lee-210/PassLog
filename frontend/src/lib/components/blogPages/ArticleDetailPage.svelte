@@ -1,6 +1,7 @@
 <script>
     import "$lib/css/app.css";
     import { page } from "$app/stores";
+    import { goto } from "$app/navigation";
     import LikeButton from "$lib/components/LikeButton.svelte";
     import Comment from "$lib/components/Comment.svelte";
     import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
@@ -11,11 +12,29 @@
     
     const http = makeClient();
     const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
-    
+
     let showComments = true;
 
     function toggleComments() {
         showComments = !showComments;
+    }
+
+    // 处理图片路径：拼接BASE URL
+    function processImagePath(imagePath) {
+        if (!imagePath) return "";
+        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+            return imagePath; // 绝对URL直接返回
+        }
+        return BASE + imagePath; // 相对路径拼接BASE URL
+    }
+
+    // 处理头像URL
+    function avatarUrl(url) {
+        if (!url) return "/default-avatar.svg";
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+        }
+        return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
     }
 
     // 文章显示数据（从API加载）
@@ -23,6 +42,7 @@
         id: null,
         title: "",
         username: "",
+        avatarUrl: "",
         articleImage: "",
         abstract: "",
         aspectRatio: "1",
@@ -40,6 +60,7 @@
     let replyTo = null;
     let loading = true;
     let user = null;
+    let isFavorited = false; // 收藏状态
     
     // 确认对话框状态
     let showConfirmDialog = false;
@@ -61,6 +82,37 @@
         }
     }
 
+    // 加载收藏状态
+    async function loadFavoriteStatus() {
+        if (!user || !art) return;
+        try {
+            const res = await http.get(urls.favorites.status(art.article_id));
+            isFavorited = res.favorited || false;
+        } catch {
+            isFavorited = false;
+        }
+    }
+
+    // 切换收藏状态
+    async function toggleFavorite() {
+        if (!user) {
+            goto("/login");
+            return;
+        }
+
+        try {
+            if (isFavorited) {
+                await http.del(urls.favorites.remove(art.article_id));
+            } else {
+                await http.post(urls.favorites.add(art.article_id));
+            }
+            isFavorited = !isFavorited;
+        } catch (err) {
+            console.error("Toggle favorite failed:", err);
+            alert(err.message || "操作失败");
+        }
+    }
+
     // 加载文章和评论数据
     async function loadData() {
         // 优先从路由参数获取ID，如果没有则从查询参数获取
@@ -77,14 +129,18 @@
             art = artRes;
             comments = Array.isArray(comRes) ? comRes : [];
             commentTree = buildTree(comments);
-            
+
+            // 加载收藏状态
+            await loadFavoriteStatus();
+
             // 更新article对象以适配UI
             if (art) {
                 article = {
                     id: art.article_id,
                     title: art.title,
                     username: art.username,
-                    articleImage: art.header_image ? `${BASE}${art.header_image}` : article.articleImage,
+                    avatarUrl: art.avatar_url || art.profile_pic_url,
+                    articleImage: processImagePath(art.header_image),
                     abstract: art.abstract || article.abstract,
                     aspectRatio: "1",
                     content: art.content,
@@ -104,6 +160,14 @@
     function goEdit() {
         if (!canEditDelete) return;
         window.location.href = `/articles/${art.article_id}/edit`;
+    }
+
+    // 点击头像跳转到用户profile页面
+    function handleAvatarClick() {
+        const userId = art?.user_id;
+        if (userId) {
+            goto(`/profile?userId=${userId}`);
+        }
     }
 
     // 构建评论树
@@ -168,7 +232,7 @@
                 commentToDelete = null;
             } else if (actionType === 'delete_article' && canEditDelete) {
                 await http.del(urls.articles.remove(art.article_id));
-                window.location.href = "/articles";
+                goto("/ViewAllArticles");
             }
         } catch (error) {
             console.error("删除失败:", error);
@@ -205,6 +269,19 @@
     // 生命周期
     onMount(async () => {
         user = getCurrentUser();
+
+        // 如果用户已登录，获取完整的用户信息（包括头像）
+        if (user) {
+            try {
+                const userProfile = await http.get(urls.users.currentUser);
+                if (userProfile) {
+                    user = { ...user, ...userProfile };
+                }
+            } catch (e) {
+                console.error("Failed to load user profile:", e);
+            }
+        }
+
         // 如果有路由参数ID或查询参数ID，则加载数据
         const id = $page.params.id || $page.url.searchParams.get('id');
         if (id) {
@@ -254,7 +331,16 @@
                 <h1 class="article_title">{article.title}</h1>
                 
                 <div class="author_section">
-                    <div class="author_avatar"></div>
+                    <!-- svelte-ignore a11y-click-events-have-key-events -->
+                    <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+                    <img
+                        src={avatarUrl(article.avatarUrl)}
+                        alt="{article.username}'s avatar"
+                        class="author_avatar clickable"
+                        on:click={handleAvatarClick}
+                        role="button"
+                        tabindex="0"
+                    />
                     <div class="author_info">
                         <span class="author_name">By {article.username}</span>
                         <div class="article_tags">
@@ -303,7 +389,11 @@
                     </svg>
                 </button>
                 
-                <button class="action_button bookmark_button">
+                <button
+                    class="action_button bookmark_button {isFavorited ? 'favorited' : ''}"
+                    on:click={toggleFavorite}
+                    title={isFavorited ? "取消收藏" : "收藏文章"}
+                >
                     <svg class="action_button_icon" viewBox="0 0 24 24">
                         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
@@ -351,9 +441,19 @@
                             <div class="new_comment_section">
                                 <div class="new_comment_card">
                                     <div class="comment_form">
-                                        <div class="user_avatar">{user ? user.username?.substring(0, 2).toUpperCase() : 'YOU'}</div>
+                                        <img
+                                            src={avatarUrl(user.profile_pic_url || user.avatar_url)}
+                                            alt="{user.username}'s avatar"
+                                            class="user_avatar_img"
+                                            on:error={(e) => {
+                                                // 如果图片加载失败，显示字母头像
+                                                e.target.style.display = 'none';
+                                                e.target.nextElementSibling?.classList.remove('hidden');
+                                            }}
+                                        />
+                                        <div class="user_avatar hidden">{user ? user.username?.substring(0, 2).toUpperCase() : 'YOU'}</div>
                                         <div class="comment_input_container">
-                                            <textarea 
+                                            <textarea
                                                 bind:value={newComment}
                                                 placeholder={replyTo ? "Write a reply..." : "Share your thoughts about this article..."}
                                                 class="comment_input"
@@ -591,6 +691,17 @@
         background: linear-gradient(45deg, var(--accent-blue), #6ba9e4);
         border: var(--border-stroke) solid var(--ink-black);
         flex-shrink: 0;
+        object-fit: cover;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .author_avatar.clickable {
+        cursor: pointer;
+    }
+
+    .author_avatar.clickable:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
     }
 
     .author_name {
@@ -747,7 +858,24 @@
     .like_button:hover .action_button_icon {
         fill: var(--paper-white);
     }
-    
+
+    /* 收藏按钮样式 */
+    .bookmark_button.favorited {
+        background-color: var(--primary-yellow);
+    }
+
+    .bookmark_button.favorited .action_button_icon {
+        fill: var(--ink-black);
+    }
+
+    .bookmark_button:hover {
+        background-color: var(--primary-yellow);
+    }
+
+    .bookmark_button:hover .action_button_icon {
+        fill: var(--ink-black);
+    }
+
     /* 编辑和删除按钮的特殊样式 */
     .edit_button {
         background-color: var(--accent-blue);
@@ -862,6 +990,15 @@
         font-weight: 600;
         color: var(--paper-white);
         font-size: 0.9em;
+        flex-shrink: 0;
+    }
+
+    .user_avatar_img {
+        width: 2.5em;
+        height: 2.5em;
+        border-radius: 50%;
+        border: var(--border-stroke) solid var(--ink-black);
+        object-fit: cover;
         flex-shrink: 0;
     }
     
@@ -1061,6 +1198,10 @@
         fill: none;
         stroke-linecap: round;
         stroke-linejoin: round;
+    }
+
+    .hidden {
+        display: none;
     }
 
     .back_section {

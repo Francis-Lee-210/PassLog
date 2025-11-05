@@ -21,6 +21,14 @@
         goto(`/ViewAllArticles`);
     }
 
+    // 点击头像跳转到用户profile页面
+    function handleAvatarClick(event, userId) {
+        event.stopPropagation(); // 阻止事件冒泡，避免触发文章跳转
+        if (userId) {
+            goto(`/profile?userId=${userId}`);
+        }
+    }
+
     // 生成摘要：从HTML内容中提取纯文本并截取
     function generateAbstract(content, maxLength = 150) {
         if (!content) return "";
@@ -40,6 +48,15 @@
             return imagePath; // 绝对URL直接返回
         }
         return BASE + imagePath; // 相对路径拼接BASE URL
+    }
+
+    // 处理头像URL
+    function avatarUrl(url) {
+        if (!url) return "/default-avatar.svg";
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+        }
+        return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
     }
 
     // 格式化日期
@@ -70,6 +87,8 @@
             id: apiArticle.article_id,
             title: apiArticle.title,
             username: apiArticle.username,
+            userId: apiArticle.user_id,
+            avatarUrl: apiArticle.avatar_url || apiArticle.profile_pic_url,
             articleImage: processImagePath(apiArticle.header_image),
             abstract: generateAbstract(apiArticle.content),
             aspectRatio: "1",
@@ -104,6 +123,7 @@
 
     // 组件挂载时加载数据
     onMount(() => {
+        user = getCurrentUser();
         loadArticles();
     });
 
@@ -445,6 +465,66 @@
 
     let displayedArticles = [];
     let animationActive = true;
+    let favoriteStates = {}; // 跟踪每个文章的收藏状态
+    let user = null;
+
+    // 获取当前用户
+    function getCurrentUser() {
+        try {
+            const token = localStorage.getItem("token");
+            if (!token) return null;
+            return JSON.parse(atob(token.split(".")[1]));
+        } catch {
+            return null;
+        }
+    }
+
+    // 加载文章的收藏状态
+    async function loadFavoriteStatus(articleId) {
+        if (!user) return false;
+        try {
+            const res = await http.get(urls.favorites.status(articleId));
+            return res.favorited || false;
+        } catch {
+            return false;
+        }
+    }
+
+    // 切换收藏状态
+    async function toggleFavorite(articleId, event) {
+        event.stopPropagation(); // 阻止事件冒泡，避免触发文章跳转
+
+        if (!user) {
+            goto("/login");
+            return;
+        }
+
+        try {
+            const isFavorited = favoriteStates[articleId];
+            if (isFavorited) {
+                await http.del(urls.favorites.remove(articleId));
+            } else {
+                await http.post(urls.favorites.add(articleId));
+            }
+
+            // 更新状态
+            favoriteStates[articleId] = !isFavorited;
+            favoriteStates = { ...favoriteStates }; // 触发响应式更新
+        } catch (err) {
+            console.error("Toggle favorite failed:", err);
+            alert(err.message || "操作失败");
+        }
+    }
+
+    // 加载所有文章的收藏状态
+    async function loadAllFavoriteStates() {
+        if (!user) return;
+        const states = {};
+        for (const article of displayedArticles) {
+            states[article.id] = await loadFavoriteStatus(article.id);
+        }
+        favoriteStates = states;
+    }
 
     // 响应式更新显示的文章
     $: {
@@ -452,6 +532,10 @@
             displayedArticles = getRandomArticles(articles);
         } else if (!loading && error) {
             displayedArticles = getRandomArticles(fallbackArticles);
+        }
+        // 当文章列表更新时，加载收藏状态
+        if (displayedArticles.length > 0) {
+            loadAllFavoriteStates();
         }
     }
 
@@ -490,7 +574,16 @@
                 {#each displayedArticles as article, index (article.id)}
                 <div class="article_card" class:animations-active={animationActive} role="article" aria-labelledby="card_title_{article.id}">
                     <div class="card_header">
-                        <div class="card_avatar"></div>
+                        <!-- svelte-ignore a11y-click-events-have-key-events -->
+                        <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+                        <img
+                            src={avatarUrl(article.avatarUrl)}
+                            alt="{article.username}'s avatar"
+                            class="card_avatar clickable"
+                            on:click={(e) => handleAvatarClick(e, article.userId)}
+                            role="button"
+                            tabindex="0"
+                        />
                         <div class="card_user_info">
                             <p class="card_title" id="card_title_{article.id}">{article.title}</p>
                             <p class="card_username">@{article.username}</p>
@@ -520,7 +613,11 @@
                             </svg>
                         </button>
 
-                        <button class="action_button favorite_button" aria-label="Favorite Post">
+                        <button
+                            class="action_button favorite_button {favoriteStates[article.id] ? 'favorited' : ''}"
+                            aria-label="Favorite Post"
+                            on:click={(e) => toggleFavorite(article.id, e)}
+                        >
                             <svg class="action_button_icon" viewBox="0 0 24 24">
                                 <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
                                 </path>
@@ -713,10 +810,20 @@
         background: linear-gradient(45deg, var(--accent-blue), #6ba9e4);
         border: var(--border-stroke) solid var(--ink-black);
         flex-shrink: 0;
-        transition: transform 0.3s ease;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        object-fit: cover;
     }
 
-    .article_card:hover .card_avatar {
+    .card_avatar.clickable {
+        cursor: pointer;
+    }
+
+    .card_avatar.clickable:hover {
+        transform: scale(1.15);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .article_card:hover .card_avatar:not(.clickable) {
         transform: scale(1.1);
     }
 
@@ -888,6 +995,22 @@
 
     .like_button:hover .action_button_icon {
         fill: var(--paper-white);
+    }
+
+    .favorite_button.favorited {
+        background-color: var(--primary-yellow);
+    }
+
+    .favorite_button.favorited .action_button_icon {
+        fill: var(--ink-black);
+    }
+
+    .favorite_button:hover {
+        background-color: var(--primary-yellow);
+    }
+
+    .favorite_button:hover .action_button_icon {
+        fill: var(--ink-black);
     }
 
     .button_container {

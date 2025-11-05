@@ -14,12 +14,15 @@
   import Navigation from '$lib/components/Navigation.svelte';
   import NotificationDropdown from '$lib/components/NotificationDropdown.svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
   import { PUBLIC_API_BASE_URL } from '$env/static/public';
   import LoginPrompt from '$lib/components/LoginPrompt.svelte';
-  
+
   const http = makeClient();
-  
-  let user = null;
+  const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+
+  let user = null; // 页面显示的用户（可能是当前用户或其他用户）
+  let currentUser = null; // 当前登录的用户
   let isLoading = true;
   let error = '';
   let isEditing = false;
@@ -31,11 +34,31 @@
   let myArticles = [];
   let myLoading = false;
   let myError = '';
-  
+
+  // Liked Articles state
+  let likedArticles = [];
+  let likedLoading = false;
+  let likedError = '';
+
+  // 收藏数量缓存
+  let favoriteCounts = {};
+
   // 新增：用于引用AvatarUpload组件的实例
   let avatarUploadComponent = null;
   // 新增：标记是否有新的头像需要上传
   let hasNewAvatar = false;
+
+  // 判断是否是查看自己的profile
+  $: isOwnProfile = currentUser && user && (currentUser.user_id === user.user_id || currentUser.id === user.user_id);
+
+  // 处理头像URL
+  function avatarUrl(url) {
+    if (!url) return "/default-avatar.svg";
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+      return url;
+    }
+    return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+  }
   
   // 与 Navigation.svelte 保持一致的登录判断与登出逻辑
   function isLoggedIn() {
@@ -59,8 +82,11 @@
   function switchTab(tab) {
     activeTab = tab;
     if (activeTab === 'articles') {
-      // 切换到“我的文章”时加载数据
+      // 切换到"我的文章"时加载数据
       loadMyArticles();
+    } else if (activeTab === 'liked') {
+      // 切换到"收藏的文章"时加载数据
+      loadLikedArticles();
     }
   }
 
@@ -73,26 +99,77 @@
     }
   }
 
+  // 加载单个文章的收藏数量
+  async function loadFavoriteCount(articleId) {
+    try {
+      const res = await http.get(urls.favorites.count(articleId));
+      return res.count || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  // 批量加载文章的收藏数量
+  async function loadAllFavoriteCounts(articles) {
+    const counts = {};
+    for (const art of articles) {
+      const count = await loadFavoriteCount(art.article_id);
+      counts[art.article_id] = count;
+    }
+    favoriteCounts = { ...favoriteCounts, ...counts };
+  }
+
+  async function loadLikedArticles() {
+    likedLoading = true;
+    likedError = '';
+    try {
+      // 获取收藏的文章列表
+      const data = await http.get(urls.favorites.my({ sortBy: 'date' }));
+      likedArticles = Array.isArray(data) ? data : [];
+      // 加载收藏数量
+      if (likedArticles.length > 0) {
+        await loadAllFavoriteCounts(likedArticles);
+      }
+    } catch (err) {
+      console.error('Failed to load liked articles:', err);
+      likedError = err.message || 'Failed to load liked articles';
+      likedArticles = [];
+    } finally {
+      likedLoading = false;
+    }
+  }
+
   async function loadMyArticles() {
     myLoading = true;
     myError = '';
     try {
-      // 需要当前用户信息以确保过滤
+      // 需要用户信息以确保过滤
       if (!user) {
         await fetchUserProfile();
       }
-      const listUrl = urls.articles.list({ my: true, sortBy: 'date' });
+
+      // 如果是查看自己的profile，使用my=true；否则获取所有文章并过滤
+      const listUrl = isOwnProfile
+        ? urls.articles.list({ my: true, sortBy: 'date' })
+        : urls.articles.list({ sortBy: 'date' });
+
       const data = await http.get(listUrl);
       let items = Array.isArray(data) ? data : [];
+
+      // 过滤出该用户的文章
       const uid = user?.id || user?.user_id;
       const uname = user?.username;
       if (uid || uname) {
         items = items.filter((a) => (uid ? a.user_id === uid : (uname ? a.username === uname : false)));
       }
       myArticles = items;
+      // 加载收藏数量
+      if (myArticles.length > 0) {
+        await loadAllFavoriteCounts(myArticles);
+      }
     } catch (err) {
-      console.error('Failed to load my articles:', err);
-      myError = 'Failed to load my articles, please try again later';
+      console.error('Failed to load articles:', err);
+      myError = 'Failed to load articles, please try again later';
       myArticles = [];
     } finally {
       myLoading = false;
@@ -108,38 +185,50 @@
       }
     }
   });
-  
+
   async function fetchUserProfile() {
     try {
       isLoading = true;
       error = '';
-      
-      const response = await http.get(urls.users.currentUser);
-      
-      if (response.profile_pic_url) {
-        if (response.profile_pic_url.startsWith('http://') || response.profile_pic_url.startsWith('https://')) {
-          response.profile_pic_url = response.profile_pic_url;
-        } else if (response.profile_pic_url.startsWith('/')) {
-          const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-          response.profile_pic_url = baseUrl + response.profile_pic_url;
-        } else {
-          const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-          response.profile_pic_url = baseUrl + '/' + response.profile_pic_url;
-        }
+
+      // 获取URL参数中的userId
+      const userId = $page.url.searchParams.get('userId');
+
+      // 先获取当前登录用户信息
+      try {
+        currentUser = await http.get(urls.users.currentUser);
+      } catch (err) {
+        console.log('No logged in user or failed to get current user:', err);
+        currentUser = null;
       }
-      
-      user = response;
-      
+
+      // 根据userId决定获取哪个用户的信息
+      if (userId) {
+        // 查看其他用户的profile
+        const response = await http.get(urls.users.getUserById(userId));
+        user = response;
+      } else {
+        // 查看自己的profile，如果没有登录则显示错误
+        if (!currentUser) {
+          error = 'Please login first';
+          setTimeout(() => {
+            goto('/');
+          }, 1500);
+          return;
+        }
+        user = currentUser;
+      }
+
       editForm = {
         real_name: user.real_name || '',
         birthday: user.birthday || '',
         bio: user.bio || ''
       };
-      
+
       console.log('User information retrieved successfully:', user);
     } catch (err) {
       console.error('Failed to retrieve user information:', err);
-      
+
       if (err.status === 401) {
         error = 'Please login first';
         setTimeout(() => {
@@ -159,18 +248,9 @@
       hasNewAvatar = true;
       // 不需要立即更新头像URL，等待保存时一起处理
     } else if (response.profilePicUrl || response.avatarUrl) {
-      // 兼容保存时上传的情况
+      // 兼容保存时上传的情况，直接设置新的头像URL（不要在这里调用avatarUrl）
       const newAvatarUrl = response.profilePicUrl || response.avatarUrl;
-      
-      if (newAvatarUrl.startsWith('http://') || newAvatarUrl.startsWith('https://')) {
-        user.profile_pic_url = newAvatarUrl;
-      } else if (newAvatarUrl.startsWith('/')) {
-        const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-        user.profile_pic_url = baseUrl + newAvatarUrl;
-      } else {
-        const baseUrl = PUBLIC_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-        user.profile_pic_url = baseUrl + '/' + newAvatarUrl;
-      }
+      user.profile_pic_url = newAvatarUrl;
     }
   }
   
@@ -287,21 +367,11 @@
           <div class="profile_main_info">
             <!-- 头像区域（保留原结构） -->
             <div class="avatar-section">
-              {#if user.profile_pic_url}
-                <img 
-                  class="user-avatar" 
-                  src={user.profile_pic_url} 
-                  alt="{user.username}'s avatar" 
-                  on:error={() => {
-                    // 保持此前修复：图片加载失败时清空URL以触发占位头像展示
-                    user.profile_pic_url = '';
-                  }}
-                />
-              {:else}
-                <div class="avatar-placeholder">
-                  <span class="avatar-initial">{user.username.charAt(0).toUpperCase()}</span>
-                </div>
-              {/if}
+              <img
+                class="user-avatar"
+                src={avatarUrl(user.profile_pic_url)}
+                alt="{user.username}'s avatar"
+              />
             </div>
             
             <!-- 用户信息与编辑区域（保留原逻辑） -->
@@ -353,7 +423,9 @@
                   {/if}
                 </div>
                 <div class="action-buttons-section">
-                  <button type="button" class="edit-button" on:click={startEditing}>Edit Profile</button>
+                  {#if isOwnProfile}
+                    <button type="button" class="edit-button" on:click={startEditing}>Edit Profile</button>
+                  {/if}
                   <a href="/" class="back-button">Back to Home</a>
                 </div>
               {/if}
@@ -361,7 +433,7 @@
           </div>
           
           <!-- 通知与登出（引用 Navigation 的功能） -->
-          {#if isLoggedIn()}
+          {#if isOwnProfile && isLoggedIn()}
             <div class="profile_actions">
               <div class="notification-container">
                 <NotificationDropdown />
@@ -380,9 +452,14 @@
 
       <!-- 选项卡导航 -->
       <div class="profile_navigation">
-        <button class="nav_tab {activeTab === 'articles' ? 'active' : ''}" on:click={() => switchTab('articles')}>My Articles</button>
-        <button class="nav_tab {activeTab === 'liked' ? 'active' : ''}" on:click={() => switchTab('liked')}>Liked Articles</button>
-        <button class="nav_tab {activeTab === 'about' ? 'active' : ''}" on:click={() => switchTab('about')}>About Me</button>
+        <button class="nav_tab {activeTab === 'articles' ? 'active' : ''}" on:click={() => switchTab('articles')}>
+          My Articles
+        </button>
+        {#if isOwnProfile}
+          <button class="nav_tab {activeTab === 'liked' ? 'active' : ''}" on:click={() => switchTab('liked')}>
+            Liked Articles
+          </button>
+        {/if}
       </div>
 
       <!-- 选项卡内容 -->
@@ -395,33 +472,103 @@
           {:else if myArticles.length === 0}
             <div class="empty_state">
               <h3>No Articles Yet</h3>
-              <p>Your published articles will appear here.</p>
+              <p>{isOwnProfile ? 'Your published articles will appear here.' : 'This user has not published any articles yet.'}</p>
             </div>
           {:else}
             <section class="article_list">
               {#each myArticles as art}
                 <article class="article_item_card">
-                  <h2 class="item_title"><a class="link" href="/articles/{art.article_id}">{art.title}</a></h2>
+                  <h2 class="item_title"><a class="link" href="/ArticleDetails?id={art.article_id}">{art.title}</a></h2>
                   <p class="item_meta"><small>Published on {new Date(art.created_at).toLocaleString()}</small></p>
                   <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
-                  <p class="item_likes">❤️ {art.likes} likes</p>
+
+                  <!-- Stats Row: Like, Comment and Favorite -->
+                  <div class="stats_row">
+                    <div class="stat_item like_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{art.likes || 0}</span>
+                    </div>
+
+                    <div class="stat_item comment_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{art.comments_count || 0}</span>
+                    </div>
+
+                    <div class="stat_item favorite_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{favoriteCounts[art.article_id] || 0}</span>
+                    </div>
+                  </div>
                 </article>
               {/each}
             </section>
           {/if}
         {:else if activeTab === 'liked'}
-          <div class="empty_state">
-            <svg class="empty_icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            <h3>No Liked Articles Yet</h3>
-            <p>Articles you like will appear here.</p>
-          </div>
-        {:else if activeTab === 'about'}
-          <div class="about_section">
-            <div class="about_card">
-              <h3>About Me</h3>
-              <p>{user.bio || 'No bio set'}</p>
+          {#if likedLoading}
+            <div class="empty_state"><p>Loading liked articles...</p></div>
+          {:else if likedError}
+            <div class="empty_state">
+              <p style="color: var(--accent-red);">{likedError}</p>
             </div>
-          </div>
+          {:else if likedArticles.length === 0}
+            <div class="empty_state">
+              <svg class="empty_icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <h3>No Liked Articles Yet</h3>
+              <p>Articles you like will appear here.</p>
+            </div>
+          {:else}
+            <section class="article_list">
+              {#each likedArticles as art}
+                <article class="article_item_card">
+                  <h2 class="item_title"><a class="link" href="/ArticleDetails?id={art.article_id}">{art.title}</a></h2>
+                  <p class="item_meta"><small>Favorited on {new Date(art.favorited_at).toLocaleString()}</small></p>
+                  <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
+
+                  <!-- Stats Row: Like, Comment and Favorite -->
+                  <div class="stats_row">
+                    <div class="stat_item like_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{art.likes || 0}</span>
+                    </div>
+
+                    <div class="stat_item comment_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{art.comments_count || 0}</span>
+                    </div>
+
+                    <div class="stat_item favorite_stat">
+                      <div class="stat_icon_wrapper">
+                        <svg class="stat_icon" viewBox="0 0 24 24">
+                          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                      </div>
+                      <span class="stat_count">{favoriteCounts[art.article_id] || 0}</span>
+                    </div>
+                  </div>
+                </article>
+              {/each}
+            </section>
+          {/if}
         {/if}
       </div>
     </div>
@@ -429,101 +576,56 @@
 {/if}
 
 <style>
-  /* 【可安全修改】基础布局样式 */
+  /* Loading & Error States */
   .loading-container,
   .error-container {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    height: 50vh;
-    padding: 20px;
+    min-height: 50vh;
+    padding: 3rem;
+    gap: 1.5rem;
   }
-  
+
+  .loading-container {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: var(--ink-black);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  }
+
   .error-container {
-    color: red;
+    font-size: 1.2em;
+    font-weight: 600;
+    color: var(--accent-red);
   }
-  
-  .login-prompt {
-    margin-top: 10px;
-    font-size: 14px;
-  }
-  
-  .profile-container {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px;
-    background-color: #f9f9f9;
-    border-radius: 8px;
-  }
-  
-  /* 【可安全修改】标题样式 */
-  .profile-title {
+
+  .error-container[data-error="Please login first"] p {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent-red);
     text-align: center;
-    color: #333;
+    margin: 0;
   }
-  
-  /* 【可安全修改】头像区域样式 */
-  .avatar-section {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 20px;
+
+  .login-prompt {
+    margin-top: 1rem;
+    font-size: 1rem;
+    color: var(--ink-black);
   }
-  
-  .user-avatar {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #ddd;
+
+  .login-prompt a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    font-weight: 700;
+    border-bottom: 2px solid var(--accent-blue);
+    transition: all 0.2s ease;
   }
-  
-  .avatar-placeholder {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background-color: #e0e0e0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border: 2px solid #ddd;
-  }
-  
-  .avatar-initial {
-    font-size: 48px;
-    color: #999;
-  }
-  
-  /* 【可安全修改】用户信息区域样式 */
-  .user-info-section {
-    margin-bottom: 20px;
-  }
-  
-  .username-display {
-    color: #444;
-  }
-  
-  .info-details {
-    margin-top: 15px;
-  }
-  
-  .info-item {
-    margin: 8px 0;
-  }
-  
-  .info-item-empty {
-    color: #777;
-  }
-  
-  /* 【可安全修改】头像管理区域样式 */
-  .avatar-management-section {
-    margin-top: 30px;
-  }
-  
-  .section-title {
-    color: #555;
-    border-bottom: 1px solid #ddd;
-    padding-bottom: 8px;
+
+  .login-prompt a:hover {
+    color: var(--accent-red);
+    border-bottom-color: var(--accent-red);
   }
   
   /* 【可安全修改】操作按钮区域样式 */
@@ -670,144 +772,679 @@
     border-top: 1px solid #eee;
   }
 
-  /* 追加：与 Profile.svelte 风格一致的布局与按钮样式（保留600px卡片宽度） */
+  /* Main Wrapper - Gradient Background like ArticleDetailPage */
   .wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
     min-height: 100vh;
-    background: var(--paper-white, #fafafa);
-    padding: 2rem 1rem;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: calc(80px + 2em) 1em 2em 1em;
+    box-sizing: border-box;
   }
+
   .profile_container {
-    max-width: 600px;
-    margin: 0 auto;
+    max-width: 800px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+    animation: slideInFromTop 0.6s ease-out;
   }
+
+  @keyframes slideInFromTop {
+    from {
+      opacity: 0;
+      transform: translateY(-2em);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Profile Header Card */
   .profile_header {
-    background: #fff;
-    border-radius: 16px;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+    background-color: var(--paper-white);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    padding: 2em;
+    box-shadow: 0.5em 0.5em 0 var(--ink-black);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
+
+  .profile_header:hover {
+    transform: translateY(-0.2em);
+    box-shadow: 0.6em 0.6em 0 var(--ink-black);
+  }
+
   .profile_header_content {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    gap: 1.5rem;
     margin-bottom: 1rem;
-    gap: 1rem;
   }
+
   .profile_main_info {
     display: flex;
-    gap: 1rem;
+    gap: 1.5rem;
     align-items: flex-start;
     flex: 1;
   }
+
   .profile_actions {
     display: flex;
     gap: 0.75rem;
-    align-items: flex-start;
+    align-items: center;
+    flex-shrink: 0;
   }
+
   .notification-container {
     position: relative;
     display: inline-block;
-    /* 可选：确保层级在卡片之上 */
     z-index: 1100;
   }
-  .profile_bio { margin-bottom: 0.5rem; }
-  .bio_text { font-size: 1rem; line-height: 1.6; color: var(--ink-black, #111); margin: 0; }
 
-  /* tabs */
+  .profile_bio {
+    margin-top: 1em;
+    padding: 1em;
+    background-color: #f8f9fa;
+    border: 2px solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black);
+  }
+
+  .bio_text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ink-black);
+    margin: 0;
+  }
+
+  /* Navigation Tabs */
   .profile_navigation {
     display: flex;
-    background: #fff;
-    border-radius: 12px;
-    padding: 0.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
+    background-color: var(--paper-white);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    padding: 0.5em;
+    box-shadow: 0.5em 0.5em 0 var(--ink-black);
+    gap: 0.5em;
   }
+
   .nav_tab {
     flex: 1;
-    padding: 0.75rem 1rem;
-    border: none;
+    padding: 0.75em 1em;
+    border: 2px solid transparent;
     background: transparent;
     color: #666;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 1em;
     cursor: pointer;
-    border-radius: 8px;
+    border-radius: 0.4em;
     transition: all 0.2s ease;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
-  .nav_tab.active { background: var(--primary-yellow, #ffe26a); color: var(--ink-black, #111); }
-  .nav_tab:hover:not(.active) { background: #f5f5f5; color: var(--ink-black, #111); }
-  .profile_content { min-height: 300px; }
-  .article_list { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-  .article_item_card { background: #fff; border-radius: 12px; padding: 1rem; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-  .item_title { margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 700; }
-  .item_meta { margin: 0 0 0.75rem; color: #666; }
-  .item_excerpt { margin: 0 0 0.75rem; color: var(--ink-black, #111); }
-  .item_likes { margin: 0; color: #d32f2f; font-weight: 600; }
 
-  /* avatar尺寸贴近Profile.svelte */
-  .avatar-section { margin-bottom: 0; }
-  .user-avatar { width: 80px; height: 80px; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
-  .avatar-placeholder { width: 80px; height: 80px; background-color: var(--primary-yellow, #ffe26a); border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
-  .avatar-initial { font-size: 1.5rem; color: var(--ink-black, #111); font-weight: bold; }
+  .nav_tab.active {
+    background-color: var(--primary-yellow);
+    color: var(--ink-black);
+    border: 2px solid var(--ink-black);
+    box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    transform: translateY(-2px);
+  }
 
-  /* 空状态与About card */
-  .empty_state { text-align: center; padding: 2rem 1rem; color: #666; }
-  .empty_icon { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.5; margin-bottom: 0.75rem; opacity: 0.5; }
-  .about_section { background: #fff; border-radius: 12px; padding: 1.5rem; border: var(--border-stroke, 1.5px) solid var(--ink-black, #111); }
+  .nav_tab:hover:not(.active) {
+    background-color: #f5f5f5;
+    color: var(--ink-black);
+    border: 2px solid var(--ink-black);
+  }
 
-  /* 统一按钮视觉：覆盖现有按钮类，保持功能不变 */
-  .back-button,
-  .edit-button,
-  .save-button,
-  .cancel-button {
-    padding: 0.75rem 1.5rem;
-    background: #fff;
-    color: var(--ink-black, #111);
-    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
-    border-radius: 8px;
-    cursor: pointer;
+  /* Profile Content */
+  .profile_content {
+    min-height: 300px;
+  }
+
+  /* Article List */
+  .article_list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .article_item_card {
+    background-color: var(--paper-white);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    padding: 1.5rem;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .article_item_card:hover {
+    transform: translateY(-0.2em);
+    box-shadow: 0.4em 0.4em 0 var(--ink-black);
+  }
+
+  .item_title {
+    margin: 0 0 0.5rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  }
+
+  .item_title .link {
+    color: var(--ink-black);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .item_title .link:hover {
+    color: var(--accent-blue);
+  }
+
+  .item_meta {
+    margin: 0 0 0.75rem;
+    color: #666;
+    font-size: 0.9rem;
+  }
+
+  .item_excerpt {
+    margin: 0 0 0.75rem;
+    color: var(--ink-black);
+    line-height: 1.6;
+  }
+
+  .item_likes {
+    margin: 0;
+    color: var(--accent-red);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  /* Stats Row - Like and Comment */
+  .stats_row {
+    display: flex;
+    gap: 1.5em;
+    align-items: center;
+    margin-top: 1em;
+    padding-top: 1em;
+    border-top: 2px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .stat_item {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  .stat_icon_wrapper {
+    width: 2em;
+    height: 2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: var(--border-stroke) solid var(--ink-black);
+    box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    flex-shrink: 0;
+  }
+
+  .like_stat .stat_icon_wrapper {
+    background-color: var(--accent-red);
+  }
+
+  .comment_stat .stat_icon_wrapper {
+    background-color: var(--accent-blue);
+  }
+
+  .favorite_stat .stat_icon_wrapper {
+    background-color: var(--primary-yellow);
+  }
+
+  .stat_icon {
+    width: 1.2em;
+    height: 1.2em;
+    stroke-width: 2.5;
+    stroke: var(--paper-white);
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .like_stat .stat_icon {
+    fill: var(--paper-white);
+  }
+
+  .favorite_stat .stat_icon {
+    fill: white;
+    stroke: white;
+  }
+
+  .stat_count {
+    font-weight: 700;
+    font-size: 1.1em;
+    color: var(--ink-black);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  }
+
+  /* Avatar Styles */
+  .avatar-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .user-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: var(--border-stroke) solid var(--ink-black);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .user-avatar:hover {
+    transform: scale(1.05);
+    box-shadow: 0.4em 0.4em 0 var(--ink-black);
+  }
+
+  .avatar-placeholder {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background-color: var(--primary-yellow);
+    border: var(--border-stroke) solid var(--ink-black);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .avatar-initial {
+    font-size: 2rem;
+    color: var(--ink-black);
+    font-weight: 700;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  }
+
+  /* User Info Section */
+  .user-info-section {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .profile-title {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--ink-black);
+    margin: 0 0 0.5em 0;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .username-display {
+    font-size: 1.3em;
     font-weight: 600;
+    color: var(--accent-blue);
+    margin: 0 0 1em 0;
   }
-  .back-button:hover,
-  .edit-button:hover,
-  .save-button:hover,
-  .cancel-button:hover { background: var(--primary-yellow, #ffe26a); }
 
-  /* 登出按钮样式与Profile一致 */
+  .info-details {
+    margin-top: 1em;
+  }
+
+  .info-item {
+    margin: 0.5em 0;
+    padding: 0.5em;
+    background-color: #f8f9fa;
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 0.3em;
+    font-size: 0.95em;
+  }
+
+  .info-item strong {
+    color: var(--ink-black);
+    font-weight: 700;
+  }
+
+  .info-item-empty {
+    color: #999;
+    border-left-color: #ccc;
+  }
+
+  /* Empty State & About Section */
+  .empty_state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #666;
+    font-size: 1.1em;
+  }
+
+  .empty_state h3 {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: var(--ink-black);
+    margin-bottom: 0.5em;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  }
+
+  .empty_icon {
+    width: 50px;
+    height: 50px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+  }
+
+  /* Buttons - Neobrutalism Style */
+  .action-buttons-section {
+    margin-top: 1.5em;
+    display: flex;
+    gap: 1em;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .back-button,
+  .edit-button {
+    padding: 0.75em 1.5em;
+    background-color: var(--primary-yellow);
+    color: var(--ink-black);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1em;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.1s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .back-button:hover,
+  .edit-button:hover {
+    background-color: var(--accent-blue);
+    color: var(--paper-white);
+    transform: translateY(-2px);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+  }
+
+  .back-button:active,
+  .edit-button:active {
+    transform: translate(0.2em, 0.2em);
+    box-shadow: none;
+  }
+
+  .save-button {
+    padding: 0.75em 1.5em;
+    background-color: #4CAF50;
+    color: var(--paper-white);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1em;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    transition: all 0.1s ease;
+    text-transform: uppercase;
+  }
+
+  .save-button:hover {
+    background-color: #45a049;
+    transform: translateY(-2px);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+  }
+
+  .save-button:active {
+    transform: translate(0.2em, 0.2em);
+    box-shadow: none;
+  }
+
+  .cancel-button {
+    padding: 0.75em 1.5em;
+    background-color: var(--accent-red);
+    color: var(--paper-white);
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1em;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    transition: all 0.1s ease;
+    text-transform: uppercase;
+  }
+
+  .cancel-button:hover {
+    background-color: #d32f2f;
+    transform: translateY(-2px);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+  }
+
+  .cancel-button:active {
+    transform: translate(0.2em, 0.2em);
+    box-shadow: none;
+  }
+
+  /* Logout Button */
   .action_button.logout_button {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border: var(--border-stroke, 1.5px) solid var(--ink-black, #111);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--ink-black, #111);
-    font-weight: 600;
+    padding: 0.75em 1em;
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    background-color: var(--paper-white);
+    color: var(--ink-black);
+    font-weight: 700;
     cursor: pointer;
+    transition: all 0.1s ease;
+    font-size: 0.9em;
+    box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+  }
+
+  .action_button.logout_button:hover {
+    background-color: var(--accent-red);
+    color: var(--paper-white);
+    transform: translateY(-2px);
+    box-shadow: 0.2em 0.2em 0 var(--ink-black);
+  }
+
+  .action_button.logout_button:active {
+    transform: translate(0.15em, 0.15em);
+    box-shadow: none;
+  }
+
+  /* Form Styles */
+  .edit-form {
+    margin-top: 1.5em;
+  }
+
+  .form-group {
+    margin-bottom: 1.5em;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 0.5em;
+    font-weight: 700;
+    color: var(--ink-black);
+    font-size: 1em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .form-input,
+  .form-textarea {
+    width: 100%;
+    padding: 0.75em 1em;
+    border: var(--border-stroke) solid var(--ink-black);
+    border-radius: 0.5em;
+    font-size: 1em;
+    box-sizing: border-box;
+    font-family: inherit;
+    background-color: var(--paper-white);
+    box-shadow: inset 0.1em 0.1em 0.2em rgba(0, 0, 0, 0.1);
     transition: all 0.2s ease;
-    font-size: 0.9rem;
   }
-  .action_button.logout_button:hover { background: var(--primary-yellow, #ffe26a); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
 
-  .error-container[data-error="Please login first"] p{
-    font-size: 3rem;
+  .form-input:focus,
+  .form-textarea:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2), inset 0.1em 0.1em 0.2em rgba(0, 0, 0, 0.1);
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 100px;
+  }
+
+  .edit-action-buttons {
+    margin-top: 2em;
+    display: flex;
+    gap: 1em;
+    flex-wrap: wrap;
+  }
+
+  /* Save Success/Error Messages */
+  .save-error-message {
+    margin-top: 1.5em;
+    padding: 1em;
+    background-color: #ffebee;
+    border: var(--border-stroke) solid var(--accent-red);
+    border-radius: 0.5em;
+    color: #c62828;
     font-weight: 600;
-    font-family: 'Rock Salt', cursive;
-    color: #e74c3c;
-    text-align: center;
-    margin: 2rem 0;
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0.2em 0.2em 0 var(--accent-red);
   }
 
-  /* 响应式 */
+  .save-success-message {
+    margin-top: 1.5em;
+    padding: 1em;
+    background-color: #e8f5e9;
+    border: var(--border-stroke) solid #4CAF50;
+    border-radius: 0.5em;
+    color: #2e7d32;
+    font-weight: 600;
+    box-shadow: 0.2em 0.2em 0 #4CAF50;
+  }
+
+  /* Avatar Management Section */
+  .avatar-management-section {
+    margin-top: 2em;
+    padding-top: 2em;
+    border-top: var(--border-stroke) solid #eee;
+  }
+
+  .section-title {
+    font-size: 1.3em;
+    font-weight: 700;
+    color: var(--ink-black);
+    margin: 0 0 1em 0;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Responsive Design */
   @media (max-width: 768px) {
-    .wrapper { padding: 1rem 0.5rem; }
-    .profile_header { padding: 1rem; }
-    .profile_header_content { flex-direction: column; gap: 1rem; }
-    .profile_main_info { flex-direction: column; text-align: center; }
-    .avatar-section { justify-content: center; }
+    .wrapper {
+      padding: calc(80px + 1em) 0.5em 1em 0.5em;
+    }
+
+    .profile_header {
+      padding: 1.5em;
+    }
+
+    .profile_header_content {
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .profile_main_info {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .profile_actions {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .avatar-section {
+      justify-content: center;
+    }
+
+    .user-info-section {
+      width: 100%;
+    }
+
+    .action-buttons-section {
+      justify-content: center;
+    }
+
+    .profile_navigation {
+      flex-direction: column;
+    }
+
+    .nav_tab {
+      width: 100%;
+    }
+
+    .article_list {
+      gap: 1rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .profile-title {
+      font-size: 1.5em;
+    }
+
+    .username-display {
+      font-size: 1.1em;
+    }
+
+    .user-avatar,
+    .avatar-placeholder {
+      width: 80px;
+      height: 80px;
+    }
+
+    .back-button,
+    .edit-button,
+    .save-button,
+    .cancel-button {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .edit-action-buttons {
+      flex-direction: column;
+    }
   }
 </style>
