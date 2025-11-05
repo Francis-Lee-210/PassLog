@@ -1,143 +1,143 @@
 /**
- * 表单验证工具模块
+ * Form validation utility module
  */
 
 /**
- * 检查密码强度
- * @param {string} password - 要检查的密码
- * @returns {object} 包含强度等级和反馈信息的对象
+ * Check password strength
+ * @param {string} password - Password to check
+ * @returns {object} Object containing strength level and feedback information
  */
 export function checkPasswordStrength(password) {
   if (!password) {
-    return { strength: 0, message: '请输入密码', color: '#ccc' };
+    return { strength: 0, message: 'Please enter password', color: '#ccc' };
   }
-  
+
   let strength = 0;
   const feedback = [];
-  
-  // 检查长度
+
+  // Check length
   if (password.length >= 8) {
     strength++;
-    feedback.push('✓ 长度符合要求');
+    feedback.push('✓ Length meets requirement');
   } else {
-    feedback.push('✗ 长度至少为8位');
+    feedback.push('✗ Length must be at least 8 characters');
   }
-  
-  // 检查是否包含小写字母
+
+  // Check for lowercase letters
   if (/[a-z]/.test(password)) {
     strength++;
-    feedback.push('✓ 包含小写字母');
+    feedback.push('✓ Contains lowercase letter');
   } else {
-    feedback.push('✗ 缺少小写字母');
+    feedback.push('✗ Missing lowercase letter');
   }
-  
-  // 检查是否包含大写字母
+
+  // Check for uppercase letters
   if (/[A-Z]/.test(password)) {
     strength++;
-    feedback.push('✓ 包含大写字母');
+    feedback.push('✓ Contains uppercase letter');
   } else {
-    feedback.push('✗ 缺少大写字母');
+    feedback.push('✗ Missing uppercase letter');
   }
-  
-  // 检查是否包含数字
+
+  // Check for numbers
   if (/[0-9]/.test(password)) {
     strength++;
-    feedback.push('✓ 包含数字');
+    feedback.push('✓ Contains number');
   } else {
-    feedback.push('✗ 缺少数字');
+    feedback.push('✗ Missing number');
   }
-  
-  // 检查是否包含特殊字符
+
+  // Check for special characters
   if (/[^A-Za-z0-9]/.test(password)) {
     strength++;
-    feedback.push('✓ 包含特殊字符');
+    feedback.push('✓ Contains special character');
   } else {
-    feedback.push('✗ 缺少特殊字符');
+    feedback.push('✗ Missing special character');
   }
-  
-  // 根据强度设置颜色
+
+  // Set color based on strength
   let color = '#ccc';
-  if (strength === 5) color = '#4CAF50'; // 强 - 绿色
-  else if (strength >= 3) color = '#FF9800'; // 中 - 橙色
-  else if (strength > 0) color = '#F44336'; // 弱 - 红色
-  
-  // 强度描述
-  let description = '弱';
-  if (strength === 5) description = '非常强';
-  else if (strength >= 3) description = '中等';
-  else if (strength > 0) description = '弱';
-  
+  if (strength === 5) color = '#4CAF50'; // Strong - Green
+  else if (strength >= 3) color = '#FF9800'; // Medium - Orange
+  else if (strength > 0) color = '#F44336'; // Weak - Red
+
+  // Strength description
+  let description = 'Weak';
+  if (strength === 5) description = 'Very Strong';
+  else if (strength >= 3) description = 'Medium';
+  else if (strength > 0) description = 'Weak';
+
   return {
     strength,
-    message: `密码强度: ${description}`,
+    message: `Password Strength: ${description}`,
     color,
     feedback,
-    isValid: strength >= 3 // 至少中等强度
+    isValid: strength >= 3 // At least medium strength
   };
 }
 
 /**
- * 验证密码是否匹配
- * @param {string} password - 密码
- * @param {string} confirmPassword - 确认密码
- * @returns {boolean} 是否匹配
+ * Validate if passwords match
+ * @param {string} password - Password
+ * @param {string} confirmPassword - Confirm password
+ * @returns {boolean} Whether they match
  */
 export function validatePasswords(password, confirmPassword) {
   return password === confirmPassword;
 }
 
 /**
- * 验证必填字段
- * @param {object} fields - 字段对象，键为字段名，值为字段值
- * @param {array} requiredFields - 必填字段名数组
- * @returns {object} 验证结果
+ * Validate required fields
+ * @param {object} fields - Field object with field names as keys and field values as values
+ * @param {array} requiredFields - Array of required field names
+ * @returns {object} Validation result
  */
 export function validateRequiredFields(fields, requiredFields) {
   const missingFields = [];
-  
+
   for (const field of requiredFields) {
     if (!fields[field] || fields[field].trim() === '') {
       missingFields.push(field);
     }
   }
-  
+
   return {
     isValid: missingFields.length === 0,
     missingFields,
-    errorMessage: missingFields.length > 0 
-      ? `请填写以下必填字段: ${missingFields.join(', ')}` 
+    errorMessage: missingFields.length > 0
+      ? `Please fill in the following required fields: ${missingFields.join(', ')}`
       : ''
   };
 }
 
 /**
- * 清理输入字段值
- * @param {string} value - 输入值
- * @returns {string} 清理后的值
+ * Sanitize input field value
+ * @param {string} value - Input value
+ * @returns {string} Sanitized value
  */
 export function sanitizeInput(value) {
   if (typeof value !== 'string') return value;
-  // 去除首尾空格，基本的输入清理
+  // Remove leading/trailing spaces, basic input sanitization
   return value.trim();
 }
 
 /**
- * 保存表单数据到本地存储
- * @param {string} formId - 表单ID
- * @param {object} formData - 表单数据
+ * Save form data to local storage
+ * @param {string} formId - Form ID
+ * @param {object} formData - Form data
  */
 export function saveFormState(formId, formData) {
   try {
     localStorage.setItem(`form_state_${formId}`, JSON.stringify(formData));
   } catch (error) {
-    console.warn('无法保存表单状态:', error);
+    console.warn('Unable to save form state:', error);
   }
 }
 
 /**
- * 从本地存储恢复表单数据
- * @param {string} formId - 表单ID
- * @returns {object|null} 恢复的表单数据
+ * Restore form data from local storage
+ * @param {string} formId - Form ID
+ * @returns {object|null} Restored form data
  */
 export function restoreFormState(formId) {
   try {
@@ -146,19 +146,19 @@ export function restoreFormState(formId) {
       return JSON.parse(saved);
     }
   } catch (error) {
-    console.warn('无法恢复表单状态:', error);
+    console.warn('Unable to restore form state:', error);
   }
   return null;
 }
 
 /**
- * 清除保存的表单状态
- * @param {string} formId - 表单ID
+ * Clear saved form state
+ * @param {string} formId - Form ID
  */
 export function clearFormState(formId) {
   try {
     localStorage.removeItem(`form_state_${formId}`);
   } catch (error) {
-    console.warn('无法清除表单状态:', error);
+    console.warn('Unable to clear form state:', error);
   }
 }

@@ -1,4 +1,5 @@
 <script>
+  import { onMount, onDestroy } from 'svelte';
   import "$lib/css/app.css";
   import SettingSidebar from "$lib/components/settings/SettingSidebar.svelte";
   import NotificationDropdown from "$lib/components/NotificationDropdown.svelte";
@@ -7,6 +8,8 @@
   $: path = $page.url.pathname;
 
   let sidebarOpen = false;
+  let isLoggedIn = false;
+  let notificationKey = 0; // Force remount when login status changes
 
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
@@ -15,6 +18,40 @@
   function closeSidebar() {
     sidebarOpen = false;
   }
+
+  // Check login status
+  function checkLoginStatus() {
+    try {
+      const hasToken = !!localStorage.getItem('token');
+      if (hasToken !== isLoggedIn) {
+        isLoggedIn = hasToken;
+        // Force remount NotificationDropdown when login status changes
+        notificationKey++;
+      }
+      return hasToken;
+    } catch {
+      return false;
+    }
+  }
+
+  // Poll for login status changes
+  let loginCheckInterval;
+
+  onMount(() => {
+    // Initial check
+    checkLoginStatus();
+
+    // Check login status every 2 seconds
+    loginCheckInterval = setInterval(() => {
+      checkLoginStatus();
+    }, 2000);
+  });
+
+  onDestroy(() => {
+    if (loginCheckInterval) {
+      clearInterval(loginCheckInterval);
+    }
+  });
 </script>
 
 <header>
@@ -26,17 +63,16 @@
       <span style="--index: 3;">C</span>
       <span style="--index: 4;">K</span>
       <span style="--index: 5;"> </span>
-      <span style="--index: 6;">F</span>
-      <span style="--index: 7;">O</span>
-      <span style="--index: 8;">R</span>
-      <span style="--index: 9;"> </span>
-      <span style="--index: 10;">S</span>
-      <span style="--index: 11;">E</span>
-      <span style="--index: 12;">T</span>
-      <span style="--index: 13;">T</span>
-      <span style="--index: 14;">I</span>
-      <span style="--index: 15;">N</span>
-      <span style="--index: 16;">G</span>
+      <span style="--index: 6;"> </span>
+      <span style="--index: 7;">F</span>
+      <span style="--index: 8;">O</span>
+      <span style="--index: 9;">R</span>
+      <span style="--index: 10;"> </span>
+      <span style="--index: 11;"> </span>
+      <span style="--index: 12;">M</span>
+      <span style="--index: 13;">O</span>
+      <span style="--index: 14;">R</span>
+      <span style="--index: 15;">E</span>
     </p>
 
     <div class="button__circle">
@@ -134,10 +170,12 @@
         <span>Profile</span>
       </a>
 
-      <!-- Notification Dropdown -->
-      <div class="notification-wrapper">
-        <NotificationDropdown />
-      </div>
+      <!-- Notification Dropdown - Only show when logged in -->
+      {#if isLoggedIn}
+        <div class="notification-wrapper">
+          <NotificationDropdown key={notificationKey} />
+        </div>
+      {/if}
     </div>
   </div>
 </nav>
@@ -147,15 +185,6 @@
 </main>
 
 <SettingSidebar bind:isSidebarOpen={sidebarOpen} on:close={closeSidebar} />
-
-<!-- <footer>
-  <div class="wrapper">
-    <input type="checkbox" />
-    <div class="moreButton"></div>
-    <div class="profile"></div>
-    <div class="darkmode"></div>
-  </div>
-</footer> -->
 
 <style>
   :global(html) {
@@ -464,51 +493,4 @@
       rotate: 360deg;
     }
   }
-
-  /* More Button CSS */
-  /* .wrapper {
-    width: 90px;
-    height: 90px;
-    position: relative;
-    border-radius: 90px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .moreButton {
-    background: var(--IGOR_PINK);
-    width: 90px;
-    height: 90px;
-    position: relative;
-    z-index: 3;
-    border-radius: 90px;
-    box-shadow: 0 10px 30px rgba(65, 72, 86, 0.05);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    -webkit-animation: plus-animation-reverse 0.5s ease-out forwards;
-            animation: plus-animation-reverse 0.5s ease-out forwards;
-  }
-
-  .moreButton::before,
-  .moreButton::after {
-    content: "";
-    position: absolute;
-    display: block;
-    background: #fff;
-    border-radius: 4px;
-  }
-
-  .moreButton::before {
-    width: 4px;
-    height: 28px;
-  }
-
-  .moreButton::after {
-    width: 28px;
-    height: 4px;
-  } */
-
-
 </style>

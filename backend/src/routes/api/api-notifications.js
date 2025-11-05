@@ -26,7 +26,7 @@ router.get("/", authRequired, async (req, res) => {
     res.json(notifications);
   } catch (error) {
     console.error("Error fetching notifications:", error);
-    res.status(500).json({ error: error.message || "获取通知列表失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch notifications" });
   }
 });
 
@@ -43,7 +43,7 @@ router.get("/unread-count", authRequired, async (req, res) => {
     res.json({ count });
   } catch (error) {
     console.error("Error getting unread count:", error);
-    res.status(500).json({ error: error.message || "获取未读通知数量失败" });
+    res.status(500).json({ error: error.message || "Failed to get unread notifications count" });
   }
 });
 
@@ -60,10 +60,10 @@ router.put("/:id/read", authRequired, async (req, res) => {
     
     await notificationsDao.markNotificationAsRead(notificationId, userId);
     
-    res.json({ message: "通知已标记为已读" });
+    res.json({ message: "Notification marked as read" });
   } catch (error) {
     console.error("Error marking notification as read:", error);
-    res.status(400).json({ error: error.message || "标记通知失败" });
+    res.status(400).json({ error: error.message || "Failed to mark notification as read" });
   }
 });
 
@@ -78,10 +78,10 @@ router.put("/read-all", authRequired, async (req, res) => {
     
     await notificationsDao.markAllNotificationsAsRead(userId);
     
-    res.json({ message: "所有通知已标记为已读" });
+    res.json({ message: "All notifications marked as read" });
   } catch (error) {
     console.error("Error marking all notifications as read:", error);
-    res.status(500).json({ error: error.message || "标记所有通知失败" });
+    res.status(500).json({ error: error.message || "Failed to mark all notifications as read" });
   }
 });
 
@@ -98,10 +98,10 @@ router.delete("/:id", authRequired, async (req, res) => {
     
     await notificationsDao.deleteNotification(notificationId, userId);
     
-    res.json({ message: "通知已删除" });
+    res.json({ message: "Notification deleted" });
   } catch (error) {
     console.error("Error deleting notification:", error);
-    res.status(400).json({ error: error.message || "删除通知失败" });
+    res.status(400).json({ error: error.message || "Failed to delete notification" });
   }
 });
 

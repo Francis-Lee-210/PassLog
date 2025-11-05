@@ -27,12 +27,12 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
       );
 
       if (result.changes === 0) {
-        throw new Error("草稿不存在或无权限操作");
+        throw new Error("Draft not found or no permission");
       }
 
       return {
         articleId,
-        message: "草稿更新成功"
+        message: "Draft updated successfully"
       };
     } else {
       // 创建新草稿
@@ -44,7 +44,7 @@ export async function saveDraft(userId, { title, content, headerImage, articleId
 
       return {
         articleId: result.lastID,
-        message: "草稿保存成功"
+        message: "Draft saved successfully"
       };
     }
   } catch (error) {
@@ -70,12 +70,12 @@ export async function publishDraft(userId, articleId) {
     );
 
     if (result.changes === 0) {
-      throw new Error("草稿不存在、无权限操作或已发布");
+      throw new Error("Draft not found, no permission, or already published");
     }
 
     return {
       articleId,
-      message: "文章发布成功"
+      message: "Article published successfully"
     };
   } catch (error) {
     console.error("Error publishing draft:", error);
@@ -105,7 +105,7 @@ export async function getUserDrafts(userId, { limit = 10, offset = 0 } = {}) {
     return await db.all(sql, [userId, limit, offset]);
   } catch (error) {
     console.error("Error fetching user drafts:", error);
-    throw new Error("获取草稿列表失败");
+    throw new Error("Failed to fetch drafts");
   }
 }
 
@@ -125,7 +125,7 @@ export async function getDraftById(userId, articleId) {
     );
 
     if (!draft) {
-      throw new Error("草稿不存在或无权限访问");
+      throw new Error("Draft not found or no permission");
     }
 
     return draft;
@@ -151,11 +151,11 @@ export async function deleteDraft(userId, articleId) {
     );
 
     if (result.changes === 0) {
-      throw new Error("草稿不存在或无权限操作");
+      throw new Error("Draft not found or no permission");
     }
 
     return {
-      message: "草稿删除成功"
+      message: "Draft deleted successfully"
     };
   } catch (error) {
     console.error("Error deleting draft:", error);

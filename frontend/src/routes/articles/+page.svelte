@@ -111,10 +111,6 @@
 
       let items = Array.isArray(data) ? data : [];
 
-      // 新增：列表摘要显示（去HTML标签避免<img=,src=>等残缺标签）
-      const stripTags = (html = "") =>
-        String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-
       // 新增：前端本地过滤"只看我的"（后端不改也能用）
       if (myOnly) {
         if (!user) {
@@ -169,11 +165,16 @@
   // 新增：从HTML提取纯文本摘要，避免显示残缺标签
   function plainExcerpt(html = "", max = 200) {
     try {
-      // 去掉所有HTML标签
-      const text = String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-      return text.length > max ? text.slice(0, max) + "..." : text;
+      // Create a temporary div element to decode HTML entities
+      const div = document.createElement('div');
+      div.innerHTML = String(html);
+      // Get text content which will have entities decoded and tags removed
+      const text = (div.textContent || div.innerText || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return text.length > max ? text.slice(0, max) + '...' : text;
     } catch {
-      return "";
+      return '';
     }
   }
 </script>
@@ -205,7 +206,7 @@
   <!-- 新增：只看我的复选框 -->
   <label style="display:flex;align-items:center;gap:6px;">
     <input type="checkbox" bind:checked={myOnly} on:change={loadArticles} />
-    只看我的
+    My Articles Only
   </label>
 
   <button on:click={() => goto("/articles/new")}>New Article</button>
@@ -237,7 +238,7 @@
 
 <!-- 登录提示组件：当需要登录时显示 -->
 {#if showLoginPrompt}
-  <LoginPrompt message="请先登录后再使用'只看我的'筛选" />
+  <LoginPrompt message="Please login first to use 'My Articles Only' filter" />
 {/if}
 
 <style>

@@ -1,44 +1,44 @@
-// HTTP 封装（自动加 Authorization）
+// HTTP wrapper (auto-adds Authorization)
 const TOKEN_KEY = 'token';
 
 export function makeClient(fetchFn) {
-  const f = fetchFn ?? fetch; // SSR 的 load 里传入，组件里用全局 fetch
+  const f = fetchFn ?? fetch; // Pass in SSR load, use global fetch in components
 
   const getToken = () => {
     try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
   };
 
   async function request(url, opts = {}) {
-    // 创建新的headers对象
+    // Create new headers object
     const headers = new Headers();
-    
-    // 添加token（如果存在）
+
+    // Add token (if exists)
     const token = getToken();
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
-    
-    // 对于JSON请求，设置Content-Type
+
+    // For JSON requests, set Content-Type
     if (opts.method === 'POST' || opts.method === 'PUT') {
       headers.set('Content-Type', 'application/json');
     }
-    
-    // 合并传入的headers
+
+    // Merge passed-in headers
     if (opts.headers) {
       opts.headers.forEach((value, key) => {
         headers.set(key, value);
       });
     }
 
-    // 发送请求
+    // Send request
     const res = await f(url, { ...opts, headers });
-    
-    // 处理响应
+
+    // Handle response
     const ct = res.headers.get('content-type') || '';
     const data = ct.includes('application/json') ? await res.json() : await res.text();
 
     if (!res.ok) {
-      // 后端统一 {code,message}
+      // Backend returns unified {code,message}
       const err = typeof data === 'object' ? data : { code: 'HTTP_ERROR', message: String(data) };
       err.status = res.status;
       throw err;
@@ -49,7 +49,7 @@ export function makeClient(fetchFn) {
   return {
     get: (url) => request(url, { cache: 'no-store' }),
     post: (url, body) => {
-      // 直接在post方法中处理，确保正确设置Content-Type和序列化数据
+      // Handle directly in post method, ensure correct Content-Type and serialize data
       const headers = new Headers();
       headers.set('Content-Type', 'application/json');
       return request(url, {
@@ -69,7 +69,7 @@ export function makeClient(fetchFn) {
     },
     del: (url) => request(url, { method: 'DELETE' }),
     upload: (url, formData) => {
-      // 注意：multipart 不能手动设置 Content-Type，让浏览器自动带 boundary
+      // Note: multipart cannot manually set Content-Type, let browser auto-add boundary
       const headers = new Headers();
       const token = getToken();
       if (token) headers.set('Authorization', `Bearer ${token}`);

@@ -12,24 +12,24 @@
   let usernameError = '';
   let passwordError = '';
   
-  // 处理输入变化，清除对应字段的错误提示
+  // Handle input changes, clear error message for corresponding field
   function handleInputChange(field) {
     if (field === 'username') {
       usernameError = '';
-      // 如果两个字段都没有错误，清除总错误
+      // If both fields have no errors, clear general error
       if (!passwordError) {
         error = '';
       }
     } else if (field === 'password') {
       passwordError = '';
-      // 如果两个字段都没有错误，清除总错误
+      // If both fields have no errors, clear general error
       if (!usernameError) {
         error = '';
       }
     }
   }
   
-  // 自动聚焦到有错误的字段
+  // Auto focus on field with error
   function focusOnErrorField() {
     if (usernameError) {
       document.getElementById('username')?.focus();
@@ -39,23 +39,23 @@
   }
   
   async function handleLogin() {
-    // 重置错误状态
+    // Reset error status
     error = '';
     usernameError = '';
     passwordError = '';
-    
-    // 基本验证
+
+    // Basic validation
     if (!username) {
-      usernameError = '请输入用户名';
+      usernameError = 'Please enter username';
     }
-    
+
     if (!password) {
-      passwordError = '请输入密码';
+      passwordError = 'Please enter password';
     }
-    
+
     if (!username || !password) {
       if (!error) {
-        error = '请填写所有必填字段';
+        error = 'Please fill in all required fields';
       }
       focusOnErrorField();
       return;
@@ -75,27 +75,27 @@
       }
     } catch (err) {
       console.error('Login error:', err);
-      
-      // 根据错误类型提供更具体的提示
-      // 注意：HTTP客户端直接在错误对象上设置了status属性
+
+      // Provide more specific error messages based on error type
+      // Note: HTTP client directly sets status property on error object
       if (err.status === 401) {
-        // 用户名或密码错误，使用更友好的提示
-        error = '用户名或密码错误，请重试';
-        passwordError = '密码不正确，请重新输入';
-        // 清空密码字段
+        // Username or password incorrect, use more friendly message
+        error = 'Incorrect username or password, please try again';
+        passwordError = 'Password is incorrect, please re-enter';
+        // Clear password field
         password = '';
       } else if (err.status === 422) {
-        error = '请完整填写用户名和密码';
+        error = 'Please fill in both username and password completely';
       } else if (err.status === 500) {
-        error = '服务器错误，请稍后再试';
+        error = 'Server error, please try again later';
       } else if (err.message) {
-        // 使用服务器返回的错误消息
-        error = `登录失败: ${err.message}`;
+        // Use server-returned error message
+        error = `Login failed: ${err.message}`;
       } else {
-        // 网络错误或其他错误
-        error = '登录失败，请稍后再试';
+        // Network error or other errors
+        error = 'Login failed, please try again later';
       }
-      
+
       focusOnErrorField();
     } finally {
       isLoading = false;
@@ -104,51 +104,51 @@
 </script>
 
 <svelte:head>
-  <title>登录</title>
+  <title>Login</title>
 </svelte:head>
 
-<h1>登录</h1>
+<h1>Login</h1>
 
 <form on:submit|preventDefault={handleLogin}>
   <div>
-    <label for="username">用户名</label>
+    <label for="username">Username</label>
     <input
       type="text"
       id="username"
       bind:value={username}
       on:input={() => handleInputChange('username')}
-      placeholder="请输入用户名"
+      placeholder="Please enter username"
       disabled={isLoading}
     />
     {#if usernameError}
       <div style="color: red; font-size: 0.9em;">{usernameError}</div>
     {/if}
   </div>
-  
+
   <div>
-    <label for="password">密码</label>
+    <label for="password">Password</label>
     <input
       type="password"
       id="password"
       bind:value={password}
       on:input={() => handleInputChange('password')}
-      placeholder="请输入密码"
+      placeholder="Please enter password"
       disabled={isLoading}
     />
     {#if passwordError}
       <div style="color: red; font-size: 0.9em;">{passwordError}</div>
     {/if}
   </div>
-  
+
   {#if error}
     <div style="color: red; margin-top: 10px; padding: 8px; background-color: #ffebee; border-radius: 4px;">
       {error}
     </div>
   {/if}
-  
+
   <button type="submit" disabled={isLoading} style="margin-top: 15px;">
-    {isLoading ? '登录中...' : '登录'}
+    {isLoading ? 'Logging in...' : 'Login'}
   </button>
 </form>
 
-<p>还没有账号？<a href="/register">立即注册</a></p>
+<p>Don't have an account? <a href="/register">Register now</a></p>

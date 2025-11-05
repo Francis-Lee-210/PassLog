@@ -64,7 +64,7 @@
 
     // 验证文件类型
     if (!file.type.match('image.*')) {
-      uploadError = '请选择图片文件';
+      uploadError = 'Please select an image file';
       selectedFile = null;
       previewUrl = '';
       setTimeout(() => {
@@ -75,7 +75,7 @@
 
     // 验证文件大小（10MB限制）
     if (file.size > 10 * 1024 * 1024) {
-      uploadError = '文件大小不能超过10MB';
+      uploadError = 'File size cannot exceed 10MB';
       selectedFile = null;
       previewUrl = '';
       setTimeout(() => {
@@ -104,7 +104,7 @@
   // 功能：不再立即上传，而是触发父组件的回调，告知有新的头像文件需要在保存时上传
   function handleUpload() {
     if (!selectedFile) {
-      uploadError = '请先选择要上传的图片';
+      uploadError = 'Please select an image to upload first';
       setTimeout(() => {
         uploadError = '';
       }, 3000);
@@ -159,8 +159,8 @@
       }
       return null;
     } catch (err) {
-      console.error('头像上传失败:', err);
-      uploadError = err.message || '头像上传失败，请重试';
+      console.error('Avatar upload failed:', err);
+      uploadError = err.message || 'Avatar upload failed, please try again';
       throw err;
     } finally {
       isUploading = false;
@@ -190,35 +190,35 @@
     {#if previewUrl}
       <!-- 预览图显示 - 可修改样式 -->
       <div class="preview-section">
-        <img 
-          class="avatar-preview" 
-          src={previewUrl} 
-          alt="预览头像" 
+        <img
+          class="avatar-preview"
+          src={previewUrl}
+          alt="Preview avatar"
           on:error={(e) => {
-            console.error('预览图加载失败:', e);
+            console.error('Failed to load preview image:', e);
             e.target.style.display = 'none';
           }}
         />
-        <p class="preview-label">预览</p>
+        <p class="preview-label">Preview</p>
       </div>
     {:else if currentAvatar}
       <!-- 当前头像显示 - 可修改样式 -->
       <div class="current-avatar-section">
-        <img 
-          class="current-avatar" 
-          src={processAvatarUrl(currentAvatar)} 
-          alt="当前头像" 
+        <img
+          class="current-avatar"
+          src={processAvatarUrl(currentAvatar)}
+          alt="Current avatar"
           on:error={(e) => {
-            console.error('当前头像加载失败:', e);
+            console.error('Failed to load current avatar:', e);
             e.target.style.display = 'none';
           }}
         />
-        <p class="current-avatar-label">当前头像</p>
+        <p class="current-avatar-label">Current Avatar</p>
       </div>
     {:else}
       <!-- 无头像占位符 - 可修改样式 -->
       <div class="no-avatar-placeholder">
-        <p class="placeholder-text">无头像</p>
+        <p class="placeholder-text">No Avatar</p>
       </div>
     {/if}
   </div>
@@ -235,38 +235,38 @@
     />
     
     <!-- 文件选择按钮 - 可修改样式 -->
-    <button 
-      type="button" 
+    <button
+      type="button"
       class="select-file-button"
       on:click={() => document.getElementById('avatar-upload-input')?.click()}
       disabled={isUploading}
     >
-      选择图片
+      Select Image
     </button>
-    
+
     <!-- 上传按钮 - 可修改样式 -->
     {#if selectedFile}
-      <button 
-        type="button" 
+      <button
+        type="button"
         class="upload-button"
         on:click={handleUpload}
         disabled={isUploading}
       >
         {#if isUploading}
-          上传中...
+          Uploading...
         {:else}
-          上传头像
+          Upload Avatar
         {/if}
       </button>
-      
+
       <!-- 取消按钮 - 可修改样式 -->
-      <button 
-        type="button" 
+      <button
+        type="button"
         class="cancel-button"
         on:click={cancelUpload}
         disabled={isUploading}
       >
-        取消
+        Cancel
       </button>
     {/if}
   </div>
@@ -283,13 +283,13 @@
     <!-- 成功消息 - 可修改样式 -->
     {#if uploadSuccess}
       <div class="success-message">
-        <p>头像上传成功！</p>
+        <p>Avatar uploaded successfully!</p>
       </div>
     {/if}
-    
+
     <!-- 提示文本 - 可修改样式 -->
     <div class="hint-text">
-      <p>支持jpg、png、gif格式，文件大小不超过10MB</p>
+      <p>Supports JPG, PNG, GIF formats. Maximum file size: 10MB</p>
     </div>
   </div>
 </div>

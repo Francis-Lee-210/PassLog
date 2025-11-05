@@ -11,12 +11,12 @@
     let confirmPassword = '';
 
     function handleSignUp(){
-        // 基本验证
+        // Basic validation
         if (password !== confirmPassword) {
             alert('Passwords do not match!');
             return;
         }
-        
+
         if (username.length < 3) {
             alert('Username must be at least 3 characters long!');
             return;
@@ -31,7 +31,7 @@
     function closeModal(){
         isOpen = false;
         dispatch('close');
-        // 清空表单
+        // Clear form
         username = '';
         email = '';
         password = '';

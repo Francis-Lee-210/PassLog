@@ -114,24 +114,24 @@
   async function confirmDeleteAction() {
     try {
       if (actionType === 'delete_comment' && commentToDelete) {
-        console.log("执行评论删除操作，评论ID:", commentToDelete);
+        console.log("Executing comment delete operation, comment ID:", commentToDelete);
         await http.del(urls.comments.remove(commentToDelete));
         await loadData();
         commentToDelete = null;
       } else if (actionType === 'delete_article' && canEditDelete) {
-        console.log("执行文章删除操作，文章ID:", art.article_id);
+        console.log("Executing article delete operation, article ID:", art.article_id);
         await http.del(urls.articles.remove(art.article_id));
         window.location.href = "/articles";
       }
     } catch (error) {
-      console.error("删除失败:", error);
-      alert("删除失败");
+      console.error("Delete failed:", error);
+      alert("Delete failed");
     }
   }
   
   // 新增：取消删除操作
   function cancelDeleteAction() {
-    console.log("用户取消了删除操作，操作类型:", actionType);
+    console.log("User cancelled delete operation, action type:", actionType);
     commentToDelete = null;
     actionType = null;
   }
@@ -160,7 +160,7 @@
 </script>
 
 <svelte:head>
-  <title>{art ? art.title : "文章详情"}</title>
+  <title>{art ? art.title : "Article Details"}</title>
 </svelte:head>
 
 {#if loading}
@@ -229,10 +229,10 @@
       <!-- 新增：自定义确认对话框 -->
       <ConfirmDialog
         bind:isOpen={showConfirmDialog}
-        title={actionType === 'delete_article' ? "确认删除文章" : "确认删除评论"}
-        message={actionType === 'delete_article' ? "确定删除这篇文章吗？此操作不可恢复。" : "Delete this comment?"}
-        confirmText="确认"
-        cancelText="取消"
+        title={actionType === 'delete_article' ? "Confirm Delete Article" : "Confirm Delete Comment"}
+        message={actionType === 'delete_article' ? "Are you sure you want to delete this article? This action cannot be undone." : "Delete this comment?"}
+        confirmText="Confirm"
+        cancelText="Cancel"
         on:confirm={confirmDeleteAction}
         on:cancel={cancelDeleteAction}
       />
@@ -241,8 +241,8 @@
 {/if}
 
 <nav class="page-nav">
-  <a href="/articles">← 返回文章列表</a>
-  <a href="/">首页</a>
+  <a href="/articles">← Back to Articles</a>
+  <a href="/">Home</a>
 </nav>
 
 <style>

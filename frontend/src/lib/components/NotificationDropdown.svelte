@@ -8,19 +8,22 @@
 
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { makeClient } from '$lib/js/http.js';
-  import urls from '$lib/js/api-urls.js';
   import { goto } from '$app/navigation';
   // 导入共享的通知类型定义
   import { getNotificationTypeText, getNotificationIcon } from '$lib/utils/notificationTypes.js';
-  
-  const http = makeClient();
-  
+  // 导入共享的通知store
+  import { notificationStore } from '$lib/stores/notificationStore.js';
+
+  // 控制是否显示未读数量（navbar只显示红点，profile显示数量）
+  export let showCount = true;
+
   let isOpen = false;
-  let notifications = [];
-  let unreadCount = 0;
-  let isFetching = false;
   let isMarkingAllRead = false;
+
+  // 使用store中的状态
+  $: notifications = $notificationStore.notifications;
+  $: unreadCount = $notificationStore.unreadCount;
+  $: isFetching = $notificationStore.isFetching;
   
   // 切换下拉菜单显示状态
   function toggleDropdown() {
@@ -60,53 +63,29 @@
   
   // 获取通知列表
   async function fetchNotifications() {
-    if (isFetching) return;
-    
-    isFetching = true;
     try {
-      // 获取通知列表
-      const response = await http.get(urls.notifications.list);
-      notifications = response.slice(0, 5); // 只显示最近5条
-      
-      // 获取未读数量
-      const unreadCountResponse = await http.get(urls.notifications.unreadCount);
-      unreadCount = unreadCountResponse.count || 0;
+      await notificationStore.fetchNotifications(5); // 只显示最近5条
     } catch (err) {
       console.warn('Failed to fetch notifications:', err);
-    } finally {
-      isFetching = false;
     }
   }
   
   // 标记通知为已读
   async function markAsRead(notificationId) {
     try {
-      await http.put(urls.notifications.markRead(notificationId));
-      
-      // 更新本地状态
-      const notification = notifications.find(n => n.notification_id === notificationId);
-      if (notification) {
-        notification.is_read = true;
-        unreadCount = Math.max(0, unreadCount - 1);
-      }
+      await notificationStore.markAsRead(notificationId);
     } catch (err) {
       console.warn('Failed to mark as read:', err);
     }
   }
-  
+
   // 标记所有通知为已读
   async function markAllAsRead() {
     if (isMarkingAllRead) return;
-    
+
     isMarkingAllRead = true;
     try {
-      await http.put(urls.notifications.markAllRead);
-      
-      // 更新本地状态
-      notifications.forEach(notification => {
-        notification.is_read = true;
-      });
-      unreadCount = 0;
+      await notificationStore.markAllAsRead();
     } catch (err) {
       console.warn('Failed to mark all as read:', err);
     } finally {
@@ -174,19 +153,32 @@
     }
   }
   
+  // Auto-refresh interval
+  let refreshInterval;
+
   onMount(() => {
     // 获取未读数量
     fetchNotifications();
-    
+
     // 添加事件监听器
     document.addEventListener('click', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
+
+    // Auto-refresh notifications every 30 seconds
+    refreshInterval = setInterval(() => {
+      fetchNotifications();
+    }, 30000);
   });
-  
+
   onDestroy(() => {
     // 清理事件监听器
     document.removeEventListener('click', handleClickOutside);
     document.removeEventListener('keydown', handleKeyDown);
+
+    // 清理定时器
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+    }
   });
 </script>
 
@@ -201,7 +193,11 @@
     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
   </svg>
   {#if unreadCount > 0}
-    <span class="unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+    {#if showCount}
+      <span class="unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+    {:else}
+      <span class="unread-dot"></span>
+    {/if}
   {/if}
 </button>
 
@@ -323,6 +319,31 @@
     font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
 
+  /* Red Dot for Unread Indicator (no count) */
+  .unread-dot {
+    position: absolute;
+    top: -0.2em;
+    right: -0.2em;
+    width: 0.8em;
+    height: 0.8em;
+    background-color: var(--accent-red, #ef4444);
+    border-radius: 50%;
+    border: 2px solid var(--ink-black, #212121);
+    box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.1);
+      opacity: 0.9;
+    }
+  }
+
   /* Dropdown - Neobrutalism Style */
   .notification-dropdown {
     position: absolute;
@@ -335,7 +356,7 @@
     border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
     border-radius: 0.5em;
     box-shadow: 0.5em 0.5em 0 var(--ink-black, #212121);
-    z-index: 1000;
+    z-index: 10000;
     transform: translateX(var(--dropdown-adjust, 0));
     animation: dropdownSlideIn 0.2s ease-out;
   }

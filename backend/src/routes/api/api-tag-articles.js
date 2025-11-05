@@ -18,7 +18,7 @@ router.get("/:id/tags", async (req, res) => {
     res.json(tags);
   } catch (error) {
     console.error("Error fetching article tags:", error);
-    res.status(500).json({ error: error.message || "获取文章标签失败" });
+    res.status(500).json({ error: error.message || "Failed to fetch article tags" });
   }
 });
 
@@ -38,10 +38,10 @@ router.post("/:id/tags", authRequired, async (req, res) => {
     // 暂时简化处理，实际实现时需要先查询文章作者并验证
     
     await tagsDao.addTagsToArticle(articleId, tagIds);
-    res.json({ message: "标签添加成功" });
+    res.json({ message: "Tags added successfully" });
   } catch (error) {
     console.error("Error adding tags to article:", error);
-    res.status(400).json({ error: error.message || "添加标签失败" });
+    res.status(400).json({ error: error.message || "Failed to add tags" });
   }
 });
 

@@ -106,10 +106,16 @@
 
   function plainExcerpt(html = "", max = 200) {
     try {
-      const text = String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-      return text.length > max ? text.slice(0, max) + "..." : text;
+      // Create a temporary div element to decode HTML entities
+      const div = document.createElement('div');
+      div.innerHTML = String(html);
+      // Get text content which will have entities decoded and tags removed
+      const text = (div.textContent || div.innerText || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return text.length > max ? text.slice(0, max) + '...' : text;
     } catch {
-      return "";
+      return '';
     }
   }
 
@@ -174,7 +180,7 @@
                   <img class="item_image" src="{processImagePath(art.header_image)}" alt="" />
                 </div>
               {/if}
-              <p class="item_excerpt">{plainExcerpt(art.content, 200)}</p>
+              <p class="item_excerpt">{plainExcerpt(art.content, 380)}</p>
             </div>
 
             <!-- Stats Row: Like, Comment and Favorite -->
@@ -420,7 +426,8 @@
     margin: 0;
     flex: 1;
     color: var(--ink-black);
-    font-size: 1em;
+    font-size: 1.2em;
+    letter-spacing: 0.02em;
   }
 
   /* Stats Row: Like + Comment */

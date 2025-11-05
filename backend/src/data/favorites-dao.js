@@ -17,15 +17,15 @@ export async function addFavorite(userId, articleId) {
     
     return {
       favoriteId: result.lastID,
-      message: "收藏成功"
+      message: "Article favorited successfully"
     };
   } catch (error) {
     // 处理唯一约束冲突（已收藏）
     if (error.message.includes("UNIQUE constraint failed")) {
-      throw new Error("已经收藏过这篇文章");
+      throw new Error("Article already favorited");
     }
     console.error("Error adding favorite:", error);
-    throw new Error("收藏失败");
+    throw new Error("Failed to add favorite");
   }
 }
 
@@ -45,11 +45,11 @@ export async function removeFavorite(userId, articleId) {
     );
     
     if (result.changes === 0) {
-      throw new Error("未收藏该文章");
+      throw new Error("Article not favorited");
     }
-    
+
     return {
-      message: "取消收藏成功"
+      message: "Favorite removed successfully"
     };
   } catch (error) {
     console.error("Error removing favorite:", error);
@@ -75,7 +75,7 @@ export async function isArticleFavorited(userId, articleId) {
     return result !== undefined;
   } catch (error) {
     console.error("Error checking favorite status:", error);
-    throw new Error("检查收藏状态失败");
+    throw new Error("Failed to check favorite status");
   }
 }
 
@@ -116,7 +116,7 @@ export async function getUserFavorites(userId, { sortBy = "date", limit = 10, of
     return await db.all(sql, params);
   } catch (error) {
     console.error("Error fetching user favorites:", error);
-    throw new Error("获取收藏列表失败");
+    throw new Error("Failed to fetch favorites");
   }
 }
 
@@ -137,6 +137,6 @@ export async function getArticleFavoriteCount(articleId) {
     return result.count;
   } catch (error) {
     console.error("Error getting favorite count:", error);
-    throw new Error("获取收藏数量失败");
+    throw new Error("Failed to get favorite count");
   }
 }
