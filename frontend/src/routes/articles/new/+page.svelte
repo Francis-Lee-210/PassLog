@@ -2,8 +2,6 @@
 <script>
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
   import TinyEditor from "$lib/components/TinyEditor.svelte";
-  // 引入登录提示组件
-  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.create 等）
@@ -201,7 +199,7 @@
         await http.put(urls.articles.update(newId), { title, content, header_image: headerUrl });
       }
 
-      window.location.href = "/articles";
+      window.location.href = "/articles/my";
     } catch (e) {
       error = e.message || "Create failed";
     } finally {
@@ -241,113 +239,668 @@
 <!-- 设置页面标题（浏览器标签显示） -->
 <svelte:head><title>New Article</title></svelte:head>
 
-<!-- 页面主标题 -->
-{#if loginError}
-  <LoginPrompt message={loginError} />
-{:else}
-  <h1>Write Article</h1>
+<div class="page_container">
+  <div class="content_wrapper">
+    <!-- 页面头部 -->
+    <header class="page_header">
+      <h1 class="page_title">Write New Article</h1>
+      <p class="page_subtitle">Share your thoughts with the world</p>
+    </header>
 
-  <!-- 标题输入：与 title 双向绑定，必填 -->
-  <input bind:value={title} placeholder="Title" required />
+    <!-- 文章创建表单 -->
+    <div class="article_form">
+      <!-- 标题输入区域 -->
+      <div class="form_section">
+        <label for="title" class="form_label">Article Title</label>
+        <input
+          id="title"
+          class="title_input"
+          bind:value={title}
+          placeholder="Enter your article title..."
+          required
+        />
+      </div>
 
-  <!-- 头图选择：隐藏 input + 显式按钮 + 预览 + 移除 -->
-  <button type="button" on:click={() => document.getElementById("header-input")?.click()}>
-    选择头图
-  </button>
-  <input
-    id="header-input"
-    type="file"
-    accept="image/*"
-    on:change={onHeaderSelect}
-    style="display:none"
-  />
-  {#if headerPreview}
-    <img src={headerPreview} alt="头图预览" style="max-width:260px; display:block; margin-top:8px;" />
-    <button
-      type="button"
-      on:click={() => {
-        headerFile = null;
-        headerPreview = "";
-      }}
-    >
-      移除头图
-    </button>
-  {/if}
+      <!-- 头图选择区域 -->
+      <div class="form_section">
+        <label for="header-image" class="form_label">Header Image (Optional)</label>
+        <div class="file_input_wrapper">
+          <input
+            id="header-image"
+            type="file"
+            accept="image/*"
+            on:change={onHeaderSelect}
+            class="file_input"
+          />
+          <div class="file_input_display">
+            <svg class="upload_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7,10 12,15 17,10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="file_input_text">
+              {headerFile ? headerFile.name : "Choose header image"}
+            </span>
+          </div>
+        </div>
 
-  <!-- 富文本编辑器：与 content 双向绑定 -->
-  <TinyEditor bind:value={content} />
+        <!-- 头图预览 -->
+        {#if headerPreview}
+          <div class="image_preview_container">
+            <img src={headerPreview} alt="Header preview" class="header_preview" />
+            <button
+              type="button"
+              class="remove_image_button"
+              on:click={() => {
+                headerFile = null;
+                headerPreview = "";
+              }}
+            >
+              Remove Image
+            </button>
+          </div>
+        {/if}
+      </div>
 
-  <!-- 新增：插入图片到正文 -->
-  <input
-    id="editor-image-input"
-    type="file"
-    accept="image/*"
-    on:change={onInsertImageSelect}
-    style="display:none"
-  />
-  <button type="button" on:click={() => document.getElementById("editor-image-input")?.click()}>
-    插入图片到正文
-  </button>
+      <!-- 富文本编辑器区域 -->
+      <div class="form_section">
+        <label class="form_label">Article Content</label>
+        <div class="editor_wrapper">
+          <TinyEditor bind:value={content} />
+        </div>
+      </div>
 
-  <!-- 新增：草稿箱 -->
-  <section
-    aria-label="草稿箱"
-    style="margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 8px;"
-  >
-    <div
-      style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;"
-    >
-      <h2 style="margin:0; font-size:1.1rem;">草稿箱</h2>
-      <button type="button" on:click={saveDraft} disabled={savingDraft}>
-        {savingDraft ? "保存中..." : "保存为草稿"}
-      </button>
+      <!-- 插入图片到正文 -->
+      <div class="form_section">
+        <input
+          id="editor-image-input"
+          type="file"
+          accept="image/*"
+          on:change={onInsertImageSelect}
+          style="display:none"
+        />
+        <button
+          type="button"
+          class="insert_image_button"
+          on:click={() => document.getElementById("editor-image-input")?.click()}
+        >
+          Insert Image into Content
+        </button>
+      </div>
+
+      <!-- 草稿箱 -->
+      <div class="drafts_section">
+        <div class="drafts_header">
+          <h2 class="drafts_title">Drafts</h2>
+          <button type="button" class="save_draft_button" on:click={saveDraft} disabled={savingDraft}>
+            {savingDraft ? "Saving..." : "Save as Draft"}
+          </button>
+        </div>
+
+        {#if draftsError}
+          <p class="drafts_error">{draftsError}</p>
+        {/if}
+
+        {#if draftsLoading}
+          <p class="drafts_loading">Loading drafts...</p>
+        {/if}
+
+        {#if drafts && drafts.length > 0}
+          <ul class="drafts_list">
+            {#each drafts as d}
+              <li class="draft_item">
+                <div class="draft_info">
+                  <strong class="draft_title">{d.title || "(No title)"}</strong>
+                  <small class="draft_id">Draft ID: {d.article_id || d.id}</small>
+                </div>
+                <div class="draft_actions">
+                  <button type="button" class="draft_load_button" on:click={() => loadDraft(d.article_id || d.id)}>Load</button>
+                  <button type="button" class="draft_delete_button" on:click={() => removeDraft(d.article_id || d.id)}>Delete</button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="no_drafts">No drafts available.</p>
+        {/if}
+      </div>
+
+      <!-- 错误提示 -->
+      {#if error}
+        <div class="error_message">
+          <svg class="error_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+          {error}
+        </div>
+      {/if}
+
+      <!-- 操作按钮区域 -->
+      <div class="form_actions">
+        <button
+          class="cancel_button"
+          on:click={() => window.history.back()}
+          disabled={creating}
+        >
+          Cancel
+        </button>
+        <button
+          class="publish_button"
+          on:click={submit}
+          disabled={creating}
+        >
+          {#if creating}
+            <svg class="loading_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M21 12a9 9 0 11-6.219-8.56"></path>
+            </svg>
+            Publishing...
+          {:else}
+            <svg class="publish_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+              <path d="M2 2l7.586 7.586"></path>
+              <circle cx="11" cy="11" r="2"></circle>
+            </svg>
+            Publish Article
+          {/if}
+        </button>
+      </div>
     </div>
-
-    {#if draftsError}<p style="color:red; margin-top:8px;">{draftsError}</p>{/if}
-    {#if draftsLoading}<p style="margin-top:8px;">加载草稿中...</p>{/if}
-
-    {#if drafts && drafts.length > 0}
-      <ul style="list-style:none; padding:0; margin:8px 0 0 0;">
-        {#each drafts as d}
-          <li
-            style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #eee;"
-          >
-            <div style="flex:1; min-width:0;">
-              <strong
-                style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
-              >
-                {d.title || "(无标题)"}
-              </strong>
-              <small style="color:#666;">草稿ID: {d.article_id || d.id}</small>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button type="button" on:click={() => loadDraft(d.article_id || d.id)}>加载</button>
-              <button type="button" on:click={() => removeDraft(d.article_id || d.id)}>删除</button>
-            </div>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p style="margin-top:8px; color:#666;">暂无草稿。</p>
-    {/if}
-  </section>
-
-  <!-- 发布按钮：点击触发 submit；发布中禁用并显示"Publishing..." -->
-  <button on:click={submit} disabled={creating}>{creating ? "Publishing..." : "Publish"}</button>
-  <!-- 错误提示：当 error 存在时显示红色提示 -->
-  {#if error}<p style="color:red">{error}</p>{/if}
-{/if}
+  </div>
+</div>
 
 <style>
-  /* 基础样式：表单布局与按钮尺寸 */
-  input,
-  button {
-    display: block;
-    margin: 0.5rem 0;
+  .page_container {
+    min-height: calc(100vh - 80px);
     width: 100%;
-    max-width: 600px;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
   }
-  button {
-    padding: 0.5rem;
+
+  .content_wrapper {
+    width: 100%;
+    background: var(--paper-white);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page_header {
+    background: linear-gradient(135deg, var(--login-button-purple), var(--signup-button-red));
+    color: white;
+    padding: 3rem 1rem 2rem;
+    text-align: center;
+  }
+
+  .page_title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin: 0 0 0.5rem 0;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .page_subtitle {
+    font-size: 1.1rem;
+    margin: 0;
+    opacity: 0.9;
+    font-weight: 400;
+  }
+
+  .article_form {
+    padding: 2rem 1rem;
+  }
+
+  .form_section {
+    margin-bottom: 2rem;
+  }
+
+  .form_label {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-black);
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.5px;
+  }
+
+  .title_input {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    font-size: 1.1rem;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    background: #fff;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+
+  .title_input:focus {
+    outline: none;
+    border-color: var(--login-button-purple);
+    box-shadow: 0 0 0 3px rgba(100, 77, 255, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .title_input::placeholder {
+    color: #a0a6b1;
+  }
+
+  .file_input_wrapper {
+    position: relative;
+  }
+
+  .file_input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .file_input_display {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 2px dashed #d1d5db;
+    border-radius: 12px;
+    background: #f9fafb;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+
+  .file_input_display:hover {
+    border-color: var(--login-button-purple);
+    background: #f3f4f6;
+  }
+
+  .upload_icon {
+    width: 20px;
+    height: 20px;
+    color: #6b7280;
+  }
+
+  .file_input_text {
+    color: #6b7280;
+    font-size: 0.95rem;
+  }
+
+  .editor_wrapper {
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    transition: border-color 0.3s ease;
+  }
+
+  .editor_wrapper:focus-within {
+    border-color: var(--login-button-purple);
+    box-shadow: 0 0 0 3px rgba(100, 77, 255, 0.1);
+  }
+
+  .error_message {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    color: #dc2626;
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .error_icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .form_actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .cancel_button,
+  .publish_button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .cancel_button {
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+  }
+
+  .cancel_button:hover:not(:disabled) {
+    background: #e5e7eb;
+    color: #4b5563;
+    transform: translateY(-1px);
+  }
+
+  .publish_button {
+    background: linear-gradient(135deg, var(--login-button-purple), var(--signup-button-red));
+    color: white;
+    box-shadow: 0 4px 12px rgba(100, 77, 255, 0.3);
+  }
+
+  .publish_button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(100, 77, 255, 0.4);
+  }
+
+  .publish_button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .publish_icon,
+  .loading_icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .loading_icon {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* 头图预览容器 */
+  .image_preview_container {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+
+  .header_preview {
+    max-width: 300px;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+
+  .remove_image_button {
+    padding: 0.5rem 1rem;
+    background: #f3f4f6;
+    color: #dc2626;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .remove_image_button:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    transform: translateY(-1px);
+  }
+
+  /* 插入图片按钮 */
+  .insert_image_button {
+    padding: 0.875rem 1.5rem;
+    background: #fff;
+    color: var(--ink-black);
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .insert_image_button:hover {
+    border-color: var(--login-button-purple);
+    background: #f9fafb;
+    transform: translateY(-1px);
+  }
+
+  /* 草稿箱区域 */
+  .drafts_section {
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: #f9fafb;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+  }
+
+  .drafts_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .drafts_title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-black);
+    letter-spacing: 0.5px;
+  }
+
+  .save_draft_button {
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, var(--login-button-purple), var(--signup-button-red));
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(100, 77, 255, 0.2);
+  }
+
+  .save_draft_button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(100, 77, 255, 0.3);
+  }
+
+  .save_draft_button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .drafts_error {
+    color: #dc2626;
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .drafts_loading {
+    color: #6b7280;
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .drafts_list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0 0;
+  }
+
+  .draft_item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem;
+    border-bottom: 1px dashed #e5e7eb;
+    background: #fff;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .draft_item:hover {
+    background: #fafafa;
+    transform: translateX(4px);
+  }
+
+  .draft_item:last-child {
+    margin-bottom: 0;
+  }
+
+  .draft_info {
+    flex: 1;
+    min-width: 0;
+    margin-right: 1rem;
+  }
+
+  .draft_title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-black);
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .draft_id {
+    color: #6b7280;
+    font-size: 0.85rem;
+  }
+
+  .draft_actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .draft_load_button,
+  .draft_delete_button {
+    padding: 0.5rem 1rem;
+    border: 2px solid;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .draft_load_button {
+    background: var(--login-button-purple);
+    color: white;
+    border-color: var(--login-button-purple);
+    box-shadow: 0 2px 8px rgba(100, 77, 255, 0.2);
+  }
+
+  .draft_load_button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(100, 77, 255, 0.3);
+  }
+
+  .draft_delete_button {
+    background: #fff;
+    color: #dc2626;
+    border-color: #d1d5db;
+  }
+
+  .draft_delete_button:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    transform: translateY(-1px);
+  }
+
+  .no_drafts {
+    margin: 0.75rem 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 1rem;
+    background: #fff;
+    border-radius: 8px;
+  }
+
+  /* 响应式设计 */
+  @media (max-width: 768px) {
+    .page_header {
+      padding: 2rem 0.5rem 1.5rem;
+    }
+
+    .page_title {
+      font-size: 2rem;
+    }
+
+    .article_form {
+      padding: 1rem 0.5rem;
+    }
+
+    .form_actions {
+      flex-direction: column;
+    }
+
+    .cancel_button,
+    .publish_button {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .header_preview {
+      max-width: 100%;
+    }
+
+    .draft_item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .draft_info {
+      margin-right: 0;
+      width: 100%;
+    }
+
+    .draft_actions {
+      width: 100%;
+    }
+
+    .draft_load_button,
+    .draft_delete_button {
+      flex: 1;
+    }
   }
 </style>

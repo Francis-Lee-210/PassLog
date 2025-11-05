@@ -2,7 +2,6 @@
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
   import { goto } from '$app/navigation';
-  import Navigation from '$lib/components/Navigation.svelte';
   
   const http = makeClient();
   
@@ -72,7 +71,7 @@
       
       if (response.token) {
         http.setToken(response.token);
-        goto('/');
+        goto('/ArticleAbstracts');
       }
     } catch (err) {
       console.error('Login error:', err);
@@ -107,8 +106,6 @@
 <svelte:head>
   <title>登录</title>
 </svelte:head>
-
-<Navigation />
 
 <h1>登录</h1>
 

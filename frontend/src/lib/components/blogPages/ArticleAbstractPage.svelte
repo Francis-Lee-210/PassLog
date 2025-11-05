@@ -1,12 +1,113 @@
 <script>
     import "$lib/css/app.css";
     import { goto } from '$app/navigation';
+    import { onMount } from "svelte";
+    import { makeClient } from "$lib/js/http.js";
+    import urls from "$lib/js/api-urls.js";
+    import { PUBLIC_API_BASE_URL } from "$env/static/public";
+    
+    const http = makeClient();
+    const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+    
+    let articles = [];
+    let loading = true;
+    let error = null;
     
     function handleArticleClick(articleId){
         goto(`/ArticleDetails?id=${articleId}`);
     }
 
-    const articles = [
+    function handleViewAllClick(){
+        goto(`/ViewAllArticles`);
+    }
+
+    // 生成摘要：从HTML内容中提取纯文本并截取
+    function generateAbstract(content, maxLength = 150) {
+        if (!content) return "";
+        try {
+            // 移除HTML标签，保留纯文本
+            const text = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
+        } catch {
+            return "";
+        }
+    }
+
+    // 处理图片路径：如果是相对路径则拼接BASE URL
+    function processImagePath(imagePath) {
+        if (!imagePath) return "";
+        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+            return imagePath; // 绝对URL直接返回
+        }
+        return BASE + imagePath; // 相对路径拼接BASE URL
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+        try {
+            return new Date(dateString).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long", 
+                day: "numeric"
+            });
+        } catch {
+            return "Unknown Date";
+        }
+    }
+
+    // 计算阅读时间（基于内容长度）
+    function calculateReadTime(content) {
+        if (!content) return "1 min read";
+        const wordsPerMinute = 200;
+        const wordCount = content.replace(/<[^>]*>/g, " ").split(/\s+/).length;
+        const minutes = Math.ceil(wordCount / wordsPerMinute);
+        return `${minutes} min read`;
+    }
+
+    // 数据字段映射：将API数据转换为组件需要的格式
+    function mapArticleData(apiArticle) {
+        return {
+            id: apiArticle.article_id,
+            title: apiArticle.title,
+            username: apiArticle.username,
+            articleImage: processImagePath(apiArticle.header_image),
+            abstract: generateAbstract(apiArticle.content),
+            aspectRatio: "1",
+            content: apiArticle.content,
+            publishDate: formatDate(apiArticle.created_at),
+            readTime: calculateReadTime(apiArticle.content),
+            tags: ["Music", "Album Review", "Pop", "R&B"] // 暂时使用硬编码tags，等tag功能实现后再替换
+        };
+    }
+
+    // 加载文章数据
+    async function loadArticles() {
+        loading = true;
+        error = null;
+        try {
+            // 调用API获取文章列表
+            const response = await http.get(urls.articles.list({ sortBy: 'date' }));
+            const apiArticles = Array.isArray(response) ? response : [];
+
+            const mappedArticles = apiArticles.map(mapArticleData);
+            articles = mappedArticles;
+            displayedArticles = getRandomArticles(articles, 10);
+
+        } catch (err) {
+            console.error("Failed to load articles:", err);
+            error = "Failed to load articles. Please try again later.";
+            articles = [];
+        } finally {
+            loading = false;
+        }
+    }
+
+    // 组件挂载时加载数据
+    onMount(() => {
+        loadArticles();
+    });
+
+    const fallbackArticles = [
         {
             id: 1,
             title: "Essex Honey by Blood Orange",
@@ -190,55 +291,254 @@
             publishDate: "January 6, 2025",
             readTime: "7 min read",
             tags: ["Music", "Album Review", "Pop", "R&B"]
+        },
+
+        {
+            id: 11,
+            title: "I Love My Computer by Ninajirachi",
+            username: "Shaad D'Souza",
+            articleImage: "https://media.pitchfork.com/photos/68ffb28fc47150c2ba1d8a97/1:1/w_320,c_limit/Ninjirachi:%20I%20Love%20My%20Computer.jpg",
+            abstract: "Moving between EDM, tech-house, speed garage, dubstep, and hyperpop, producer Nina Wilson presents an aggressively stimulating, distinctly Australian look at life online.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 31, 2025",
+            readTime: "6 min read",
+            tags: ["Music", "Album Review", "Electronic"]
+        },
+
+        {
+            id: 12,
+            title: "Son of Spergy by Daniel Caesar",
+            username: "Stephen Kearse",
+            articleImage: "https://media.pitchfork.com/photos/68a7746536ef408c4fab9097/1:1/w_320,c_limit/Daniel-Caesar-Son-of-Spergy.jpeg",
+            abstract: "The R&B singer explores his relationship to love and faith, but the clumsy songwriting offers more platitudes than testimonies.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 29, 2025",
+            readTime: "5 min read",
+            tags: ["Music", "Album Review", "Pop", "R&B"]
+        },
+
+        {
+            id: 13,
+            title: "Black Fridayz by Thirteendefrees°",
+            username: "Mano Sundaresan",
+            articleImage: "https://media.pitchfork.com/photos/68dd618701181a3bfda7f4a2/1:1/w_320,c_limit/Thirteendegrees-Black-Fridayz.jpeg",
+            abstract: "The Chicago rapper’s new mixtape makes a bid for his own style, articulating a catchy, melodic sound with actual room for substance.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 16, 2025",
+            readTime: "6 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 14,
+            title: "GNX by Kendrick Lamar",
+            username: "Alphonse Pierre",
+            articleImage: "https://media.pitchfork.com/photos/6740bc83a906f31c38618d15/1:1/w_320,c_limit/Kendrick-Lamar-GNX.jpeg",
+            abstract: "Kendrick’s glossy, hyper-local sixth album arrives after a year of unimpeachable victories. The question is, how much do you enjoy watching him take lap after lap?",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "November 26, 2024",
+            readTime: "9 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 15,
+            title: "Good kid, m.A.A.d city by Kendrick Lamar",
+            username: "Jayson Greene",
+            articleImage: "https://media.pitchfork.com/photos/5929c04fea9e61561daa7bc5/1:1/w_320,c_limit/25b1edda.jpg",
+            abstract: "Kendrick Lamar's good kid, m.A.A.d city is fearless and brilliant, an unvarnished and nuanced peek into the rapper's inner life that ties straightforward rap thrills directly to its narrative.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "October 23, 2012",
+            readTime: "11 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 16,
+            title: "The College Dropout by Kanye West",
+            username: "Rob Mitchum",
+            articleImage: "https://media.pitchfork.com/photos/5929aa8c5e6ef959693215e8/1:1/w_320,c_limit/7b1099ec.jpg",
+            abstract: "College Dropout Mini-Course Syllabus Week 1: Allow Myself to Introduce Myself. Backstory. Discuss humble beginnings making beats in bedroom, car ...",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "February 20, 2004",
+            readTime: "12 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 18,
+            title: "808s & Heartbreak by Kanye West",
+            username: "Scott Plagenhoef",
+            articleImage: "https://media.pitchfork.com/photos/65d4e96155ceda7ddb647329/1:1/w_320,c_limit/Kanye-West-808s-and-Heartbreak.jpg",
+            abstract: "Kanye West's 808s & Heartbreak is a radical departure from his previous work, embracing a minimalist, electronic sound that explores themes of love and loss.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "December 2, 2008",
+            readTime: "10 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 19,
+            title: "My Beautiful Dark Twisted Fantasy by Kanye West",
+            username: "Ryan Dombal",
+            articleImage: "https://media.pitchfork.com/photos/5d890641d118d20008aff3dd/1:1/w_320,c_limit/Kanye-West-MBDTF.jpg",
+            abstract: "Kanye’s big year culminates in an LP that feels like an instant greatest hits, the ultimate realization of his strongest talents and divisive public persona.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "November 22, 2010",
+            readTime: "13 min read",
+            tags: ["Music", "Album Review", "Rap"]
+        },
+
+        {
+            id: 20,
+            title: "ye by Kanye West",
+            username: "Meaghan Garvey",
+            articleImage: "https://media.pitchfork.com/photos/5b1160a8d8c21c49d0ae4eef/1:1/w_320,c_limit/Kanye%20Ye.png",
+            abstract: "Kanye West’s stint in Wyoming created an album born from chaos for chaos’ sake. Though it can be somewhat fascinating, it is undoubtedly a low point in his career.",
+            aspectRatio: "1",
+            content:
+                `
+                    <p>TODO: Article content goes here.</p>
+                `,
+            publishDate: "June 4, 2018",
+            readTime: "9 min read",
+            tags: ["Music", "Album Review", "Rap"]
         }
     ];
+
+    function getRandomArticles(allArticles, count = 10) {
+        const shuffled = [...allArticles].sort(() => 0.5 - Math.random());
+        return shuffled.slice(0, count);
+    }
+
+    let displayedArticles = [];
+    let animationActive = true;
+
+    // 响应式更新显示的文章
+    $: {
+        if (articles.length > 0) {
+            displayedArticles = getRandomArticles(articles);
+        } else if (!loading && error) {
+            displayedArticles = getRandomArticles(fallbackArticles);
+        }
+    }
+
+    function handleRefresh() {
+        if (loading) return; // 防止在加载时重复刷新
+        
+        animationActive = false;
+        
+        if (articles.length > 0) {
+            displayedArticles = getRandomArticles(articles, 10);
+        } else {
+            // 如果API数据不可用，重新加载或使用fallback数据
+            loadArticles();
+        }
+        
+        requestAnimationFrame(() => {
+            animationActive = true;
+        });
+    }
 </script>
 
 <div class="wrapper">
     <div class="article_container">
-        <div class="card_3d">
-            {#each articles as article, index (article.id)}
-            <div class="article_card" role="article" aria-labelledby="card_title_{article.id}">
-                <div class="card_header">
-                    <div class="card_avatar"></div>
-                    <div class="card_user_info">
-                        <p class="card_title" id="card_title_{article.id}">{article.title}</p>
-                        <p class="card_username">@{article.username}</p>
-                    </div>
-                </div>
-
-                <div class="card_content">
-                    <!-- svelte-ignore a11y-click-events-have-key-events -->
-                    <div class="card_image_container" style="aspect-ratio: {article.aspectRatio};" on:click={() => handleArticleClick(article.id)} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && handleArticleClick(article.id)}>
-                        <img src={article.articleImage} alt="Article Image for {article.title}" class="card_image"/>
-                    </div>
-                    <p class="card_caption">{article.abstract}</p>
-                </div>
-
-                <div class="card_actions">
-                    <button class="action_button like_button" aria-label="Like Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
-                            </path>
-                        </svg>
-                    </button>
-
-                    <button class="action_button comment_button" aria-label="Comment on Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
-                            </path>
-                        </svg>
-                    </button>
-
-                    <button class="action_button favorite_button" aria-label="Favorite Post">
-                        <svg class="action_button_icon" viewBox="0 0 24 24">
-                            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
-                            </path>
-                        </svg>
-                    </button>
-                </div>
+        {#if loading}
+            <div class="loading-container">
+                <div class="loading-spinner"></div>
+                <p>Loading articles...</p>
             </div>
-            {/each}
+        {:else if error && displayedArticles.length === 0}
+            <div class="error-container">
+                <p class="error-message">{error}</p>
+                <button class="retry-button" on:click={loadArticles}>Retry</button>
+            </div>
+        {:else}
+            <div class="card_3d" class:animations-active={animationActive}>
+                {#each displayedArticles as article, index (article.id)}
+                <div class="article_card" class:animations-active={animationActive} role="article" aria-labelledby="card_title_{article.id}">
+                    <div class="card_header">
+                        <div class="card_avatar"></div>
+                        <div class="card_user_info">
+                            <p class="card_title" id="card_title_{article.id}">{article.title}</p>
+                            <p class="card_username">@{article.username}</p>
+                        </div>
+                    </div>
+
+                    <div class="card_content">
+                        <!-- svelte-ignore a11y-click-events-have-key-events -->
+                        <div class="card_image_container" style="aspect-ratio: {article.aspectRatio};" on:click={() => handleArticleClick(article.id)} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && handleArticleClick(article.id)}>
+                            <img src={article.articleImage} alt="Article Image for {article.title}" class="card_image"/>
+                        </div>
+                        <p class="card_caption">{article.abstract}</p>
+                    </div>
+
+                    <div class="card_actions">
+                        <button class="action_button like_button" aria-label="Like Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <button class="action_button comment_button" aria-label="Comment on Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <button class="action_button favorite_button" aria-label="Favorite Post">
+                            <svg class="action_button_icon" viewBox="0 0 24 24">
+                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                {/each}
+            </div>
+        {/if}
+
+        <div class="button_container">
+            <button class="view_all_button" on:click={handleViewAllClick} on:keydown={(e) => e.key === 'Enter' && handleViewAllClick()}>
+                View All Articles
+            </button>
+            <button class="refresh_button" on:click={handleRefresh} on:keydown={(e) => e.key === 'Enter' && handleRefresh()} aria-label="Refresh Articles">
+                Refresh Articles
+            </button>
         </div>
     </div>
 </div>
@@ -271,15 +571,28 @@
         }
     }
 
+    .wrapper {
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding-top: 80px;
+    }
+
     .article_container {
         display: flex;
         justify-content: center;
         align-items: center;
         flex-direction: column;
         width: 100%;
-        height: 100vh;
         background-color: inherit;
         font-family:Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+        position: relative;
+        flex: 1;
+        margin-top: 20px;
     }
 
     .card_3d {
@@ -288,8 +601,11 @@
         height: 200px;
         transform-style: preserve-3d;
         transform: perspective(800px) translateZ(-1000px);
-        animation: autoRun3d 60s linear infinite;
         will-change: transform;
+    }
+
+    .card_3d.animations-active {
+        animation: autoRun3d 60s linear infinite;
     }
 
     .card_3d:hover {
@@ -319,9 +635,12 @@
         top: 50%;
         left: 50%;
         transform-origin: center center;
-        animation: animateBrightness 60s linear infinite;
         transition-duration: 200ms;
         will-change: transform, filter;
+    }
+
+    .article_card.animations-active {
+        animation: animateBrightness 60s linear infinite;
     }
 
     .article_card:nth-child(1) {
@@ -569,5 +888,126 @@
 
     .like_button:hover .action_button_icon {
         fill: var(--paper-white);
+    }
+
+    .button_container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4rem;
+        margin-top: 300px;
+        margin-bottom: 20px;
+    }
+
+    .view_all_button {
+        cursor: pointer;
+        width: 184px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        font-size: 1.125rem;
+        font-weight: 800;
+        color: white;
+        background: var(--login-button-purple);
+        border: 2px solid #4836bb;
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 0 #4836bb;
+        transform: skew(-10deg);
+        transition: all 0.1s ease;
+        filter: drop-shadow(0 15px 20px #654dff63);
+    }
+
+    .view_all_button:active {
+        letter-spacing: 0px;
+        transform: skew(-10deg) translateY(8px);
+        box-shadow: 0 0 0 #654dff63;
+    }
+
+    .refresh_button {
+        cursor: pointer;
+        width: 184px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 1.125rem;
+        font-weight: 800;
+        color: white;
+        background: var(--signup-button-red);
+        border: 2px solid #bb4848;
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 0 #bb4848;
+        transform: skew(-10deg);
+        transition: all 0.1s ease;
+        filter: drop-shadow(0 15px 20px #ff6b6b63);
+    }
+
+    .refresh_button:active {
+        letter-spacing: 0px;
+        transform: skew(-10deg) translateY(8px);
+        box-shadow: 0 0 0 #654dff63;
+    }
+
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 400px;
+        gap: 1rem;
+    }
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid var(--accent-blue);
+        border-top: 4px solid var(--primary-yellow);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .error-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 400px;
+        gap: 1rem;
+    }
+
+    .error-message {
+        color: var(--accent-red);
+        font-size: 1.1rem;
+        text-align: center;
+        margin: 0;
+    }
+
+    .retry-button {
+        cursor: pointer;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: white;
+        background: var(--accent-red);
+        border: 2px solid #bb4848;
+        border-radius: 0.5rem;
+        transition: all 0.2s ease;
+    }
+
+    .retry-button:hover {
+        background: #bb4848;
+        transform: translateY(-2px);
+    }
+
+    .retry-button:active {
+        transform: translateY(0);
     }
 </style>
