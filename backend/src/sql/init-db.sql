@@ -105,3 +105,23 @@ CREATE TABLE notifications (
   FOREIGN KEY (recipient_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS tags (
+  tag_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+);
+
+CREATE TABLE IF NOT EXISTS article_tags (
+  article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
+  tag_id INTEGER NOT NULL REFERENCES tags(tag_id) ON DELETE CASCADE,
+  PRIMARY KEY (article_id, tag_id),
+);
+
+CREATE TABLE IF NOT EXISTS article_favorites (
+  favorite_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  article_id INTEGER NOT NULL REFERENCES articles(article_id) ON DELETE CASCADE,
+  favorited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, article_id),
+);
