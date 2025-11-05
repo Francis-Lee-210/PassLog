@@ -10,7 +10,6 @@
   import { onMount } from 'svelte';
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
-  import Navigation from '$lib/components/Navigation.svelte';
   import { goto } from '$app/navigation';
   // 导入共享的通知类型定义
   import { getNotificationTypeText, getNotificationIcon } from '$lib/utils/notificationTypes.js';
@@ -48,8 +47,8 @@
         unreadCount = Math.max(0, unreadCount - 1);
       }
     } catch (err) {
-      console.error('标记已读失败:', err);
-      error = '标记已读失败';
+      console.error('Failed to mark as read:', err);
+      error = 'Failed to mark as read';
     }
   }
   
@@ -65,8 +64,8 @@
       unreadCount = 0;
       error = '';
     } catch (err) {
-      console.error('标记全部已读失败:', err);
-      error = '标记全部已读失败';
+      console.error('Failed to mark all as read:', err);
+      error = 'Failed to mark all as read';
     } finally {
       isMarkingAllRead = false;
     }
@@ -86,8 +85,8 @@
       notifications = notifications.filter(n => n.notification_id !== notificationId);
       error = '';
     } catch (err) {
-      console.error('删除通知失败:', err);
-      error = '删除通知失败';
+      console.error('Failed to delete notification:', err);
+      error = 'Failed to delete notification';
     } finally {
       isDeletingNotification = false;
     }
@@ -105,8 +104,8 @@
       
       error = '';
     } catch (err) {
-      console.error('刷新通知失败:', err);
-      error = err.message || '刷新失败';
+      console.error('Failed to refresh notifications:', err);
+      error = err.message || 'Refresh failed';
     } finally {
       isRefreshing = false;
     }
@@ -117,15 +116,10 @@
     if (!notification.is_read) {
       markAsRead(notification.notification_id);
     }
-    
-    if (notification.related_type === 'article' || notification.type === 'article_like') {
-      goto(`/articles/${notification.related_id || notification.article_id}`);
-    } else if (notification.related_type === 'comment') {
-      goto(`/articles/${notification.article_id}#comment-${notification.related_id}`);
-    } else if (notification.type === 'reply' && notification.comment_id) {
-      goto(`/articles/${notification.article_id}#comment-${notification.comment_id}`);
-    } else if (notification.type === 'comment_like' && notification.comment_id) {
-      goto(`/articles/${notification.article_id}#comment-${notification.comment_id}`);
+
+    // 跳转到ArticleDetailPage
+    if (notification.article_id) {
+      goto(`/ArticleDetails?id=${notification.article_id}`);
     }
   }
   
@@ -137,387 +131,577 @@
     const diffInMins = Math.floor(diffInMs / 60000);
     const diffInHours = Math.floor(diffInMs / 3600000);
     const diffInDays = Math.floor(diffInMs / 86400000);
-    
-    if (diffInMins < 1) return '刚刚';
-    if (diffInMins < 60) return `${diffInMins}分钟前`;
-    if (diffInHours < 24) return `${diffInHours}小时前`;
-    if (diffInDays < 30) return `${diffInDays}天前`;
-    
+
+    if (diffInMins < 1) return 'Just now';
+    if (diffInMins < 60) return `${diffInMins} min ago`;
+    if (diffInHours < 24) return `${diffInHours} hr ago`;
+    if (diffInDays < 30) return `${diffInDays} d ago`;
+
     return date.toLocaleDateString();
   }
 </script>
 
-<Navigation />
-
-<div class="notification-page container">
-  <div class="page-header">
-    <h1>我的通知 {unreadCount > 0 ? `(${unreadCount})` : ''}</h1>
-    <div class="header-actions">
-      <button 
-        class="refresh-btn" 
-        on:click={refreshNotifications} 
-        disabled={isRefreshing}
-        aria-label="刷新通知列表"
-      >
-        {isRefreshing ? '刷新中...' : '刷新'}
-      </button>
-      <button 
-        class="mark-all-read-btn" 
-        on:click={markAllAsRead}
-        disabled={unreadCount === 0 || isMarkingAllRead}
-        aria-label="标记所有通知为已读"
-      >
-        {isMarkingAllRead ? '处理中...' : '全部标记为已读'}
-      </button>
-    </div>
-  </div>
-  
-  {#if error}
-    <div class="error-message">
-      <p>{error}</p>
-      <button on:click={() => error = ''} aria-label="关闭错误信息">关闭</button>
-    </div>
-  {:else if notifications.length === 0 && !isRefreshing}
-    <div class="empty-state">
-      <div class="empty-icon">🔔</div>
-      <p>暂无通知</p>
-      <p class="empty-hint">当有人点赞、评论或回复你时，这里会显示通知</p>
-    </div>
-  {:else}
-    <div class="notification-list">
-      {#each notifications as notification}
-        <div 
-          class={`notification-item ${notification.is_read ? 'read' : 'unread'}`}
-          role="button"
-          tabindex="0"
-          on:keydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              navigateToRelated(notification);
-            }
-          }}
+<div class="notification-page-wrapper">
+  <div class="notification-page container">
+    <div class="page-header">
+      <h1>My Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}</h1>
+      <div class="header-actions">
+        <button
+          class="refresh-btn"
+          on:click={refreshNotifications}
+          disabled={isRefreshing}
+          aria-label="Refresh notifications"
         >
-          <div class="notification-icon">
-            {getNotificationIcon(notification.type)}
-          </div>
-          
-          <div 
-            class="notification-content"
-            on:click={() => navigateToRelated(notification)}
-          >
-            <div class="notification-header">
-              <span class="user-name">{notification.username || '未知用户'}</span>
-              <span class="notification-type">{getNotificationTypeText(notification.type)}</span>
-              {#if notification.article_title}
-                <span class="article-title">{notification.article_title}</span>
-              {/if}
-            </div>
-            {#if notification.type === 'comment' || notification.type === 'reply'}
-              {#if notification.content}
-                <span class="notification-preview">"{notification.content.substring(0, 50)}{notification.content.length > 50 ? '...' : ''}"</span>
-              {/if}
-            {/if}
-            <div class="notification-meta">
-              <span class="notification-time">{formatTime(notification.created_at)}</span>
-            </div>
-          </div>
-          
-          <div class="notification-actions">
-            {#if !notification.is_read}
-              <button 
-                class="mark-read-btn"
-                on:click|stopPropagation={() => markAsRead(notification.notification_id)}
-                aria-label="标记为已读"
-              >
-                标记已读
-              </button>
-            {/if}
-            <button 
-              class="delete-btn"
-              on:click|stopPropagation={(e) => deleteNotification(notification.notification_id, e)}
-              disabled={isDeletingNotification}
-              aria-label="删除通知"
-            >
-              {isDeletingNotification ? '删除中...' : '删除'}
-            </button>
-          </div>
-        </div>
-      {/each}
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          {isRefreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
+        <button
+          class="mark-all-read-btn"
+          on:click={markAllAsRead}
+          disabled={unreadCount === 0 || isMarkingAllRead}
+          aria-label="Mark all as read"
+        >
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          {isMarkingAllRead ? 'Processing...' : 'Mark All Read'}
+        </button>
+      </div>
     </div>
-  {/if}
+
+    {#if error}
+      <div class="error-message">
+        <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        <p>{error}</p>
+        <button on:click={() => error = ''} aria-label="Close error message">Close</button>
+      </div>
+    {:else if notifications.length === 0 && !isRefreshing}
+      <div class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <p class="empty-title">No Notifications</p>
+        <p class="empty-hint">When someone likes, comments or replies to you, notifications will appear here</p>
+      </div>
+    {:else}
+      <div class="notification-list">
+        {#each notifications as notification}
+          <div
+            class={`notification-item ${notification.is_read ? 'read' : 'unread'}`}
+            role="button"
+            tabindex="0"
+            on:keydown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigateToRelated(notification);
+              }
+            }}
+          >
+            <div class="notification-icon-wrapper">
+              <svg class="notification-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                {#if notification.type === 'article_like' || notification.type === 'comment_like'}
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                {:else if notification.type === 'comment' || notification.type === 'reply'}
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                {:else}
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                {/if}
+              </svg>
+            </div>
+
+            <div
+              class="notification-content"
+              on:click={() => navigateToRelated(notification)}
+            >
+              <div class="notification-header">
+                <span class="user-name">{notification.username || 'Unknown user'}</span>
+                <span class="notification-type">{getNotificationTypeText(notification.type)}</span>
+                {#if notification.article_title}
+                  <span class="article-title">{notification.article_title}</span>
+                {/if}
+              </div>
+              {#if notification.type === 'comment' || notification.type === 'reply'}
+                {#if notification.content}
+                  <span class="notification-preview">"{notification.content.substring(0, 50)}{notification.content.length > 50 ? '...' : ''}"</span>
+                {/if}
+              {/if}
+              <div class="notification-meta">
+                <span class="notification-time">{formatTime(notification.created_at)}</span>
+              </div>
+            </div>
+
+            <div class="notification-actions">
+              {#if !notification.is_read}
+                <button
+                  class="mark-read-btn"
+                  on:click|stopPropagation={() => markAsRead(notification.notification_id)}
+                  aria-label="Mark as read"
+                >
+                  Mark Read
+                </button>
+              {/if}
+              <button
+                class="delete-btn"
+                on:click|stopPropagation={(e) => deleteNotification(notification.notification_id, e)}
+                disabled={isDeletingNotification}
+                aria-label="Delete notification"
+              >
+                {isDeletingNotification ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
-  .notification-page {
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
+  /* Neobrutalism Style - Match Other Pages */
+  .notification-page-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--login-button-purple, #644dff) 0%, var(--signup-button-red, #ef4444) 100%);
+    overflow-y: auto;
+    padding: calc(80px + 2em) 1em 2em 1em;
+    box-sizing: border-box;
   }
-  
+
+  .notification-page {
+    max-width: 900px;
+    margin: 0 auto;
+    animation: slideInFromTop 0.6s ease-out;
+  }
+
+  @keyframes slideInFromTop {
+    from {
+      opacity: 0;
+      transform: translateY(-2em);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .page-header {
+    background-color: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
+    padding: 1.5em 2em;
+    box-shadow: 0.5em 0.5em 0 var(--ink-black, #212121);
+    margin-bottom: 2em;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #eee;
     flex-wrap: wrap;
-    gap: 15px;
+    gap: 1.5em;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
-  
+
+  .page-header:hover {
+    transform: translateY(-0.2em);
+    box-shadow: 0.6em 0.6em 0 var(--ink-black, #212121);
+  }
+
   .page-header h1 {
     margin: 0;
-    font-size: 24px;
-    color: #333;
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
-  
+
   .header-actions {
     display: flex;
-    gap: 10px;
+    gap: 1em;
+    flex-wrap: wrap;
   }
-  
-  .refresh-btn {
-    padding: 8px 16px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-  
-  .refresh-btn:hover:not(:disabled) {
-    background-color: #45a049;
-  }
-  
-  .refresh-btn:disabled {
-    background-color: #cccccc;
-    cursor: not-allowed;
-  }
-  
+
+  .refresh-btn,
   .mark-all-read-btn {
-    padding: 8px 16px;
-    background-color: #2196F3;
-    color: white;
-    border: none;
-    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.75em 1.5em;
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
     cursor: pointer;
-    transition: background-color 0.2s ease;
+    font-weight: 700;
+    font-size: 0.9em;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.1s ease;
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
   }
-  
-  .mark-all-read-btn:hover:not(:disabled) {
-    background-color: #1976D2;
+
+  .refresh-btn {
+    background-color: var(--primary-yellow, #ffd93d);
+    color: var(--ink-black, #212121);
   }
-  
-  .mark-all-read-btn:disabled {
-    background-color: #cccccc;
+
+  .refresh-btn:hover:not(:disabled) {
+    background-color: var(--accent-blue, #3498db);
+    color: var(--paper-white, #fff);
+    transform: translateY(-2px);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+  }
+
+  .refresh-btn:active:not(:disabled) {
+    transform: translate(0.2em, 0.2em);
+    box-shadow: none;
+  }
+
+  .refresh-btn:disabled {
+    opacity: 0.5;
     cursor: not-allowed;
   }
-  
-  .error-message {
-    text-align: center;
-    padding: 20px;
-    background-color: #ffebee;
-    color: #d32f2f;
-    border-radius: 4px;
-    margin-bottom: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+
+  .mark-all-read-btn {
+    background-color: var(--accent-blue, #3498db);
+    color: var(--paper-white, #fff);
   }
-  
+
+  .mark-all-read-btn:hover:not(:disabled) {
+    background-color: var(--accent-red, #ef4444);
+    transform: translateY(-2px);
+    box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+  }
+
+  .mark-all-read-btn:active:not(:disabled) {
+    transform: translate(0.2em, 0.2em);
+    box-shadow: none;
+  }
+
+  .mark-all-read-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-icon {
+    width: 1.2em;
+    height: 1.2em;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Error Message */
+  .error-message {
+    background-color: #ffebee;
+    border: var(--border-stroke, 0.15em) solid var(--accent-red, #ef4444);
+    border-radius: 0.5em;
+    padding: 1.5em;
+    margin-bottom: 2em;
+    box-shadow: 0.3em 0.3em 0 var(--accent-red, #ef4444);
+    display: flex;
+    align-items: center;
+    gap: 1em;
+  }
+
+  .error-icon {
+    width: 1.5em;
+    height: 1.5em;
+    stroke: var(--accent-red, #ef4444);
+    stroke-width: 2.5;
+    flex-shrink: 0;
+  }
+
   .error-message p {
     margin: 0;
     flex: 1;
-    text-align: left;
+    color: #c62828;
+    font-weight: 600;
   }
-  
+
   .error-message button {
-    background: none;
-    border: 1px solid #d32f2f;
-    color: #d32f2f;
-    padding: 4px 12px;
-    border-radius: 4px;
+    background: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.1em) solid var(--accent-red, #ef4444);
+    color: var(--accent-red, #ef4444);
+    padding: 0.5em 1em;
+    border-radius: 0.3em;
     cursor: pointer;
+    font-weight: 700;
+    transition: all 0.1s ease;
+    box-shadow: 0.1em 0.1em 0 var(--accent-red, #ef4444);
   }
-  
+
+  .error-message button:hover {
+    background: var(--accent-red, #ef4444);
+    color: var(--paper-white, #fff);
+    transform: translateY(-1px);
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+  }
+
+  /* Empty State */
   .empty-state {
+    background-color: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
+    padding: 4em 2em;
+    box-shadow: 0.5em 0.5em 0 var(--ink-black, #212121);
     text-align: center;
-    padding: 60px 20px;
-    color: #999;
   }
-  
+
   .empty-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
+    width: 4em;
+    height: 4em;
+    stroke: var(--ink-black, #212121);
+    stroke-width: 2;
+    margin: 0 auto 1.5em;
   }
-  
+
+  .empty-title {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    margin: 0 0 0.5em 0;
+  }
+
   .empty-hint {
-    font-size: 14px;
-    color: #bbb;
+    font-size: 1em;
+    color: #6b7280;
+    margin: 0;
   }
-  
+
+  /* Notification List */
   .notification-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 1.5em;
   }
-  
+
   .notification-item {
-    padding: 15px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
+    background-color: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
+    padding: 1.5em;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
     display: flex;
     align-items: flex-start;
-    gap: 15px;
-    transition: all 0.3s ease;
+    gap: 1.5em;
+    transition: all 0.2s ease;
   }
-  
+
   .notification-item:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-0.2em);
+    box-shadow: 0.4em 0.4em 0 var(--ink-black, #212121);
   }
-  
+
+  /* Red Background for Unread Items */
   .notification-item.unread {
-    background-color: #e3f2fd;
-    border-left: 4px solid #2196F3;
+    background-color: #ffebee;
+    border-left: 0.5em solid var(--accent-red, #ef4444);
   }
-  
+
   .notification-item.read {
-    background-color: #f9f9f9;
+    background-color: var(--paper-white, #fff);
   }
-  
-  .notification-icon {
-    font-size: 24px;
+
+  .notification-icon-wrapper {
+    width: 3em;
+    height: 3em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
     flex-shrink: 0;
-    margin-top: 2px;
+    background-color: var(--primary-yellow, #ffd93d);
   }
-  
+
+  .notification-svg-icon {
+    width: 1.5em;
+    height: 1.5em;
+    stroke: var(--ink-black, #212121);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+  }
+
   .notification-content {
     flex: 1;
     cursor: pointer;
+    min-width: 0;
   }
-  
+
   .notification-header {
-    margin-bottom: 8px;
+    margin-bottom: 0.75em;
     line-height: 1.4;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 0.5em;
   }
-  
-  .user-name, .article-title {
-    font-weight: bold;
-    color: #333;
+
+  .user-name,
+  .article-title {
+    font-weight: 700;
+    color: var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
-  
+
   .notification-type {
-    color: #666;
+    color: #6b7280;
+    font-weight: 600;
   }
 
   .notification-preview {
-    color: #666;
+    color: #6b7280;
     font-size: 0.9em;
     font-style: italic;
-    white-space: normal;
-    word-wrap: break-word;
-    line-height: 1.3;
-    max-width: 100%;
-    margin-top: 5px;
     display: block;
+    margin: 0.5em 0;
+    line-height: 1.4;
   }
-  
+
   .notification-meta {
     font-size: 0.85em;
-    color: #999;
+    color: #9ca3af;
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 1em;
     align-items: center;
+    font-weight: 600;
   }
-  
-  .related-article {
-    color: #666;
-    font-style: italic;
-  }
-  
+
   .notification-actions {
     display: flex;
-    gap: 8px;
+    gap: 0.75em;
     flex-shrink: 0;
-    align-items: flex-start;
+    flex-wrap: wrap;
   }
-  
-  .mark-read-btn, .delete-btn {
-    padding: 4px 8px;
-    border: none;
-    border-radius: 4px;
+
+  .mark-read-btn,
+  .delete-btn {
+    padding: 0.6em 1em;
+    border: var(--border-stroke, 0.1em) solid var(--ink-black, #212121);
+    border-radius: 0.3em;
     cursor: pointer;
     font-size: 0.85em;
-    transition: background-color 0.2s ease;
+    font-weight: 700;
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    transition: all 0.1s ease;
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
   }
-  
+
   .mark-read-btn {
-    background-color: #2196F3;
-    color: white;
+    background-color: var(--accent-blue, #3498db);
+    color: var(--paper-white, #fff);
   }
-  
+
   .mark-read-btn:hover {
-    background-color: #1976D2;
+    background-color: var(--primary-yellow, #ffd93d);
+    color: var(--ink-black, #212121);
+    transform: translateY(-2px);
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
   }
-  
+
+  .mark-read-btn:active {
+    transform: translate(0.15em, 0.15em);
+    box-shadow: none;
+  }
+
   .delete-btn {
-    background-color: #f44336;
-    color: white;
+    background-color: var(--accent-red, #ef4444);
+    color: var(--paper-white, #fff);
   }
-  
+
   .delete-btn:hover:not(:disabled) {
-    background-color: #d32f2f;
+    background-color: #dc2626;
+    transform: translateY(-2px);
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
   }
-  
+
+  .delete-btn:active:not(:disabled) {
+    transform: translate(0.15em, 0.15em);
+    box-shadow: none;
+  }
+
   .delete-btn:disabled {
-    background-color: #cccccc;
+    opacity: 0.5;
     cursor: not-allowed;
   }
-  
-  /* 响应式设计 */
+
+  /* Responsive Design */
   @media (max-width: 768px) {
-    .notification-page {
-      padding: 15px;
+    .notification-page-wrapper {
+      padding: calc(80px + 1em) 0.5em 1em 0.5em;
     }
-    
+
     .page-header {
+      padding: 1.5em;
       flex-direction: column;
       align-items: stretch;
     }
-    
+
     .header-actions {
-      justify-content: space-between;
+      width: 100%;
+      justify-content: stretch;
     }
-    
+
+    .refresh-btn,
+    .mark-all-read-btn {
+      flex: 1;
+      justify-content: center;
+    }
+
     .notification-item {
       flex-direction: column;
       align-items: stretch;
     }
-    
+
+    .notification-icon-wrapper {
+      align-self: flex-start;
+    }
+
     .notification-actions {
-      justify-content: flex-end;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #eee;
+      width: 100%;
+      margin-top: 1em;
+      padding-top: 1em;
+      border-top: var(--border-stroke, 0.1em) solid #e5e7eb;
     }
-    
-    .notification-header {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
+
+    .mark-read-btn,
+    .delete-btn {
+      flex: 1;
+      justify-content: center;
     }
-    
-    .notification-meta {
+  }
+
+  @media (max-width: 480px) {
+    .page-header h1 {
+      font-size: 1.5em;
+    }
+
+    .refresh-btn,
+    .mark-all-read-btn {
+      font-size: 0.8em;
+      padding: 0.6em 1em;
+    }
+
+    .notification-actions {
       flex-direction: column;
-      gap: 4px;
-      align-items: flex-start;
     }
   }
 </style>

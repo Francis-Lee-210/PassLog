@@ -7,10 +7,13 @@
 -->
 
 <script>
+  import { createEventDispatcher } from 'svelte';
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
   import { PUBLIC_API_BASE_URL } from '$env/static/public';
-  
+
+  const dispatch = createEventDispatcher();
+
   // 【重要：请勿修改】组件属性
   export let currentAvatar = '';
   export let userId = '';
@@ -52,13 +55,13 @@
   // 功能：处理用户选择的头像文件，生成预览图
   function handleFileSelect(event) {
     const file = event.target.files[0];
-    
+
     if (!file) {
       selectedFile = null;
       previewUrl = '';
       return;
     }
-    
+
     // 验证文件类型
     if (!file.type.match('image.*')) {
       uploadError = '请选择图片文件';
@@ -69,7 +72,7 @@
       }, 3000);
       return;
     }
-    
+
     // 验证文件大小（10MB限制）
     if (file.size > 10 * 1024 * 1024) {
       uploadError = '文件大小不能超过10MB';
@@ -80,17 +83,21 @@
       }, 3000);
       return;
     }
-    
+
     selectedFile = file;
     uploadError = '';
     uploadSuccess = false;
-    
+
     // 生成预览图
     const reader = new FileReader();
     reader.onload = (e) => {
       previewUrl = e.target.result;
     };
     reader.readAsDataURL(file);
+
+    // 立即触发事件，通知父组件文件已选择
+    dispatch('uploadSuccess', file);
+    onUploadSuccess(file);
   }
   
   // 【重要：请勿修改】上传头像处理函数

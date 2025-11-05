@@ -16,15 +16,14 @@ router.post("/", authRequired, async (req, res) => {
   try {
     const { title, content, cover_image } = req.body;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.saveDraft({
+
+    const draft = await draftsDao.saveDraft(userId, {
       title,
       content,
-      cover_image,
-      user_id: userId,
-      is_draft: true
+      headerImage: cover_image,
+      articleId: null
     });
-    
+
     res.status(201).json(draft);
   } catch (error) {
     console.error("Error saving draft:", error);
@@ -46,13 +45,14 @@ router.put("/:id", authRequired, async (req, res) => {
     const draftId = req.params.id;
     const { title, content, cover_image } = req.body;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.updateDraft(draftId, {
+
+    const draft = await draftsDao.saveDraft(userId, {
       title,
       content,
-      cover_image
-    }, userId);
-    
+      headerImage: cover_image,
+      articleId: draftId
+    });
+
     res.json(draft);
   } catch (error) {
     console.error("Error updating draft:", error);
@@ -70,8 +70,8 @@ router.post("/:id/publish", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    const article = await draftsDao.publishDraft(draftId, userId);
+
+    const article = await draftsDao.publishDraft(userId, draftId);
     res.json(article);
   } catch (error) {
     console.error("Error publishing draft:", error);
@@ -113,8 +113,8 @@ router.get("/:id", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    const draft = await draftsDao.getDraftById(draftId, userId);
+
+    const draft = await draftsDao.getDraftById(userId, draftId);
     res.json(draft);
   } catch (error) {
     console.error("Error fetching draft:", error);
@@ -132,8 +132,8 @@ router.delete("/:id", authRequired, async (req, res) => {
   try {
     const draftId = req.params.id;
     const userId = req.user.id;
-    
-    await draftsDao.deleteDraft(draftId, userId);
+
+    await draftsDao.deleteDraft(userId, draftId);
     res.json({ message: "草稿已删除" });
   } catch (error) {
     console.error("Error deleting draft:", error);

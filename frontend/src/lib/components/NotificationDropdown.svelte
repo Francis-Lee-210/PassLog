@@ -72,7 +72,7 @@
       const unreadCountResponse = await http.get(urls.notifications.unreadCount);
       unreadCount = unreadCountResponse.count || 0;
     } catch (err) {
-      console.warn('获取通知失败:', err);
+      console.warn('Failed to fetch notifications:', err);
     } finally {
       isFetching = false;
     }
@@ -90,7 +90,7 @@
         unreadCount = Math.max(0, unreadCount - 1);
       }
     } catch (err) {
-      console.warn('标记已读失败:', err);
+      console.warn('Failed to mark as read:', err);
     }
   }
   
@@ -108,7 +108,7 @@
       });
       unreadCount = 0;
     } catch (err) {
-      console.warn('标记全部已读失败:', err);
+      console.warn('Failed to mark all as read:', err);
     } finally {
       isMarkingAllRead = false;
     }
@@ -117,19 +117,17 @@
   // 跳转到相关内容
   function navigateToRelated(notification, event) {
     event.stopPropagation();
-    
+
     if (!notification.is_read) {
       markAsRead(notification.notification_id);
     }
-    
+
     // 关闭下拉菜单
     closeDropdown();
-    
-    // 跳转
-    if (notification.related_type === 'article' || notification.type === 'article_like') {
-      goto(`/articles/${notification.related_id || notification.article_id}`);
-    } else if (notification.related_type === 'comment') {
-      goto(`/articles/${notification.article_id}#comment-${notification.related_id}`);
+
+    // 跳转到ArticleDetailPage
+    if (notification.article_id) {
+      goto(`/ArticleDetails?id=${notification.article_id}`);
     }
   }
   
@@ -148,12 +146,12 @@
     const diffInMins = Math.floor(diffInMs / 60000);
     const diffInHours = Math.floor(diffInMs / 3600000);
     const diffInDays = Math.floor(diffInMs / 86400000);
-    
-    if (diffInMins < 1) return '刚刚';
-    if (diffInMins < 60) return `${diffInMins}分钟前`;
-    if (diffInHours < 24) return `${diffInHours}小时前`;
-    if (diffInDays < 30) return `${diffInDays}天前`;
-    
+
+    if (diffInMins < 1) return 'Just now';
+    if (diffInMins < 60) return `${diffInMins} min ago`;
+    if (diffInHours < 24) return `${diffInHours} hr ago`;
+    if (diffInDays < 30) return `${diffInDays} d ago`;
+
     return date.toLocaleDateString();
   }
   
@@ -192,13 +190,16 @@
   });
 </script>
 
-<button 
+<button
   class="notification-button"
   on:click={toggleDropdown}
   aria-expanded={isOpen}
-  aria-label="通知菜单"
-> 
-  <span class="notification-icon">🔔</span>
+  aria-label="Notification menu"
+>
+  <svg class="notification-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+  </svg>
   {#if unreadCount > 0}
     <span class="unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
   {/if}
@@ -207,25 +208,25 @@
 {#if isOpen}
   <div class="notification-dropdown" role="menu">
     <div class="dropdown-header" role="heading" aria-level="3">
-      <h3>通知</h3>
-      <button 
+      <h3>Notifications</h3>
+      <button
         class="mark-all-read-button"
         on:click={markAllAsRead}
         disabled={unreadCount === 0 || isMarkingAllRead}
-        aria-label="标记所有为已读"
+        aria-label="Mark all as read"
       >
-        {isMarkingAllRead ? '处理中...' : '全部已读'}
+        {isMarkingAllRead ? 'Processing...' : 'Mark All Read'}
       </button>
     </div>
-    
+
     <div class="notification-list">
       {#if isFetching}
-        <div class="loading-item">加载中...</div>
+        <div class="loading-item">Loading...</div>
       {:else if notifications.length === 0}
-        <div class="empty-item">暂无通知</div>
+        <div class="empty-item">No notifications</div>
       {:else}
         {#each notifications as notification}
-          <div 
+          <div
             class={`notification-item ${notification.is_read ? 'read' : 'unread'}`}
             role="menuitem"
             on:click={(e) => navigateToRelated(notification, e)}
@@ -238,7 +239,7 @@
           >
             <div class="notification-content">
               <div class="notification-text">
-                <span class="user-name">{notification.username || '未知用户'}</span>
+                <span class="user-name">{notification.username || 'Unknown user'}</span>
                 <span class="notification-type">{getNotificationTypeText(notification.type)}</span>
                 {#if notification.article_title}
                   <span class="article-title">{notification.article_title}</span>
@@ -253,195 +254,272 @@
         {/each}
       {/if}
     </div>
-    
+
     <div class="dropdown-footer">
-      <button 
+      <button
         class="view-all-button"
         on:click={goToNotificationsPage}
-        aria-label="查看所有通知"
+        aria-label="View all notifications"
       >
-        查看所有通知
+        View All Notifications
       </button>
     </div>
   </div>
 {/if}
 
 <style>
+  /* Neobrutalism Style - Match Logout Button */
   .notification-button {
     position: relative;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 5px 10px;
-    font-size: 18px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
+    padding: 0.75em 1em;
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
+    background-color: var(--paper-white, #fff);
+    color: var(--ink-black, #212121);
+    cursor: pointer;
+    transition: all 0.1s ease;
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
-  
+
+  .notification-button:hover {
+    background-color: var(--primary-yellow, #ffd93d);
+    transform: translateY(-2px);
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
+  }
+
+  .notification-button:active {
+    transform: translate(0.15em, 0.15em);
+    box-shadow: none;
+  }
+
   .notification-icon {
-    font-size: 20px;
+    width: 1.2em;
+    height: 1.2em;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  
+
+  /* Red Badge for Unread Count - Keep Red Alert Function */
   .unread-badge {
     position: absolute;
-    top: 0;
-    right: 0;
-    background-color: #ff4757;
-    color: white;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 2px 6px;
-    border-radius: 50%;
-    min-width: 16px;
+    top: -0.3em;
+    right: -0.3em;
+    background-color: var(--accent-red, #ef4444);
+    color: var(--paper-white, #fff);
+    font-size: 0.7em;
+    font-weight: 700;
+    padding: 0.2em 0.5em;
+    border-radius: 999px;
+    min-width: 1.5em;
     text-align: center;
-    line-height: 16px;
+    line-height: 1.2;
+    border: 2px solid var(--ink-black, #212121);
+    box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
-  
+
+  /* Dropdown - Neobrutalism Style */
   .notification-dropdown {
     position: absolute;
     top: 100%;
     right: 0;
     left: auto;
-    margin-top: 5px;
+    margin-top: 0.5em;
     width: 350px;
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    background: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    border-radius: 0.5em;
+    box-shadow: 0.5em 0.5em 0 var(--ink-black, #212121);
     z-index: 1000;
-    /* 使用CSS变量在JavaScript中动态设置安全位置 */
     transform: translateX(var(--dropdown-adjust, 0));
+    animation: dropdownSlideIn 0.2s ease-out;
   }
-  
+
+  @keyframes dropdownSlideIn {
+    from {
+      opacity: 0;
+      transform: translateX(var(--dropdown-adjust, 0)) translateY(-0.5em);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(var(--dropdown-adjust, 0)) translateY(0);
+    }
+  }
+
   .dropdown-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 15px;
-    border-bottom: 1px solid #eee;
+    padding: 1em 1.2em;
+    border-bottom: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
+    background-color: var(--primary-yellow, #ffd93d);
   }
-  
+
   .dropdown-header h3 {
     margin: 0;
-    font-size: 16px;
-    color: #333;
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
-  
+
   .mark-all-read-button {
-    background: none;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 12px;
+    background: var(--paper-white, #fff);
+    border: var(--border-stroke, 0.1em) solid var(--ink-black, #212121);
+    border-radius: 0.3em;
+    padding: 0.4em 0.8em;
+    font-size: 0.75em;
+    font-weight: 700;
     cursor: pointer;
-    color: #666;
+    color: var(--ink-black, #212121);
+    transition: all 0.1s ease;
+    box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
   }
-  
+
   .mark-all-read-button:hover:not(:disabled) {
-    background-color: #f5f5f5;
+    background-color: var(--accent-blue, #3498db);
+    color: var(--paper-white, #fff);
+    transform: translateY(-1px);
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
   }
-  
+
+  .mark-all-read-button:active:not(:disabled) {
+    transform: translate(0.1em, 0.1em);
+    box-shadow: none;
+  }
+
   .mark-all-read-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
-  
+
   .notification-list {
     max-height: 400px;
     overflow-y: auto;
   }
-  
+
   .notification-item {
-    padding: 12px 15px;
-    border-bottom: 1px solid #f5f5f5;
+    padding: 1em 1.2em;
+    border-bottom: var(--border-stroke, 0.1em) solid #e5e7eb;
     cursor: pointer;
+    transition: all 0.1s ease;
   }
-  
+
   .notification-item:hover {
-    background-color: #f9f9f9;
+    background-color: #f9fafb;
+    transform: translateX(0.2em);
   }
-  
+
+  /* Red Background for Unread Items */
   .notification-item.unread {
-    background-color: #e3f2fd;
+    background-color: #ffebee;
+    border-left: 0.3em solid var(--accent-red, #ef4444);
   }
-  
+
   .notification-item:last-child {
     border-bottom: none;
   }
-  
+
   .notification-content {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.4em;
   }
-  
+
   .notification-text {
-    font-size: 14px;
+    font-size: 0.9em;
     line-height: 1.4;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    gap: 0.3em;
   }
-  
+
   .user-name, .article-title {
-    font-weight: bold;
-    color: #333;
-    margin-right: 5px;
+    font-weight: 700;
+    color: var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
-  
+
   .notification-type {
-    color: #666;
-    margin-right: 5px;
+    color: #6b7280;
+    font-weight: 600;
   }
-  
+
   .notification-preview {
-    font-size: 12px;
-    color: #666;
+    font-size: 0.85em;
+    color: #6b7280;
     white-space: normal;
     word-wrap: break-word;
-    line-height: 1.3;
+    line-height: 1.4;
     max-width: 100%;
-    padding: 4px 0;
+    padding: 0.3em 0;
   }
-  
+
   .notification-time {
-    font-size: 11px;
-    color: #aaa;
+    font-size: 0.75em;
+    color: #9ca3af;
+    font-weight: 600;
   }
-  
+
   .loading-item, .empty-item {
-    padding: 20px 15px;
+    padding: 2em 1.2em;
     text-align: center;
-    color: #999;
-    font-size: 14px;
+    color: #9ca3af;
+    font-size: 0.9em;
+    font-weight: 600;
   }
-  
+
   .dropdown-footer {
-    padding: 10px 15px;
-    border-top: 1px solid #eee;
+    padding: 0.8em 1.2em;
+    border-top: var(--border-stroke, 0.15em) solid var(--ink-black, #212121);
     text-align: center;
+    background-color: #f9fafb;
   }
-  
+
   .view-all-button {
-    background: none;
-    border: none;
-    color: #2196F3;
+    background: var(--accent-blue, #3498db);
+    border: var(--border-stroke, 0.1em) solid var(--ink-black, #212121);
+    border-radius: 0.3em;
+    color: var(--paper-white, #fff);
     cursor: pointer;
-    font-size: 14px;
-    padding: 5px;
+    font-size: 0.85em;
+    font-weight: 700;
+    padding: 0.6em 1.2em;
+    transition: all 0.1s ease;
+    box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
-  
+
   .view-all-button:hover {
-    text-decoration: underline;
+    background-color: var(--accent-red, #ef4444);
+    transform: translateY(-2px);
+    box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
   }
-  
-  /* 确保菜单在小屏幕上也能正常显示 */
+
+  .view-all-button:active {
+    transform: translate(0.15em, 0.15em);
+    box-shadow: none;
+  }
+
+  /* Responsive Design */
   @media (max-width: 480px) {
     .notification-dropdown {
-      width: 280px;
-      right: auto;
-      left: 50%;
-      transform: translateX(-50%);
+      width: 90vw;
+      max-width: 350px;
+      right: 50%;
+      transform: translateX(50%);
     }
   }
 </style>

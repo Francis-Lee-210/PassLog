@@ -40,8 +40,8 @@ app.use(
 );
 app.use(express.json());
 app.use(express.static("public"));
-// 使用绝对路径确保正确指向uploads目录
-const uploadsPath = path.join(__dirname, "uploads");
+// 使用绝对路径确保正确指向uploads目录（在backend根目录，不是src目录）
+const uploadsPath = path.join(__dirname, "..", "uploads");
 app.use("/uploads", express.static(uploadsPath));
 
 // 图片上传路由（用于TinyMCE编辑器）
@@ -49,7 +49,7 @@ import multer from "multer";
 import fs from "fs";
 import { authRequired } from "./middleware/auth.js";
 
-const uploadDir = path.join(__dirname, "uploads");
+const uploadDir = path.join(__dirname, "..", "uploads");
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
