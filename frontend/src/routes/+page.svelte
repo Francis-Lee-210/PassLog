@@ -96,7 +96,7 @@ $IMAGE -->
     font-size: 4rem;;
     margin: 2rem 0;
     line-height: 1.3;
-    color: #3d3d3d;
+    color: #D7D7D9;
     font-family: 'Rock Salt', cursive;
     font-weight: 800;
     font-style: normal;

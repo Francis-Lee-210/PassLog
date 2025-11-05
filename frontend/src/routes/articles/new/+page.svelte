@@ -1,6 +1,7 @@
 <!-- 新建文章页面：标题输入、头图选择、富文本编辑器、发布与反馈 -->
 <script>
   import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
   import TinyEditor from "$lib/components/TinyEditor.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
@@ -303,8 +304,17 @@
       <p class="page_subtitle">Share your thoughts with the world</p>
     </header>
 
-    <!-- 文章创建表单 -->
-    <div class="article_form">
+    <!-- 登录保护提示 -->
+    {#if loginError}
+      <div class="error-container">
+        <div class="error-card">
+          <p class="error-message">Please Login To Write Your Own</p>
+        </div>
+        <button class="login-button" on:click={() => goto('/')}>Go to Login</button>
+      </div>
+    {:else}
+      <!-- 文章创建表单 -->
+      <div class="article_form">
       <!-- 标题输入区域 -->
       <div class="form_section">
         <label for="title" class="form_label">Article Title</label>
@@ -472,10 +482,13 @@
         </button>
       </div>
     </div>
+    {/if}
   </div>
 </div>
 
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap');
+
   .page_container {
     min-height: calc(100vh - 80px);
     width: 100%;
@@ -934,6 +947,74 @@
   .required_asterisk {
     color: #dc2626;
     font-weight: 700;
+  }
+
+  /* Error State / Login Protection */
+  .error-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
+    padding: 3rem;
+    gap: 2rem;
+    z-index: 9999;
+  }
+
+  .error-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .error-message {
+    font-size: 2.5em;
+    text-align: center;
+    margin: 0;
+    padding: 0.5em 1em;
+    background-color: var(--paper-white);
+    color: var(--accent-red);
+    border: var(--border-stroke, 0.2em) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    font-family: 'Rock Salt', cursive;
+    font-weight: 700;
+    animation: shake 0.5s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+  }
+
+  .login-button {
+    cursor: pointer;
+    margin-top: 20px;
+    padding: 0.8rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    background: var(--accent-blue);
+    border: 2px solid var(--ink-black);
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 0 var(--ink-black);
+    transition: all 0.2s ease;
+  }
+
+  .login-button:hover {
+    background: var(--accent-red);
+    transform: translateY(-2px);
+  }
+
+  .login-button:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--ink-black);
   }
 
   /* 响应式设计 */

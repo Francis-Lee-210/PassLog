@@ -21,15 +21,26 @@ public class AdminApp extends JFrame {
         setSize(800, 600);   // 设置窗口大小为 800x600 像素
         setLocationRelativeTo(null);   // 设置窗口居中显示
         initUI();   // 初始化用户界面
-        setVisible(true);   // 设置窗口可见 
+        setVisible(true);   // 设置窗口可见
     }
 
     //界面初始化
     private void initUI() {
         // 顶部面板 - 登录区域
-        JPanel topPanel = new JPanel(); 
+        JPanel topPanel = new JPanel();
         topPanel.add(new JLabel("Username:"));
         usernameField = new JTextField(10);
+
+        // 防止文本框在获得焦点时自动选中全部内容（macOS/Aqua LnF 常见行为）
+        usernameField.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                // 清除选择，并将光标放到文本末尾
+                usernameField.select(0, 0);
+                usernameField.setCaretPosition(usernameField.getText().length());
+            }
+        });
+
         topPanel.add(usernameField);
 
         topPanel.add(new JLabel("Password:"));
@@ -47,6 +58,7 @@ public class AdminApp extends JFrame {
         // 中央区域 - 用户表格和头像面板
         tableModel = new UserTableModel();
         userTable = new JTable(tableModel);  // JTable 不直接接收 List<User> ，它依赖AbstractTableModel来获取数据和列配置
+        userTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); // 仅允许单选
         avatarPanel = new AvatarPanel();
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
@@ -78,7 +90,7 @@ public class AdminApp extends JFrame {
                 tableModel.setUsers(users);
                 loginBtn.setEnabled(false);
                 logoutBtn.setEnabled(true);
-                deleteBtn.setEnabled(true);
+                deleteBtn.setEnabled(false);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Login success but failed to load users");
                 // 失败时自动登出：清空token并重置UI
@@ -91,7 +103,7 @@ public class AdminApp extends JFrame {
         }
     }
 
-     // 登出事件处理
+    // 登出事件处理
     private void onLogout(ActionEvent e) {
         API.logout();
         tableModel.setUsers(List.of());
@@ -99,9 +111,11 @@ public class AdminApp extends JFrame {
         loginBtn.setEnabled(true);
         logoutBtn.setEnabled(false);
         deleteBtn.setEnabled(false);
+        // 清除整个窗口的焦点拥有者，让界面上看起来没有任何控件被选中
+        clearFocusOwner();
     }
 
-     // 删除用户事件处理
+    // 删除用户事件处理
     private void onDelete(ActionEvent e) {
         int row = userTable.getSelectedRow();
         if (row >= 0) {
@@ -111,6 +125,10 @@ public class AdminApp extends JFrame {
                     // 如果未来启用排序：int modelRow = userTable.convertRowIndexToModel(row);
                     tableModel.removeUserAt(row);
                     avatarPanel.displayUser(null);
+                    userTable.clearSelection();     // 清除选中行
+                    deleteBtn.setEnabled(false);    // 删除后禁用按钮
+                    // 删除后清除焦点，避免任何控件被选中显示
+                    clearFocusOwner();
                 }
             }
         }
@@ -118,11 +136,20 @@ public class AdminApp extends JFrame {
 
     // 用户选择事件处理：用户在table中选择不同行，右侧头像更新
     private void onUserSelect() {
+        deleteBtn.setEnabled(userTable.getSelectedRowCount() == 1); // 仅当选中一行时可用
         int row = userTable.getSelectedRow();
-        avatarPanel.displayUser(tableModel.getUserAt(row));
+        if (row >= 0) {
+            avatarPanel.displayUser(tableModel.getUserAt(row));
+        } else {
+            avatarPanel.displayUser(null);
+        }
     }
 
-    // public static void main(String[] args) {
-    //     SwingUtilities.invokeLater(AdminApp::new);
-    // }
+    // 帮助方法：清除当前窗口的焦点拥有者
+    private void clearFocusOwner() {
+        SwingUtilities.invokeLater(() ->
+                KeyboardFocusManager.getCurrentKeyboardFocusManager().clearGlobalFocusOwner()
+        );
+    }
+
 }

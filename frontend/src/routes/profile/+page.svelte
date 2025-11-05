@@ -995,13 +995,6 @@
     line-height: 1.6;
   }
 
-  .item_likes {
-    margin: 0;
-    color: var(--accent-red);
-    font-weight: 700;
-    font-size: 1rem;
-  }
-
   /* Stats Row - Like and Comment */
   .stats_row {
     display: flex;
@@ -1089,25 +1082,6 @@
   .user-avatar:hover {
     transform: scale(1.05);
     box-shadow: 0.4em 0.4em 0 var(--ink-black);
-  }
-
-  .avatar-placeholder {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    background-color: var(--primary-yellow);
-    border: var(--border-stroke) solid var(--ink-black);
-    box-shadow: 0.3em 0.3em 0 var(--ink-black);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .avatar-initial {
-    font-size: 2rem;
-    color: var(--ink-black);
-    font-weight: 700;
-    font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   }
 
   /* User Info Section */
@@ -1461,8 +1435,7 @@
       font-size: 1.1em;
     }
 
-    .user-avatar,
-    .avatar-placeholder {
+    .user-avatar {
       width: 80px;
       height: 80px;
     }

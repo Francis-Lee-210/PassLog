@@ -235,7 +235,7 @@
   .page_title {
     font-size: 3em;
     font-weight: bold;
-    color: var(--ink-black);
+    color: white;
     margin: 0 0 0.5em 0;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -243,7 +243,7 @@
 
   .page_subtitle {
     font-size: 1.2em;
-    color: var(--ink-black);
+    color: white;
     margin: 0;
     opacity: 0.8;
   }

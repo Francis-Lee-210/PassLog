@@ -360,6 +360,7 @@
 
   .login-button {
     cursor: pointer;
+    margin-top: 20px;
     padding: 0.8rem 2rem;
     font-size: 1rem;
     font-weight: 600;
@@ -389,9 +390,10 @@
     justify-content: center;
     min-height: 400px;
     gap: 1.5rem;
-    font-size: 1.3em;
+    font-size: 4em;
     color: white;
     opacity: 0.7;
+    font-family: 'Rock Salt', cursive;
   }
 
   .browse-button {

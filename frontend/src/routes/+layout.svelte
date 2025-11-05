@@ -1,6 +1,7 @@
 <script>
   import "$lib/css/app.css";
   import SettingSidebar from "$lib/components/settings/SettingSidebar.svelte";
+  import NotificationDropdown from "$lib/components/NotificationDropdown.svelte";
 
   import { page } from "$app/stores";
   $: path = $page.url.pathname;
@@ -132,6 +133,11 @@
         </svg>
         <span>Profile</span>
       </a>
+
+      <!-- Notification Dropdown -->
+      <div class="notification-wrapper">
+        <NotificationDropdown />
+      </div>
     </div>
   </div>
 </nav>
@@ -152,12 +158,24 @@
 </footer> -->
 
 <style>
+  :global(html) {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
   :global(body) {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
     font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    background: #F2F4F3;
+    background: linear-gradient(135deg, var(--login-button-purple), var(--signup-button-red));
+    background-attachment: fixed;
     min-height: 100vh;
+  }
+
+  :global(*) {
+    box-sizing: border-box;
   }
 
   main {
@@ -170,7 +188,6 @@
     margin-top: 80px;
     position: relative;
     z-index: 1;
-    box-sizing: border-box;
     transition: all 0.3s ease-in-out;
   }
 
@@ -186,6 +203,7 @@
     top: 0;
     left: 0;
     right: 0;
+    width: 100%;
     height: 80px;
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px) saturate(180%);
@@ -202,18 +220,20 @@
   }
 
   .navbar__container {
-    max-width: 1200px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
     height: 100%;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 2rem;
+    padding: 0 1rem;
   }
 
   .navbar__brand {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
+    justify-self: start;
   }
 
   .brand__link {
@@ -222,6 +242,7 @@
     font-weight: bold;
     font-size: 1.5rem;
     transition: all 0.3s ease;
+    white-space: nowrap;
   }
 
   .brand__link:hover {
@@ -236,19 +257,51 @@
     background-clip: text;
     font-weight: 800;
     letter-spacing: 1px;
+    white-space: nowrap;
   }
 
   .navbar__menu {
     display: flex;
     align-items: center;
-    gap: 2rem;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: nowrap;
+    grid-column: 2;
+  }
+
+  .notification-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Remove shadow from notification button in navbar and disable transform */
+  .notification-wrapper :global(.notification-button) {
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .notification-wrapper :global(.notification-button:hover) {
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .notification-wrapper :global(.notification-button:active) {
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  /* Increase z-index for dropdown */
+  .notification-wrapper :global(.notification-dropdown) {
+    z-index: 1100 !important;
   }
 
   .nav__link {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1.25rem;
+    padding: 0.75rem 1rem;
     text-decoration: none;
     color: #666;
     font-weight: 500;
@@ -256,6 +309,12 @@
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nav__link span {
+    white-space: nowrap;
   }
 
   .nav__link::before {
@@ -276,7 +335,6 @@
   .nav__link:hover {
     background: var(--login-button-purple);
     color: white;
-    transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
   }
 
@@ -295,6 +353,7 @@
     width: 20px;
     height: 20px;
     stroke-width: 2;
+    flex-shrink: 0;
   }
 
   .nav__link--disabled {
