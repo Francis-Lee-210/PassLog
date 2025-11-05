@@ -23,6 +23,9 @@ router.use("/notifications", notificationsRouter);
 import tagsRouter from "./api-tags.js";
 router.use("/tags", tagsRouter);
 
+import tagArticlesRouter from "./api-tag-articles.js";
+router.use("/articles", tagArticlesRouter);
+
 import favoritesRouter from "./api-favorites.js";
 router.use("/favorites", favoritesRouter);
 

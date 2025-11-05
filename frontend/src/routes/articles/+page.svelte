@@ -1,11 +1,13 @@
 <script>
   import { onMount } from "svelte";
-  import { goto } from "$app/navigation";
+  import { goto, afterNavigate } from "$app/navigation";
   import { makeClient } from "$lib/js/http.js";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：环境变量API基地址
   import LoginPrompt from "$lib/components/LoginPrompt.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
+  import { page } from "$app/stores"; // 新增：读取URL查询参数
+  import TagsFilter from "$lib/components/TagsFilter.svelte";
 
   const http = makeClient();
 
@@ -29,11 +31,84 @@
     }
   }
 
+  // 新增：标签列表与名称->ID映射
+  let allTags = [];
+  let tagNameToId = new Map();  // 通过标签名找到tag_id
+  const normalizeName = (name) => String(name || '').trim().toLowerCase(); //标签去掉首位空格并转为全小写
+
+  //加载标签列表
+  async function loadTags() {
+    try {
+      const list = await http.get(urls.tags.list);
+      allTags = Array.isArray(list) ? list : [];
+      tagNameToId = new Map(allTags.map(t => [normalizeName(t.tag_name), t.tag_id]));
+    } catch (e) {
+      console.error('Load tags failed:', e);
+      allTags = [];
+      tagNameToId = new Map();
+    }
+  }
+
+
+  let selectedTagIds = []; // 新增：当前选中的标签ID列表
+  let hasInitialized = false; // 新增：避免首屏重复加载
+
+  // 新增：从 URL 解析 tagIds/tagId
+  function getTagIdsFromUrl() {
+    const sp = $page.url.searchParams;
+    const tagIdsParam = sp.get("tagIds");
+    if (tagIdsParam) {
+      return tagIdsParam
+        .split(",")
+        .map((x) => parseInt(x))
+        .filter((id) => !isNaN(id));
+    }
+    const one = sp.get("tagId");
+    const id = one ? parseInt(one) : NaN;
+    return !isNaN(id) ? [id] : [];
+  }
+
+  // 新增：同步 TagFilter 选中状态
+  function syncSelectedFromUrl() {
+    selectedTagIds = getTagIdsFromUrl();
+  }
+
   async function loadArticles() {
     loading = true;
     try {
-      const listUrl = urls.articles.list({ q: search, sortBy, my: myOnly }); // 保留传参my
-      const data = await http.get(listUrl);
+      // 新增：优先使用组件选中的多标签进行过滤；为空时回退到URL参数或不筛选
+      const fromComponent = selectedTagIds && selectedTagIds.length > 0 ? selectedTagIds : [];
+
+      // 兼容：如存在 URL 中的 tagIds/tagId，作为回退（非必需，可保留）
+      let fromUrl = [];
+      if (fromComponent.length === 0) {
+        const tagIdsParam = $page.url.searchParams.get("tagIds");
+        if (tagIdsParam) {
+          fromUrl = tagIdsParam
+            .split(",")
+            .map((x) => parseInt(x))
+            .filter((id) => !isNaN(id));
+        } else {
+          const tagIdParam = $page.url.searchParams.get("tagId");
+          const one = tagIdParam ? parseInt(tagIdParam) : null;
+          if (one && !isNaN(one)) fromUrl = [one];
+        }
+      }
+
+      const useTagIds = fromComponent.length > 0 ? fromComponent : fromUrl;
+
+      let data;
+      if (useTagIds.length > 0) {
+        // 多标签筛选：在过滤的范围内继续按搜索关键字 q 和 sortBy 排序
+        data = await http.get(
+          urls.tags.searchArticles({ q: search, tagIds: useTagIds, sortBy, limit: 100, offset: 0 })
+        );
+      } else {
+        // 无标签筛选：使用原有文章列表接口
+        const listUrl = urls.articles.list({ q: search, sortBy, my: myOnly });
+        data = await http.get(listUrl);
+      }
+
       let items = Array.isArray(data) ? data : [];
 
       // 新增：列表摘要显示（去HTML标签避免<img=,src=>等残缺标签）
@@ -62,9 +137,23 @@
     }
   }
 
-  onMount(() => {
-    user = getCurrentUser(); // 新增：加载时解析用户
-    loadArticles();
+  onMount(async () => {
+    user = getCurrentUser();
+    await loadTags();     // 先加载标签供过滤组件使用
+    // 新增：首屏同步 TagFilter 选中状态
+    syncSelectedFromUrl();
+    if (!hasInitialized) {
+      hasInitialized = true;
+      await loadArticles(); // 首次加载一次
+    }
+  });
+
+  // 新增：当路由（含查询参数）变化时自动刷新文章列表，并同步 TagFilter 状态
+  afterNavigate(() => {
+    if (hasInitialized) {
+      syncSelectedFromUrl();
+      loadArticles(); // 仅在初始化后响应导航变化
+    }
   });
 
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
@@ -92,6 +181,15 @@
 <svelte:head><title>Articles</title></svelte:head>
 
 <h1>All Articles</h1>
+<TagsFilter
+  tags={allTags}
+  bind:selected={selectedTagIds}
+  on:change={() => {
+    // 新增：更新 URL，使 TagFilter 的选择具备深链接
+    const qs = selectedTagIds.length > 0 ? `?tagIds=${selectedTagIds.join(",")}` : "";
+    goto(`/articles${qs}`);
+  }}
+/>
 
 <div class="controls">
   <input type="text" bind:value={search} placeholder="Search articles..." />
@@ -131,7 +229,7 @@
         favorites_count: art.favorites_count || art.favorites || 0,
         username: art.username,
         user_id: art.user_id,
-        avatar_url: art.avatar_url
+        avatar_url: art.profile_pic_url
       }} />
     {/each}
   </div>

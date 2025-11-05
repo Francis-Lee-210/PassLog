@@ -24,6 +24,8 @@ const urls = {
     create: `${API}/articles`,
     update: (id) => `${API}/articles/${id}`,
     remove: (id) => `${API}/articles/${id}`,
+    getTags: (id) => `/api/articles/${encodeURIComponent(id)}/tags`,
+    setTags: (id) => `/api/articles/${encodeURIComponent(id)}/tags`,
   },
   comments: {
     list: (articleId) => `${API}/articles/${articleId}/comments`,
@@ -65,6 +67,14 @@ const urls = {
     my: ({ sortBy = 'date', limit = 10, offset = 0 } = {}) =>
       `${API}/favorites/my?sortBy=${encodeURIComponent(sortBy)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
     count: (id) => `${API}/favorites/articles/${id}/count`
+  },
+  // 新增：tags标签
+  tags: {
+    list: `${API}/tags`,
+    articleTags: (articleId) => `${API}/articles/${articleId}/tags`,
+    searchArticles: ({ q = '', tagIds = [], sortBy = 'date', limit = 100, offset = 0 } = {}) =>
+      `${API}/tags/articles?q=${encodeURIComponent(q)}&tagIds=${encodeURIComponent(tagIds.join(','))}&sortBy=${encodeURIComponent(sortBy)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
+    byIdArticles: (id) => `${API}/tags/${id}/articles` // 新增：单标签筛选文章端口
   }
 };
 

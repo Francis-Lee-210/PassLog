@@ -1,13 +1,14 @@
 <!-- 新建文章页面：标题输入、头图选择、富文本编辑器、发布与反馈 -->
 <script>
+  import { onMount } from "svelte";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
   import TinyEditor from "$lib/components/TinyEditor.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.create 等）
+  import TagsFilter from "$lib/components/TagsFilter.svelte";
   import urls from "$lib/js/api-urls.js";
-  import { PUBLIC_API_BASE_URL } from "$env/static/public"; // 新增：构建图片完整URL
-  import { onMount } from "svelte";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
 
   const http = makeClient(); // 创建带授权的 HTTP 客户端实例
 
@@ -27,6 +28,19 @@
   let draftsError = "";
   let savingDraft = false;
   let currentDraftId = null; // 当前编辑绑定的草稿ID（首次保存后会赋值）
+
+  // 标签状态
+  let allTags = [];
+  let selectedTagIds = [];
+
+  async function loadAllTags() {
+    try {
+      const tags = await http.get(urls.tags.list);
+      allTags = Array.isArray(tags) ? tags : [];
+    } catch (e) {
+      console.error("加载标签列表失败:", e);
+    }
+  }
 
   // 新增：解析本地token得到当前用户
   function getCurrentUser() {
@@ -161,6 +175,8 @@
       }
       // 用户已登录，加载草稿列表
       await loadDrafts();
+      // 加载标签列表
+      await loadAllTags();
     } catch (e) {
       console.error("初始化失败:", e);
     }
@@ -190,6 +206,8 @@
         headerUrl = up.url || "";
       }
 
+      let newId = null;
+
       // 步骤2：检查是否编辑现有草稿
       if (currentDraftId) {
         // 发布草稿前更新内容和头图
@@ -202,15 +220,21 @@
         }
         // 发布草稿 (is_draft: 1 -> 0)
         await http.post(urls.drafts.publish(currentDraftId));
+        newId = currentDraftId;
       } else {
         // 创建新文章（只传 title/content，is_draft = 0 by default）
         const created = await http.post(urls.articles.create, { title, content });
-        const newId = created?.article?.id;
+        newId = created?.article?.id || created?.article?.article_id || created?.id;
 
         // 如果有头图 URL，立即 PUT 更新 header_image
         if (newId && headerUrl) {
           await http.put(urls.articles.update(newId), { title, content, header_image: headerUrl });
         }
+      }
+
+      // 设置标签（创建成功后）
+      if (newId && Array.isArray(selectedTagIds) && selectedTagIds.length > 0) {
+        await http.post(urls.articles.setTags(newId), { tagIds: selectedTagIds });
       }
 
       window.location.href = "/articles/my";
@@ -340,6 +364,14 @@
         >
           Insert Image into Content
         </button>
+      </div>
+
+      <!-- 标签选择 -->
+      <div class="form_section tags_section">
+        <label class="form_label">Tags (Optional)</label>
+        <div class="tags_filter_wrapper">
+          <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false} />
+        </div>
       </div>
 
       <!-- 草稿箱 -->
@@ -703,6 +735,18 @@
     border-color: var(--login-button-purple);
     background: #f9fafb;
     transform: translateY(-1px);
+  }
+
+  /* 标签选择区域 */
+  .tags_section {
+    margin-bottom: 2rem;
+  }
+
+  .tags_filter_wrapper {
+    padding: 1rem;
+    background: #f9fafb;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
   }
 
   /* 草稿箱区域 */

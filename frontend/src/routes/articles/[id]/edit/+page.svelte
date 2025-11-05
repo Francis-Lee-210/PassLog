@@ -5,6 +5,8 @@
   import { goto } from "$app/navigation";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
   import TinyEditor from "$lib/components/TinyEditor.svelte";
+  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
+  import TagsFilter from "$lib/components/TagsFilter.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.update 等）
@@ -13,7 +15,7 @@
 
   const http = makeClient(); // 创建带授权的 HTTP 客户端实例
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
-  
+
   // 确保URL格式正确，避免重复拼接BASE URL
   function getFullUrl(url) {
     if (!url) return '';
@@ -39,6 +41,29 @@
   let error = ""; // 错误提示文案
   let showLoginPrompt = false; // 控制登录提示组件显示
 
+  // 标签状态
+  let allTags = [];
+  let selectedTagIds = [];
+
+  async function loadAllTags() {
+    try {
+      const tags = await http.get(urls.tags.list);
+      allTags = Array.isArray(tags) ? tags : [];
+    } catch (e) {
+      console.error("加载标签列表失败:", e);
+    }
+  }
+
+  async function loadArticleTags() {
+    try {
+      const tags = await http.get(urls.articles.getTags(id));
+      selectedTagIds = Array.isArray(tags) ? tags.map(t => t.tag_id) : [];
+    } catch (e) {
+      console.error("加载文章标签失败:", e);
+      selectedTagIds = [];
+    }
+  }
+
   // 组件挂载时加载现有文章数据
   onMount(async () => {
     try {
@@ -46,6 +71,9 @@
       title = art.title || "";
       content = art.content || "";
       existingHeaderImage = art.header_image ? getFullUrl(art.header_image) : "";
+      // 加载标签列表与文章已有标签
+      await loadAllTags();
+      await loadArticleTags();
     } catch (e) {
       console.error("Load article for edit failed:", e);
       error = e.message || "Failed to load article";
@@ -116,6 +144,11 @@
         content,
         header_image: headerUrl
       });
+
+      // 更新文章的标签
+      if (Array.isArray(selectedTagIds)) {
+        await http.post(urls.articles.setTags(id), { tagIds: selectedTagIds });
+      }
 
       goto(`/ArticleDetails?id=${id}`);
     } catch (e) {
@@ -266,6 +299,14 @@
           </div>
         </div>
 
+        <!-- 标签选择 -->
+        <div class="form_section tags_section">
+          <label class="form_label">Tags (Optional)</label>
+          <div class="tags_filter_wrapper">
+            <TagsFilter tags={allTags} bind:selected={selectedTagIds} compact={true} showAll={false}/>
+          </div>
+        </div>
+
         <!-- 错误提示 -->
         {#if error}
           <div class="error_message">
@@ -308,6 +349,11 @@
       </div>
     </div>
   </div>
+
+  <!-- 登录提示组件：当登录过期时显示 -->
+  {#if showLoginPrompt}
+    <LoginPrompt message="登录已过期，请重新登录" loginUrl="/login?expired=1" />
+  {/if}
 {/if}
 
 <style>
@@ -536,6 +582,18 @@
   .editor_wrapper:focus-within {
     border-color: var(--login-button-purple);
     box-shadow: 0 0 0 3px rgba(100, 77, 255, 0.1);
+  }
+
+  /* 标签选择区域 */
+  .tags_section {
+    margin-bottom: 2rem;
+  }
+
+  .tags_filter_wrapper {
+    padding: 1rem;
+    background: #f9fafb;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
   }
 
   /* 错误消息 */
