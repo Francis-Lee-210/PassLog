@@ -76,6 +76,13 @@ $IMAGE -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap');
 
+  :global(body) {
+    background: linear-gradient(135deg, var(--login-button-purple), var(--signup-button-red));
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+  }
+
   .welcome_container {
     width: 100%;
     margin-top: 150px;

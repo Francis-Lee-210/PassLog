@@ -190,13 +190,27 @@
         headerUrl = up.url || "";
       }
 
-      // 步骤2：创建文章（只传 title/content）
-      const created = await http.post(urls.articles.create, { title, content });
-      const newId = created?.article?.id;
+      // 步骤2：检查是否编辑现有草稿
+      if (currentDraftId) {
+        // 发布草稿前更新内容和头图
+        if (headerUrl || headerPreview) {
+          await http.put(urls.drafts.update(currentDraftId), {
+            title,
+            content,
+            cover_image: headerUrl || headerPreview
+          });
+        }
+        // 发布草稿 (is_draft: 1 -> 0)
+        await http.post(urls.drafts.publish(currentDraftId));
+      } else {
+        // 创建新文章（只传 title/content，is_draft = 0 by default）
+        const created = await http.post(urls.articles.create, { title, content });
+        const newId = created?.article?.id;
 
-      // 步骤3：如果有头图 URL，立即 PUT 更新 header_image
-      if (newId && headerUrl) {
-        await http.put(urls.articles.update(newId), { title, content, header_image: headerUrl });
+        // 如果有头图 URL，立即 PUT 更新 header_image
+        if (newId && headerUrl) {
+          await http.put(urls.articles.update(newId), { title, content, header_image: headerUrl });
+        }
       }
 
       window.location.href = "/articles/my";

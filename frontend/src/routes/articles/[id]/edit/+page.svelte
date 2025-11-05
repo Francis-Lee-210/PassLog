@@ -2,6 +2,7 @@
 <script>
   import { onMount } from "svelte";
   import { page } from "$app/stores";
+  import { goto } from "$app/navigation";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
   import TinyEditor from "$lib/components/TinyEditor.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
@@ -116,7 +117,7 @@
         header_image: headerUrl
       });
 
-      window.location.href = `/articles/${id}`;
+      goto(`/ArticleDetails?id=${id}`);
     } catch (e) {
       // 异常情况：显示错误提示
       if (e.status === 401) {
@@ -164,7 +165,7 @@
 
   // 取消编辑，返回文章详情页
   function cancel() {
-    window.location.href = `/articles/${id}`;
+    goto(`/ArticleDetails?id=${id}`);
   }
 </script>
 
@@ -307,15 +308,6 @@
       </div>
     </div>
   </div>
-  <nav class="page-nav">
-    <a href="/articles">← 返回文章列表</a>
-    <a href="/">首页</a>
-  </nav>
-  
-  <!-- 登录提示组件：当登录过期时显示 -->
-  {#if showLoginPrompt}
-    <LoginPrompt message="登录已过期，请重新登录" loginUrl="/login?expired=1" />
-  {/if}
 {/if}
 
 <style>

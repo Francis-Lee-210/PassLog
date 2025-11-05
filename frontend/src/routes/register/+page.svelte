@@ -102,21 +102,14 @@
   }
   
   // 处理头像上传成功
-  function handleAvatarUploadSuccess(file) {
+  function handleAvatarUploadSuccess(event) {
+    const file = event.detail;
     console.log('Profile picture uploaded successfully:', file.name);
+    console.log('File object:', file);
     avatarFile = file;
     avatarPreview = URL.createObjectURL(file);
     avatarError = '';
     newAvatarFile = file;
-  }
-  
-  // 清除头像选择
-  function clearAvatar() {
-    avatarFile = null;
-    avatarPreview = '';
-    avatarError = '';
-    // 重置文件输入框
-    document.getElementById('avatar').value = '';
   }
   
   // 处理表单验证错误，自动聚焦到第一个错误字段
@@ -406,17 +399,7 @@
             </div>
           {/if}
         </div>
-        
-        <!-- 文件名显示 -->
-        {#if avatarFile}
-          <div class="file-info">
-            Choosen file: {avatarFile.name}
-            <button type="button" class="remove-button" on:click={clearAvatar} disabled={isSubmitting}>
-              Remove
-            </button>
-          </div>
-        {/if}
-        
+
         <!-- 头像错误信息 -->
         {#if avatarError}
           <div class="status-message error">{avatarError}</div>
@@ -606,28 +589,7 @@
     border-radius: 50%;
     border: 2px solid #323232;
   }
-  
-  .file-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 14px;
-  }
-  
-  .remove-button {
-    background-color: #f0f0f0;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  
-  .remove-button:hover {
-    background-color: #e0e0e0;
-  }
-  
+
   .help-text {
     font-size: 13px;
     color: #666;
