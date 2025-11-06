@@ -184,7 +184,9 @@
   <slot />
 </main>
 
-<SettingSidebar bind:isSidebarOpen={sidebarOpen} on:close={closeSidebar} />
+{#if sidebarOpen}
+  <SettingSidebar bind:isSidebarOpen={sidebarOpen} on:close={closeSidebar} />
+{/if}
 
 <style>
   :global(html) {
@@ -473,5 +475,129 @@
     to {
       rotate: 360deg;
     }
+  }
+
+  @media (max-width: 1024px) {
+    .navbar__menu {
+      gap: 0.6rem;
+    }
+
+    .nav__link {
+      padding: 0.6rem 0.8rem;
+      font-size: 0.9rem;
+    }
+
+    .nav__icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .brand__link {
+      font-size: 1.3rem;
+    }
+
+    .button {
+      width: 80px;
+      height: 80px;
+    }
+
+    .button__circle {
+      width: 32px;
+      height: 32px;
+    }
+
+
+  }
+
+  @media (max-width: 768px) {
+    main {
+      margin-top: 70px;
+    }
+
+    .navbar {
+      height: 70px;
+    }
+
+    .navbar__container {
+      padding: 0 0.5rem;
+    }
+
+    .navbar__menu {
+      gap: 0.3rem;
+    }
+
+    .nav__link {
+      padding: 0.5rem;
+      gap: 0;
+    }
+
+    .nav__link span {
+      display: none;
+    }
+
+    .nav__icon {
+      width: 22px;
+      height: 22px;
+    }
+
+    .brand__link {
+      font-size: 1.1rem;
+    }
+
+    .button {
+      width: 70px;
+      height: 70px;
+    }
+
+    .button__circle {
+      width: 28px;
+      height: 28px;
+    }
+
+    .button__text {
+      font-size: 0.6rem;
+    }
+
+    .notification-wrapper {
+      margin-left: 0.3rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .navbar__container {
+      padding: 0 0.3rem;
+    }
+
+    .navbar__menu {
+      gap: 0.2rem;
+    }
+
+    .nav__link {
+      padding: 0.4rem;
+    }
+
+    .nav__icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    .brand__link {
+      font-size: 0.9rem;
+    }
+
+    .button {
+      width: 50px;
+      height: 50px;
+    }
+
+    .button__circle {
+      width: 18px;
+      height: 18px;
+    }
+
+    .button__text {
+      font-size: 1rem;
+    }
+
   }
 </style>

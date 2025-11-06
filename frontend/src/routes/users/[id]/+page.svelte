@@ -1,7 +1,7 @@
 <script>
 export let data;
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
-import ArticleCard from '$lib/components/ArticleCard.svelte';
+import ArticleCard from '$lib/components/others/ArticleCard.svelte';
 
 // 格式化日期函数
 function formatDate(dateString) {

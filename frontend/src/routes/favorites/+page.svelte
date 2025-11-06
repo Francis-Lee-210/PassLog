@@ -20,6 +20,8 @@
   let totalPages = 1;
   let allItems = [];
   let filteredItems = [];
+  let likeStates = {}; // 跟踪点赞状态
+  let favoriteStates = {}; // 跟踪收藏状态
 
   function getCurrentUser() {
     try {
@@ -81,10 +83,16 @@
     updateDisplayedItems();
   }
 
-  function updateDisplayedItems() {
+  async function updateDisplayedItems() {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     items = filteredItems.slice(startIndex, endIndex);
+
+    // 加载当前页文章的状态
+    if (items.length > 0) {
+      await loadAllLikeStates();
+      await loadAllFavoriteStates();
+    }
   }
 
   function handleSearch() {
@@ -96,6 +104,71 @@
     currentPage = page;
     updateDisplayedItems();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 加载单篇文章的点赞状态
+  async function loadLikeStatus(articleId) {
+    if (!user) {
+      const article = items.find(a => a.article_id === articleId);
+      return {
+        liked: false,
+        likes: Math.max(0, article?.likes || 0)
+      };
+    }
+    try {
+      const res = await http.get(urls.likes.status(articleId));
+      return {
+        liked: res.liked || false,
+        likes: Math.max(0, res.likes || 0)
+      };
+    } catch {
+      const article = items.find(a => a.article_id === articleId);
+      return {
+        liked: false,
+        likes: Math.max(0, article?.likes || 0)
+      };
+    }
+  }
+
+  // 加载所有文章的点赞状态
+  async function loadAllLikeStates() {
+    const states = {};
+    for (const article of items) {
+      states[article.article_id] = await loadLikeStatus(article.article_id);
+    }
+    likeStates = states;
+  }
+
+  // 加载单篇文章的收藏状态
+  async function loadFavoriteStatus(articleId) {
+    if (!user) return false;
+    try {
+      const res = await http.get(urls.favorites.status(articleId));
+      return res.favorited || false;
+    } catch {
+      return false;
+    }
+  }
+
+  // 加载所有文章的收藏状态
+  async function loadAllFavoriteStates() {
+    const states = {};
+    for (const article of items) {
+      states[article.article_id] = await loadFavoriteStatus(article.article_id);
+    }
+    favoriteStates = states;
+  }
+
+  // 点赞状态改变回调
+  function handleLikeChange(articleId, newState) {
+    likeStates[articleId] = newState;
+    likeStates = { ...likeStates };
+  }
+
+  // 收藏状态改变回调
+  function handleFavoriteChange(articleId, newState) {
+    favoriteStates[articleId] = newState;
+    favoriteStates = { ...favoriteStates };
   }
 
   async function unfavorite(articleId) {
@@ -111,7 +184,13 @@
     loadFavorites();
   }
 
-  onMount(loadFavorites);
+  onMount(async () => {
+    await loadFavorites();
+    if (items.length > 0) {
+      await loadAllLikeStates();
+      await loadAllFavoriteStates();
+    }
+  });
 
   // Unused function removed - plainExcerpt
 </script>
@@ -179,8 +258,14 @@
               created_at: art.created_at,
               header_image: art.header_image,
               username: art.username,
-              user_id: art.user_id
+              user_id: art.user_id,
+              profile_pic_url: art.profile_pic_url,
+              avatar_url: art.avatar_url
             }}
+            likeState={likeStates[art.article_id]}
+            favoriteState={favoriteStates[art.article_id]}
+            onLikeChange={handleLikeChange}
+            onFavoriteChange={handleFavoriteChange}
             showUnfavoriteButton={true}
             onUnfavorite={unfavorite}
           />

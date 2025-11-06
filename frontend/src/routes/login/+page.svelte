@@ -152,3 +152,188 @@
 </form>
 
 <p>Don't have an account? <a href="/register">Register now</a></p>
+
+<style>
+  :global(main) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 80px);
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #323232;
+    font-size: 2rem;
+  }
+
+  form {
+    width: 100%;
+    max-width: 400px;
+    padding: 30px;
+    background: white;
+    border-radius: 8px;
+    border: 2px solid #323232;
+    box-shadow: 4px 4px #323232;
+  }
+
+  form > div {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #323232;
+    font-size: 16px;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 5px;
+    border: 2px solid #323232;
+    background-color: white;
+    font-size: 16px;
+    color: #323232;
+    box-sizing: border-box;
+  }
+
+  input:focus {
+    border-color: var(--login-button-purple);
+    outline: none;
+  }
+
+  input:disabled {
+    background-color: #f5f5f5;
+    color: #999;
+    cursor: not-allowed;
+  }
+
+  button {
+    width: 100%;
+    height: 45px;
+    border-radius: 5px;
+    border: 2px solid #323232;
+    background-color: var(--login-button-purple);
+    box-shadow: 4px 4px #323232;
+    font-size: 17px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.1s ease;
+  }
+
+  button:hover:not(:disabled) {
+    background-color: #5040e0;
+  }
+
+  button:active:not(:disabled) {
+    box-shadow: 0px 0px #323232;
+    transform: translate(3px, 3px);
+  }
+
+  button:disabled {
+    background-color: #cccccc;
+    color: #666;
+    cursor: not-allowed;
+    box-shadow: 2px 2px #999;
+  }
+
+  p {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 16px;
+    color: #323232;
+  }
+
+  p a {
+    color: var(--login-button-purple);
+    text-decoration: none;
+    font-weight: 600;
+    margin-left: 5px;
+  }
+
+  p a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+    }
+
+    form {
+      max-width: 100%;
+      padding: 20px;
+    }
+
+    label {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    input {
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    button {
+      height: 42px;
+      font-size: 16px;
+    }
+
+    p {
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    :global(main) {
+      padding: 10px;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+    }
+
+    form {
+      padding: 15px;
+      box-shadow: 3px 3px #323232;
+    }
+
+    form > div {
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    input {
+      padding: 8px;
+      font-size: 13px;
+    }
+
+    button {
+      height: 40px;
+      font-size: 15px;
+      box-shadow: 3px 3px #323232;
+    }
+
+    button:active:not(:disabled) {
+      transform: translate(2px, 2px);
+    }
+
+    p {
+      font-size: 13px;
+      margin-top: 15px;
+    }
+  }
+</style>

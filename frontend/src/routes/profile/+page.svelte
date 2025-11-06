@@ -420,18 +420,20 @@
                   {:else}
                     <p class="info-item info-item-empty"><strong>Birthday:</strong> Not set</p>
                   {/if}
-                  {#if user.bio}
-                    <p class="info-item"><strong>Bio:</strong> {user.bio}</p>
-                  {:else}
-                    <p class="info-item info-item-empty"><strong>Bio:</strong> Not set</p>
-                  {/if}
                 </div>
-                <div class="action-buttons-section">
-                  {#if isOwnProfile}
+
+                {#if isOwnProfile}
+                  <!-- Own profile: show both buttons -->
+                  <div class="action-buttons-section">
                     <button type="button" class="edit-button" on:click={startEditing}>Edit Profile</button>
-                  {/if}
-                  <a href="/" class="back-button">Back to Home</a>
-                </div>
+                    <a href="/" class="back-button">Back to Home</a>
+                  </div>
+                {:else}
+                  <!-- Other's profile: show only back button, centered -->
+                  <div class="action-buttons-section single-button">
+                    <a href="/" class="back-button">Back to Home</a>
+                  </div>
+                {/if}
               {/if}
             </div>
           </div>
@@ -663,164 +665,16 @@
     background-color: var(--paper-white);
     border-radius: 0.3em;
   }
-  
-  /* 【可安全修改】操作按钮区域样式 */
-  .action-buttons-section {
-    margin-top: 30px;
-    display: flex;
-    gap: 15px;
-    justify-content: center;
-    align-items: center;
-  }
-  
-  /* 统一按钮基础样式 */
-  .back-button,
-  .edit-button {
-    flex: 0 0 auto;
-    max-width: 150px;
-    min-width: 120px;
-    height: 44px;
-    padding: 12px 16px;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    text-align: center;
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    line-height: 1;
-  }
-  
-  .back-button {
-    background-color: #4CAF50;
-  }
-  
-  .back-button:hover {
-    background-color: #45a049;
-  }
-  
-  .edit-button {
-    background-color: #2196F3;
-  }
-  
-  .edit-button:hover {
-    background-color: #1976D2;
-  }
-  
-  /* 新增：编辑表单样式 */
-  .edit-form {
-    margin-top: 20px;
-  }
-  
-  .form-group {
-    margin-bottom: 15px;
-  }
-  
-  .form-group label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-    color: #555;
-  }
-  
-  .form-input,
-  .form-textarea {
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 14px;
-  }
-  
-  .form-input:focus,
-  .form-textarea:focus {
-    outline: none;
-    border-color: #2196F3;
-    box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
-  }
-  
-  .form-textarea {
-    resize: vertical;
-  }
-  
-  /* 新增：编辑操作按钮样式 */
-  .edit-action-buttons {
-    margin-top: 20px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  
-  .save-button {
-    padding: 8px 16px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  
-  .save-button:hover {
-    background-color: #45a049;
-  }
-  
-  .cancel-button {
-    padding: 8px 16px;
-    background-color: #f44336;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  
-  .cancel-button:hover {
-    background-color: #d32f2f;
-  }
-  
-  /* 新增：保存状态提示样式 */
-  .save-error-message {
-    margin-top: 15px;
-    padding: 10px;
-    background-color: #ffebee;
-    border-left: 4px solid #f44336;
-    color: #c62828;
-    border-radius: 4px;
-  }
-  
-  .save-success-message {
-    margin-top: 15px;
-    padding: 10px;
-    background-color: #e8f5e9;
-    border-left: 4px solid #4CAF50;
-    color: #2e7d32;
-    border-radius: 4px;
-  }
-  
-  /* 确保在编辑模式下头像管理区域有适当的样式 */
-  .edit-form .avatar-management-section {
-    margin-top: 25px;
-    padding-top: 15px;
-    border-top: 1px solid #eee;
-  }
 
   /* Main Wrapper - Gradient Background like ArticleDetailPage */
   .wrapper {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
+    width: 100%;
     min-height: 100vh;
     background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
-    overflow-y: auto;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: calc(80px + 2em) 1em 2em 1em;
+    padding: calc(100px + 2em) 1em 2em 1em;
     box-sizing: border-box;
   }
 
@@ -831,6 +685,7 @@
     flex-direction: column;
     gap: 2em;
     animation: slideInFromTop 0.6s ease-out;
+    margin: 0 auto;
   }
 
   @keyframes slideInFromTop {
@@ -1167,10 +1022,15 @@
   /* Buttons - Neobrutalism Style */
   .action-buttons-section {
     margin-top: 1.5em;
+    text-align: center;
+  }
+
+  /* When there's only one button, ensure perfect centering */
+  .action-buttons-section.single-button {
     display: flex;
-    gap: 1em;
     justify-content: center;
-    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
   }
 
   .back-button,
@@ -1186,12 +1046,19 @@
     font-size: 1em;
     font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
     text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;
+    text-align: center;
     transition: all 0.1s ease;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    margin: 0.5em;
+    vertical-align: middle;
+  }
+
+  /* Single button gets special treatment for perfect centering */
+  .action-buttons-section.single-button .back-button {
+    margin: 0.5em 0;
+    display: block;
   }
 
   .back-button:hover,
@@ -1383,81 +1250,567 @@
     letter-spacing: 0.05em;
   }
 
-  /* Responsive Design */
+  @media (max-width: 1024px) {
+    .wrapper {
+      padding: calc(100px + 1.5em) 1em 1.5em 1em;
+    }
+
+    .profile_container {
+      max-width: 90%;
+    }
+
+    .profile_header {
+      padding: 1.8em;
+    }
+
+    .profile-title {
+      font-size: 1.8em;
+    }
+
+    .username-display {
+      font-size: 1.2em;
+    }
+
+    .user-avatar {
+      width: 90px;
+      height: 90px;
+    }
+
+    .item_title {
+      font-size: 1.2rem;
+    }
+
+    .stat_icon_wrapper {
+      width: 1.8em;
+      height: 1.8em;
+    }
+
+    .stat_count {
+      font-size: 1em;
+    }
+
+    .nav_tab {
+      padding: 0.6em 0.8em;
+      font-size: 0.95em;
+    }
+  }
+
   @media (max-width: 768px) {
     .wrapper {
       padding: calc(80px + 1em) 0.5em 1em 0.5em;
     }
 
+    .profile_container {
+      max-width: 95%;
+    }
+
     .profile_header {
-      padding: 1.5em;
+      padding: 1.2em;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black);
     }
 
     .profile_header_content {
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.2rem;
+      margin-bottom: 0.8rem;
+      align-items: center;
     }
 
     .profile_main_info {
       flex-direction: column;
       align-items: center;
       text-align: center;
+      gap: 1.2rem;
+      width: 100%;
     }
 
     .profile_actions {
       width: 100%;
       justify-content: center;
+      flex-direction: row;
+      gap: 0.5rem;
     }
 
     .avatar-section {
       justify-content: center;
+      width: 100%;
     }
 
     .user-info-section {
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .profile-title {
+      font-size: 1.6em;
+      text-align: center;
+      width: 100%;
+    }
+
+    .username-display {
+      font-size: 1.1em;
+      text-align: center;
+      width: 100%;
+    }
+
+    .user-avatar {
+      width: 85px;
+      height: 85px;
+      box-shadow: 0.25em 0.25em 0 var(--ink-black);
+      margin: 0 auto;
+    }
+
+    .info-details {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .info-item {
+      font-size: 0.9em;
+      padding: 0.4em;
+      text-align: center;
+      width: 100%;
+      max-width: 90%;
+      margin: 0.4em auto;
     }
 
     .action-buttons-section {
-      justify-content: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8em;
+      width: 100%;
+    }
+
+    .back-button,
+    .edit-button {
+      width: 90%;
+      max-width: 300px;
+      margin: 0.3em auto;
+    }
+
+    .profile_bio {
+      padding: 0.8em;
+      box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    }
+
+    .bio_text {
+      font-size: 0.9rem;
     }
 
     .profile_navigation {
-      flex-direction: column;
+      flex-direction: row;
+      gap: 0.3em;
+      padding: 0.4em;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black);
     }
 
     .nav_tab {
-      width: 100%;
+      padding: 0.6em 0.5em;
+      font-size: 0.85em;
     }
 
     .article_list {
       gap: 1rem;
     }
-  }
 
-  @media (max-width: 480px) {
-    .profile-title {
-      font-size: 1.5em;
+    .article_item_card {
+      padding: 1.2rem;
+      box-shadow: 0.25em 0.25em 0 var(--ink-black);
     }
 
-    .username-display {
-      font-size: 1.1em;
+    .item_title {
+      font-size: 1.1rem;
+      margin-bottom: 0.4rem;
     }
 
-    .user-avatar {
-      width: 80px;
-      height: 80px;
+    .item_meta {
+      font-size: 0.85rem;
+      margin-bottom: 0.6rem;
     }
 
-    .back-button,
-    .edit-button,
-    .save-button,
-    .cancel-button {
+    .item_excerpt {
+      font-size: 0.9rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .stats_row {
+      gap: 1.2em;
+      padding-top: 0.8em;
+      margin-top: 0.8em;
+    }
+
+    .stat_icon_wrapper {
+      width: 1.6em;
+      height: 1.6em;
+    }
+
+    .stat_icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .stat_count {
+      font-size: 0.95em;
+    }
+
+    .empty_state {
+      padding: 2rem 1rem;
+      font-size: 1em;
+    }
+
+    .empty_state h3 {
+      font-size: 1.3em;
+    }
+
+    .action_button.logout_button {
+      padding: 0.6em 0.8em;
+      font-size: 0.85em;
+    }
+
+    .edit-form {
       width: 100%;
-      justify-content: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 1.2em;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .form-group label {
+      width: 100%;
+      text-align: center;
+    }
+
+    .form-input,
+    .form-textarea {
+      padding: 0.6em 0.8em;
+      font-size: 0.95em;
+      width: 90%;
+      margin: 0 auto;
     }
 
     .edit-action-buttons {
+      margin-top: 1.5em;
+      gap: 0.8em;
+      width: 100%;
+      display: flex;
       flex-direction: column;
+      align-items: center;
+    }
+
+    .save-button,
+    .cancel-button {
+      width: 90%;
+      max-width: 300px;
+      padding: 0.65em 1.2em;
+      font-size: 0.95em;
+      margin: 0 auto;
+    }
+
+    .avatar-management-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .section-title {
+      text-align: center;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .wrapper {
+      padding: calc(70px + 0.8em) 0.3em 0.8em 0.3em;
+    }
+
+    .profile_container {
+      max-width: 100%;
+      gap: 1.5em;
+    }
+
+    .profile_header {
+      padding: 1em;
+      box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    }
+
+    .profile_header_content {
+      gap: 1rem;
+      margin-bottom: 0.6rem;
+      align-items: center;
+    }
+
+    .profile_main_info {
+      gap: 1rem;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-section {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .user-info-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .profile-title {
+      font-size: 1.4em;
+      margin-bottom: 0.4em;
+      text-align: center;
+      width: 100%;
+    }
+
+    .username-display {
+      font-size: 1em;
+      margin-bottom: 0.8em;
+      text-align: center;
+      width: 100%;
+    }
+
+    .user-avatar {
+      width: 70px;
+      height: 70px;
+      box-shadow: 0.2em 0.2em 0 var(--ink-black);
+      margin: 0 auto;
+    }
+
+    .info-details {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .info-item {
+      font-size: 0.85em;
+      padding: 0.4em;
+      margin: 0.4em auto;
+      text-align: center;
+      width: 100%;
+      max-width: 90%;
+    }
+
+    .action-buttons-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .back-button,
+    .edit-button {
+      width: 90%;
+      max-width: none;
+      padding: 0.6em 1.2em;
+      font-size: 0.9em;
+      margin: 0.3em auto;
+      display: block;
+    }
+
+    .profile_bio {
+      padding: 0.7em;
+      margin-top: 0.8em;
+      box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    }
+
+    .bio_text {
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .profile_navigation {
+      padding: 0.3em;
+      gap: 0.2em;
+      box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    }
+
+    .nav_tab {
+      padding: 0.5em 0.4em;
+      font-size: 0.75em;
+    }
+
+    .nav_tab.active {
+      box-shadow: 0.1em 0.1em 0 var(--ink-black);
+    }
+
+    .article_list {
+      gap: 0.8rem;
+    }
+
+    .article_item_card {
+      padding: 1rem;
+      box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    }
+
+    .article_item_card:hover {
+      transform: translateY(-0.1em);
+      box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    }
+
+    .item_title {
+      font-size: 1rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .item_meta {
+      font-size: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .item_excerpt {
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+      line-height: 1.5;
+    }
+
+    .stats_row {
+      gap: 1em;
+      padding-top: 0.7em;
+      margin-top: 0.7em;
+    }
+
+    .stat_icon_wrapper {
+      width: 1.5em;
+      height: 1.5em;
+      box-shadow: 0.1em 0.1em 0 var(--ink-black);
+    }
+
+    .stat_icon {
+      width: 0.9em;
+      height: 0.9em;
+    }
+
+    .stat_count {
+      font-size: 0.9em;
+    }
+
+    .empty_state {
+      padding: 1.5rem 0.8rem;
+      font-size: 0.9em;
+    }
+
+    .empty_state h3 {
+      font-size: 1.2em;
+      margin-bottom: 0.4em;
+    }
+
+    .empty_icon {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 0.8rem;
+    }
+
+    .action_button.logout_button {
+      padding: 0.5em 0.7em;
+      font-size: 0.75em;
+      box-shadow: 0.1em 0.1em 0 var(--ink-black);
+    }
+
+    .edit-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 1em;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .form-group label {
+      font-size: 0.9em;
+      margin-bottom: 0.4em;
+      width: 100%;
+      text-align: center;
+    }
+
+    .form-input,
+    .form-textarea {
+      padding: 0.5em 0.7em;
+      font-size: 0.9em;
+      width: 90%;
+      margin: 0 auto;
+    }
+
+    .form-textarea {
+      min-height: 80px;
+    }
+
+    .edit-action-buttons {
+      margin-top: 1.2em;
+      flex-direction: column;
+      gap: 0.6em;
+      width: 100%;
+      align-items: center;
+    }
+
+    .save-button,
+    .cancel-button {
+      width: 90%;
+      padding: 0.6em 1em;
+      font-size: 0.9em;
+      box-shadow: 0.15em 0.15em 0 var(--ink-black);
+      margin: 0 auto;
+    }
+
+    .avatar-management-section {
+      margin-top: 1.5em;
+      padding-top: 1.5em;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .save-button:hover,
+    .cancel-button:hover {
+      box-shadow: 0.2em 0.2em 0 var(--ink-black);
+    }
+
+    .save-button:active,
+    .cancel-button:active {
+      transform: translate(0.15em, 0.15em);
+    }
+
+    .save-error-message,
+    .save-success-message {
+      margin-top: 1em;
+      padding: 0.8em;
+      font-size: 0.85em;
+      box-shadow: 0.15em 0.15em 0 var(--ink-black);
+    }
+
+    .section-title {
+      font-size: 1.1em;
+      margin-bottom: 0.8em;
+      text-align: center;
+      width: 100%;
     }
   }
 </style>

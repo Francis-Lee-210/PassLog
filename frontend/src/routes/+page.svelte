@@ -96,7 +96,7 @@ $IMAGE -->
     font-size: 4rem;;
     margin: 2rem 0;
     line-height: 1.3;
-    color: #D7D7D9;
+    color: #eaeaf3;
     font-family: 'Rock Salt', cursive;
     font-weight: 800;
     font-style: normal;
@@ -185,5 +185,97 @@ $IMAGE -->
     letter-spacing: 0px;
     transform: skew(-10deg) translateY(8px);
     box-shadow: 0 0 0 #ff6b6b63;
+  }
+
+  @media (max-width: 1024px) {
+    .welcome_title {
+      font-size: 3rem;
+      margin: 1.5rem 0;
+    }
+
+    .username {
+      font-size: 2rem;
+    }
+
+    .login_container {
+      gap: 3rem;
+      margin-top: 4rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .welcome_container {
+      margin-top: 100px;
+    }
+
+    .welcome_title {
+      font-size: 2.5rem;
+      margin: 1rem 0;
+    }
+
+    .action_container {
+      margin-top: 3rem;
+    }
+
+    .username {
+      font-size: 1.6rem;
+    }
+
+    .login_container {
+      flex-direction: column;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .loginButton, .signupButton {
+      width: 200px;
+      height: 50px;
+      font-size: 1.1rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .welcome_container {
+      margin-top: 80px;
+      padding: 0 15px;
+    }
+
+    .welcome_title {
+      font-size: 2rem;
+      margin: 0.8rem 0;
+    }
+
+    .action_container {
+      margin-top: 3rem;
+    }
+
+    .username {
+      font-size: 1.3rem;
+      margin-top: 1rem;
+    }
+
+    .login_container {
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .loginButton, .signupButton {
+      width: 160px;
+      height: 45px;
+      font-size: 1rem;
+      box-shadow: 0 6px 0 #4836bb;
+    }
+
+    .loginButton:active {
+      transform: skew(-10deg) translateY(6px);
+    }
+
+    .signupButton {
+      box-shadow: 0 6px 0 #bb4848;
+    }
+
+    .signupButton:active {
+      transform: skew(-10deg) translateY(6px);
+    }
   }
 </style>

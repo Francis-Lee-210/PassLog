@@ -8,7 +8,7 @@ import { authRequired } from "../../middleware/auth.js";
 const router = express.Router();
 
 // === 文件上传配置 ===
-const uploadDir = "uploads";
+const uploadDir = "uploads/covers";
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -86,7 +86,7 @@ router.post("/", authRequired, upload.single("header_image"), async (req, res) =
     try {
         const { title, content } = req.body;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
-        const header_image = req.file ? `/uploads/${req.file.filename}` : null;
+        const header_image = req.file ? `/uploads/covers/${req.file.filename}` : null;
 
         if (!title || !content) {
             return res.status(400).json({ error: "Title and content are required" });
@@ -115,7 +115,7 @@ router.put("/:id", authRequired, upload.single("header_image"), async (req, res)
         const articleId = req.params.id;
         const user_id = req.user.id; // 使用req.user.id匹配JWT载荷中的用户ID字段
         const { title, content } = req.body;
-        const header_image = req.file ? `/uploads/${req.file.filename}` : req.body.header_image;
+        const header_image = req.file ? `/uploads/covers/${req.file.filename}` : req.body.header_image;
 
         if (!title || !content) {
             return res.status(400).json({ error: "Title and content are required" });
