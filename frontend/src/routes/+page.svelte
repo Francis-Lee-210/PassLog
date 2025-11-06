@@ -246,12 +246,12 @@ $IMAGE -->
     }
 
     .action_container {
-      margin-top: 3rem;
+      margin-top: 4.5rem;
     }
 
     .username {
       font-size: 1.3rem;
-      margin-top: 1rem;
+      margin-top: 1.5rem;
     }
 
     .login_container {
@@ -276,6 +276,51 @@ $IMAGE -->
 
     .signupButton:active {
       transform: skew(-10deg) translateY(6px);
+    }
+  }
+
+  @media (max-width: 360px) {
+    .welcome_container {
+      margin-top: 70px;
+      padding: 0 10px;
+    }
+
+    .welcome_title {
+      font-size: 1.8rem;
+      margin: 0.7rem 0;
+    }
+
+    .action_container {
+      margin-top: 5rem;
+    }
+
+    .username {
+      font-size: 1.2rem;
+      margin-top: 1.5rem;
+    }
+
+    .login_container {
+      gap: 1.2rem;
+      margin-top: 1.8rem;
+    }
+
+    .loginButton, .signupButton {
+      width: 140px;
+      height: 42px;
+      font-size: 0.95rem;
+      box-shadow: 0 5px 0 #4836bb;
+    }
+
+    .loginButton:active {
+      transform: skew(-10deg) translateY(5px);
+    }
+
+    .signupButton {
+      box-shadow: 0 5px 0 #bb4848;
+    }
+
+    .signupButton:active {
+      transform: skew(-10deg) translateY(5px);
     }
   }
 </style>

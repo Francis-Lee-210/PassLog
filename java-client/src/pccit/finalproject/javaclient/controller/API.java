@@ -5,6 +5,7 @@ import pccit.finalproject.javaclient.util.JSONUtils;
 
 import java.io.*;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -130,8 +131,14 @@ public class API {
         if (imageUrl == null || imageUrl.isBlank()) {
             throw new IOException("imageUrl is empty");
         }
-        
-        URL url = new URL(BASE_URL.replace("/api", "") + "/" + imageUrl);
+
+        // URL encode the image path to handle spaces and special characters
+        String encodedUrl = java.net.URLEncoder.encode(imageUrl, StandardCharsets.UTF_8)
+                .replace("+", "%20")  // URLEncoder uses + for spaces, but URLs use %20
+                .replace("%2F", "/"); // Don't encode forward slashes
+
+        // Use URI.toURL() to avoid deprecated URL constructor
+        URL url = URI.create(BASE_URL.replace("/api", "") + "/" + encodedUrl).toURL();
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         try (InputStream in = conn.getInputStream();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {

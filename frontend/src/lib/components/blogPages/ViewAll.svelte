@@ -1217,6 +1217,86 @@
     }
 
     /* 响应式设计 */
+    @media (max-width: 1500px) {
+        .articles_grid {
+            gap: 5em;
+        }
+
+        .article_card {
+            width: 385px;
+        }
+    }
+
+    @media (max-width: 1450px) {
+        .articles_grid {
+            gap: 4.5em;
+        }
+
+        .article_card {
+            width: 380px;
+        }
+    }
+
+    @media (max-width: 1350px) {
+        .articles_grid {
+            gap: 3.5em;
+        }
+
+        .article_card {
+            width: 370px;
+        }
+    }
+
+    @media (max-width: 1310px) {
+        .articles_grid {
+            gap: 3em;
+        }
+
+        .article_card {
+            width: 365px;
+        }
+    }
+
+    @media (max-width: 1280px) {
+        .articles_grid {
+            gap: 2.5em;
+        }
+
+        .article_card {
+            width: 360px;
+        }
+    }
+
+    @media (max-width: 1250px) {
+        .articles_grid {
+            gap: 2.2em;
+        }
+
+        .article_card {
+            width: 357px;
+        }
+    }
+
+    @media (max-width: 1240px) {
+        .articles_grid {
+            gap: 2em;
+        }
+
+        .article_card {
+            width: 355px;
+        }
+    }
+
+    @media (max-width: 1220px) {
+        .articles_grid {
+            gap: 1.8em;
+        }
+
+        .article_card {
+            width: 353px;
+        }
+    }
+
     @media (max-width: 1200px) {
         .articles_grid {
             grid-template-columns: repeat(2, 1fr);
@@ -1225,6 +1305,22 @@
 
         .view_all_wrapper {
             padding: 1.5em;
+        }
+
+        .article_card {
+            width: 400px;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .articles_grid {
+            gap: 1.5em;
+        }
+
+        .article_card {
+            width: 100%;
+            max-width: 450px;
+            margin: 0 auto;
         }
     }
 

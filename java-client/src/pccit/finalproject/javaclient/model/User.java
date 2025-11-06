@@ -1,19 +1,14 @@
 package pccit.finalproject.javaclient.model;
 
-import java.time.LocalDateTime;
-
 public class User {
     private Integer user_id;         // INTEGER PRIMARY KEY AUTOINCREMENT
     private String username;         // TEXT NOT NULL UNIQUE
-    private String password_hash;    // TEXT NOT NULL
     private String real_name;        // TEXT NOT NULL
     private String birthday;         // TEXT NOT NULL (YYYY-MM-DD)
     private String bio;              // TEXT
     private String profile_pic_url;  // TEXT
     private Integer is_admin;        // INTEGER NOT NULL DEFAULT 0
-    private String role;
-    private LocalDateTime registerTime;
-    private String avatarPath;
+
 
     // 无参构造（便于序列化/反序列化）
     public User() {}
@@ -51,13 +46,4 @@ public class User {
 
     public Integer getIs_admin() { return is_admin; }
     public void setIs_admin(Integer is_admin) { this.is_admin = is_admin; }
-
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
-
-    public LocalDateTime getRegisterTime() { return registerTime; }
-    public void setRegisterTime(LocalDateTime registerTime) { this.registerTime = registerTime; }
-
-    public String getAvatarPath() { return avatarPath; }
-    public void setAvatarPath(String avatarPath) { this.avatarPath = avatarPath; }
 }
