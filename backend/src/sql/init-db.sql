@@ -114,7 +114,7 @@ COMMIT;
 
 INSERT INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
 VALUES
-  ('Admin', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'Admin', '2002-02-02', 1, 'Blog admin', NULL),
+  ('Admin', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'Admin', '2002-02-02', 1, 'Blog admin', 'uploads/profile/Admin.png'),
   ('Francis', '$2b$10$TrCVMQcjaTTaiF8jyIHituZtVDKJc/DTrSbChXB7TTegxWhvVGWcG', 'Francis Lee', '2002-02-10', 0, 'Hey there, I am Francis', 'uploads/profile/Francis Lee.jpeg'),
   ('RIOne1', '$2b$10$GJidfg9qfwbWzwUUk.ayu.17shFnKeHndI7wAbfHRx7IIBCbq8EZC', 'Ryan Li', '2000-11-27', 0, 'Be RIO and Keey RIO', 'uploads/profile/Aoran Li.jpeg'),
   ('Dahlia', '$2b$10$D.L.rbjgK3wejUS8/v4x4.DkANWBE3AO8YhhhifAuXJTZTlTKLR6i', 'Danyang Li', '2000-06-12', 0, 'Hey there, I am Dahlia', 'uploads/profile/Danyang Li.jpeg'),

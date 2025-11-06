@@ -274,7 +274,8 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
+    right: 0;
+    width: 100%;
     min-height: 100vh;
     background: linear-gradient(135deg, var(--login-button-purple, #644dff) 0%, var(--signup-button-red, #ef4444) 100%);
     overflow-y: auto;
@@ -646,64 +647,381 @@
   }
 
   /* Responsive Design */
+
+  /* Large tablets and small desktops (1024px and below) */
+  @media (max-width: 1024px) {
+    .notification-page {
+      max-width: 800px;
+    }
+
+    .page-header h1 {
+      font-size: 1.8em;
+    }
+
+    .notification-item {
+      padding: 1.25em;
+      gap: 1.25em;
+    }
+  }
+
+  /* Tablets and medium screens (768px and below) */
   @media (max-width: 768px) {
     .notification-page-wrapper {
-      padding: calc(80px + 1em) 0.5em 1em 0.5em;
+      padding: calc(80px + 1em) 0.75em 1em 0.75em;
+    }
+
+    .notification-page {
+      max-width: 100%;
     }
 
     .page-header {
       padding: 1.5em;
       flex-direction: column;
       align-items: stretch;
+      gap: 1em;
+    }
+
+    .page-header h1 {
+      font-size: 1.6em;
+      text-align: center;
     }
 
     .header-actions {
       width: 100%;
       justify-content: stretch;
+      gap: 0.75em;
     }
 
     .refresh-btn,
     .mark-all-read-btn {
       flex: 1;
       justify-content: center;
+      padding: 0.75em 1em;
+      font-size: 0.85em;
     }
 
     .notification-item {
-      flex-direction: column;
-      align-items: stretch;
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 1.25em;
+      gap: 1em;
     }
 
     .notification-icon-wrapper {
-      align-self: flex-start;
+      width: 2.5em;
+      height: 2.5em;
+    }
+
+    .notification-svg-icon {
+      width: 1.25em;
+      height: 1.25em;
+    }
+
+    .notification-content {
+      flex: 1;
+      min-width: calc(100% - 3.5em);
+    }
+
+    .notification-header {
+      font-size: 0.95em;
     }
 
     .notification-actions {
       width: 100%;
-      margin-top: 1em;
-      padding-top: 1em;
+      margin-top: 0.75em;
+      padding-top: 0.75em;
       border-top: var(--border-stroke, 0.1em) solid #e5e7eb;
+      gap: 0.5em;
     }
 
     .mark-read-btn,
     .delete-btn {
       flex: 1;
       justify-content: center;
+      font-size: 0.8em;
+      padding: 0.6em 0.8em;
+    }
+
+    .empty-state {
+      padding: 3em 1.5em;
+    }
+
+    .empty-icon {
+      width: 3em;
+      height: 3em;
+    }
+
+    .empty-title {
+      font-size: 1.3em;
+    }
+
+    .empty-hint {
+      font-size: 0.9em;
     }
   }
 
-  @media (max-width: 480px) {
+  /* Small tablets and large phones (640px and below) */
+  @media (max-width: 640px) {
+    .notification-page-wrapper {
+      padding: calc(70px + 0.75em) 0.6em 0.75em 0.6em;
+    }
+
+    .page-header {
+      padding: 1.25em;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black, #212121);
+    }
+
     .page-header h1 {
-      font-size: 1.5em;
+      font-size: 1.4em;
     }
 
     .refresh-btn,
     .mark-all-read-btn {
       font-size: 0.8em;
-      padding: 0.6em 1em;
+      padding: 0.7em 0.9em;
+      gap: 0.4em;
+    }
+
+    .btn-icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .notification-list {
+      gap: 1em;
+    }
+
+    .notification-item {
+      padding: 1em;
+      box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
+    }
+
+    .notification-item:hover {
+      box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+    }
+
+    .notification-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3em;
+    }
+
+    .user-name,
+    .article-title {
+      font-size: 0.95em;
+    }
+
+    .notification-type {
+      font-size: 0.9em;
+    }
+
+    .notification-preview {
+      font-size: 0.85em;
+    }
+
+    .error-message {
+      padding: 1em;
+      flex-direction: column;
+      text-align: center;
+    }
+  }
+
+  /* Mobile phones (480px and below) */
+  @media (max-width: 480px) {
+    .notification-page-wrapper {
+      padding: calc(60px + 0.5em) 0.5em 0.5em 0.5em;
+    }
+
+    .page-header {
+      padding: 1em;
+      box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+      gap: 0.75em;
+    }
+
+    .page-header h1 {
+      font-size: 1.25em;
+      letter-spacing: 0.03em;
+    }
+
+    .header-actions {
+      flex-direction: column;
+      gap: 0.5em;
+    }
+
+    .refresh-btn,
+    .mark-all-read-btn {
+      width: 100%;
+      font-size: 0.75em;
+      padding: 0.7em 1em;
+    }
+
+    .btn-icon {
+      width: 0.9em;
+      height: 0.9em;
+    }
+
+    .notification-list {
+      gap: 0.75em;
+    }
+
+    .notification-item {
+      padding: 0.9em;
+      gap: 0.75em;
+      box-shadow: 0.2em 0.2em 0 var(--ink-black, #212121);
+    }
+
+    .notification-item:hover {
+      transform: translateY(-0.1em);
+      box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
+    }
+
+    .notification-icon-wrapper {
+      width: 2.2em;
+      height: 2.2em;
+      box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    }
+
+    .notification-svg-icon {
+      width: 1.1em;
+      height: 1.1em;
+    }
+
+    .notification-content {
+      min-width: calc(100% - 3em);
+    }
+
+    .notification-header {
+      font-size: 0.9em;
+      gap: 0.25em;
+    }
+
+    .user-name,
+    .article-title {
+      font-size: 0.9em;
+    }
+
+    .notification-type {
+      font-size: 0.85em;
+    }
+
+    .notification-preview {
+      font-size: 0.8em;
+      margin: 0.4em 0;
+    }
+
+    .notification-meta {
+      font-size: 0.8em;
     }
 
     .notification-actions {
       flex-direction: column;
+      gap: 0.5em;
+      margin-top: 0.5em;
+      padding-top: 0.5em;
+    }
+
+    .mark-read-btn,
+    .delete-btn {
+      width: 100%;
+      font-size: 0.75em;
+      padding: 0.7em 1em;
+      box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    }
+
+    .mark-read-btn:hover,
+    .delete-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+    }
+
+    .empty-state {
+      padding: 2em 1em;
+      box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+    }
+
+    .empty-icon {
+      width: 2.5em;
+      height: 2.5em;
+      margin-bottom: 1em;
+    }
+
+    .empty-title {
+      font-size: 1.2em;
+    }
+
+    .empty-hint {
+      font-size: 0.85em;
+      line-height: 1.4;
+    }
+
+    .error-message {
+      padding: 0.9em;
+      gap: 0.75em;
+      box-shadow: 0.2em 0.2em 0 var(--accent-red, #ef4444);
+    }
+
+    .error-icon {
+      width: 1.2em;
+      height: 1.2em;
+    }
+
+    .error-message p {
+      font-size: 0.9em;
+    }
+
+    .error-message button {
+      font-size: 0.85em;
+      padding: 0.5em 0.9em;
+    }
+  }
+
+  /* Very small phones (360px and below) */
+  @media (max-width: 360px) {
+    .notification-page-wrapper {
+      padding: calc(60px + 0.4em) 0.4em 0.4em 0.4em;
+    }
+
+    .page-header h1 {
+      font-size: 1.1em;
+    }
+
+    .refresh-btn,
+    .mark-all-read-btn {
+      font-size: 0.7em;
+      padding: 0.65em 0.8em;
+    }
+
+    .notification-item {
+      padding: 0.75em;
+    }
+
+    .notification-icon-wrapper {
+      width: 2em;
+      height: 2em;
+    }
+
+    .notification-svg-icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .notification-header {
+      font-size: 0.85em;
+    }
+
+    .user-name,
+    .article-title {
+      font-size: 0.85em;
+    }
+
+    .notification-type {
+      font-size: 0.8em;
+    }
+
+    .mark-read-btn,
+    .delete-btn {
+      font-size: 0.7em;
+      padding: 0.65em 0.8em;
     }
   }
 </style>

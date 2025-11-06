@@ -657,7 +657,8 @@
         position: fixed;
         top: 0;
         left: 0;
-        width: 100vw;
+        right: 0;
+        width: 100%;
         height: 100vh;
         background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
         overflow-y: auto;
@@ -878,6 +879,7 @@
     /* Action Section */
     .action_section {
         animation: slideInFromBottom 0.6s ease-out 0.8s both;
+        overflow: visible;
     }
 
     .action_card {
@@ -889,6 +891,8 @@
         display: flex;
         justify-content: center;
         gap: 1.5em;
+        overflow: visible;
+        position: relative;
     }
 
     .action_button {
@@ -1438,7 +1442,7 @@
 
     @media (max-width: 480px) {
         .wrapper {
-            padding: calc(70px + 1em) 0.5em 1em 0.5em;
+            padding: calc(70px + 1em) 0.8em 1em 0.5em;
         }
 
         .article_detail_container {
@@ -1476,16 +1480,18 @@
 
         .action_card {
             padding: 1em;
-            gap: 0.8em;
+            gap: 0.75em;
             flex-wrap: wrap;
             justify-content: center;
+            overflow: visible;
+            position: relative;
         }
 
         .action_button {
             padding: 0.6em;
             flex: 0 0 auto;
-            min-width: 44px;
-            min-height: 44px;
+            min-width: 42px;
+            min-height: 42px;
         }
 
         .action_button_icon {
@@ -1564,6 +1570,71 @@
         .back_icon {
             width: 1em;
             height: 1em;
+        }
+    }
+
+    /* Very small phones (360px and below) */
+    @media (max-width: 360px) {
+        .wrapper {
+            padding: calc(65px + 0.8em) 0.65em 0.8em 0.4em;
+        }
+
+        .article_detail_container {
+            gap: 1.2em;
+        }
+
+        .article_header {
+            padding: 1em;
+            box-shadow: 0.25em 0.25em 0 var(--ink-black);
+        }
+
+        .article_title {
+            font-size: 1.6em;
+        }
+
+        .article_meta {
+            font-size: 0.8em;
+        }
+
+        .author_avatar {
+            width: 2.2em;
+            height: 2.2em;
+        }
+
+        .content_card {
+            padding: 1.2em;
+            font-size: 0.95em;
+        }
+
+        .action_card {
+            padding: 0.8em;
+            gap: 0.6em;
+        }
+
+        .action_button {
+            padding: 0.55em;
+            min-width: 40px;
+            min-height: 40px;
+        }
+
+        .action_button_icon {
+            width: 1em;
+            height: 1em;
+        }
+
+        .comment_section_header {
+            padding: 1em;
+            font-size: 1.3em;
+        }
+
+        .submit_button {
+            padding: 0.6em 0.9em;
+            font-size: 0.85em;
+        }
+
+        .back_button {
+            padding: 0.6em 1em;
+            font-size: 0.85em;
         }
     }
 </style>

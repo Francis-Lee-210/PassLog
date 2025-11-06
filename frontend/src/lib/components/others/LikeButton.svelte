@@ -329,9 +329,54 @@
     }
   }
 
+  @media (max-width: 640px) {
+    /* Tooltip repositioned to top to prevent overflow on smaller screens */
+    .like_tooltip {
+      min-width: 60px;
+      max-width: 80px;
+      height: 14px;
+      padding: 9px 12px;
+      left: auto;
+      right: auto;
+      top: auto;
+      bottom: calc(100% + 8px);
+      transform: translateX(0);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      /* Position tooltip above button, centered */
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .like_count {
+      font-size: 0.75em;
+    }
+
+    .like_tooltip::after {
+      width: 10px;
+      height: 10px;
+      left: 50%;
+      top: auto;
+      bottom: -4px;
+      right: auto;
+      margin-top: 0;
+      margin-left: -5px;
+    }
+
+    /* Update animation for top position */
+    .action_button.liked ~ .like_tooltip {
+      animation: stretch-animation-top 1s ease-out forwards 0.15s;
+    }
+  }
+
   @media (max-width: 480px) {
+    /* Match ArticleDetailPage button size */
     .action_button {
       padding: 0.6em;
+      min-width: 42px;
+      min-height: 42px;
     }
 
     .action_button_icon {
@@ -340,33 +385,22 @@
     }
 
     .like_tooltip {
-      min-width: 55px;
-      height: 12px;
-      padding: 8px 12px;
-      left: 50%;
-      top: auto;
-      bottom: calc(100% + 8px);
-      transform: translateX(-50%);
+      min-width: 50px;
+      max-width: 70px;
+      height: 11px;
+      padding: 7px 10px;
+      bottom: calc(100% + 6px);
     }
 
     .like_count {
-      font-size: 0.7em;
+      font-size: 0.65em;
     }
 
     .like_tooltip::after {
-      width: 9px;
-      height: 9px;
-      left: 50%;
-      top: auto;
-      bottom: -4px;
-      right: auto;
-      margin-top: 0;
-      margin-left: -4.5px;
-    }
-
-    /* Update animation for top position */
-    .action_button.liked ~ .like_tooltip {
-      animation: stretch-animation-top 1s ease-out forwards 0.15s;
+      width: 8px;
+      height: 8px;
+      bottom: -3px;
+      margin-left: -4px;
     }
   }
 
@@ -385,6 +419,39 @@
     }
     100% {
       transform: translateX(-50%) scale(1, 1);
+    }
+  }
+
+  @media (max-width: 360px) {
+    /* Match ArticleDetailPage button size */
+    .action_button {
+      padding: 0.55em;
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .action_button_icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .like_tooltip {
+      min-width: 45px;
+      max-width: 65px;
+      height: 10px;
+      padding: 6px 8px;
+      bottom: calc(100% + 5px);
+    }
+
+    .like_count {
+      font-size: 0.6em;
+    }
+
+    .like_tooltip::after {
+      width: 7px;
+      height: 7px;
+      bottom: -2.5px;
+      margin-left: -3.5px;
     }
   }
 </style>

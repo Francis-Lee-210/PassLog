@@ -344,21 +344,25 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 1em;
+    gap: 0.75em;
   }
 
   .info_item {
     display: flex;
     gap: 0.75em;
-    padding: 0.75em;
+    padding: 0.6em 0.75em;
     background-color: #f8f9fa;
     border-left: 4px solid var(--accent-blue, #3498db);
     border-radius: 0.3em;
+    align-items: center;
+    min-height: auto;
   }
 
   .info_item.bio_item {
     flex-direction: column;
     gap: 0.5em;
+    align-items: flex-start;
+    padding: 0.75em;
   }
 
   .info_label {
@@ -718,15 +722,46 @@
       height: 90px;
     }
 
-    .info_item {
+    .info_section {
+      width: 100%;
+      display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
-      padding: 0.6em;
+      gap: 0.6em;
+    }
+
+    .info_item {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      padding: 0.5em 0.8em;
+      width: 90%;
+      max-width: 500px;
+      margin: 0 auto;
+      min-height: auto;
+    }
+
+    .info_item.bio_item {
+      flex-direction: column;
+      align-items: flex-start;
     }
 
     .info_label {
       min-width: auto;
+      width: auto;
+      flex-shrink: 0;
+    }
+
+    .info_value {
+      width: auto;
+      flex: 1;
+      text-align: right;
+    }
+
+    .info_item.bio_item .info_value {
+      text-align: left;
+      width: 100%;
     }
 
     .warning_section {
@@ -783,6 +818,70 @@
     }
   }
 
+  @media (max-width: 640px) {
+    .delete_account_container {
+      padding: 0.9em 0.4em;
+    }
+
+    .user_info_card {
+      padding: 1.3em;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black, #212121);
+    }
+
+    .card_title {
+      font-size: 1.4em;
+    }
+
+    .user_avatar {
+      width: 85px;
+      height: 85px;
+      box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
+    }
+
+    .info_section {
+      width: 100%;
+    }
+
+    .info_item {
+      width: 90%;
+      max-width: 450px;
+      padding: 0.45em 0.7em;
+      gap: 0.6em;
+    }
+
+    .info_item.bio_item {
+      padding: 0.5em 0.7em;
+    }
+
+    .warning_section {
+      padding: 1.1em;
+    }
+
+    .delete_button {
+      padding: 0.85em 1.6em;
+      font-size: 0.98em;
+    }
+
+    .dialog_content {
+      max-width: 96%;
+      padding: 1.4em;
+    }
+
+    .countdown_circle {
+      width: 75px;
+      height: 75px;
+    }
+
+    .countdown_number {
+      font-size: 2.2em;
+    }
+
+    .ready_icon {
+      width: 2.2em;
+      height: 2.2em;
+    }
+  }
+
   @media (max-width: 480px) {
     .delete_account_container {
       padding: 0.8em 0.3em;
@@ -809,17 +908,36 @@
       box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
     }
 
+    .info_section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
     .info_item {
-      padding: 0.5em;
-      gap: 0.4em;
+      padding: 0.4em 0.65em;
+      gap: 0.5em;
+      width: 90%;
+      max-width: 400px;
+      margin: 0 auto;
+      min-height: auto;
+    }
+
+    .info_item.bio_item {
+      padding: 0.45em 0.65em;
     }
 
     .info_label {
       font-size: 0.9em;
+      width: auto;
+      flex-shrink: 0;
     }
 
     .info_value {
       font-size: 0.9em;
+      width: auto;
+      flex: 1;
     }
 
     .warning_section {

@@ -506,7 +506,109 @@
       height: 32px;
     }
 
+    .button__text {
+      font-size: 0.75rem;
+    }
 
+    .button__text span {
+      transform:
+        translate(-50%, -50%)
+        rotate(calc(20deg * var(--index)))
+        translateY(-30px);
+    }
+  }
+
+  @media (max-width: 950px) {
+    .navbar__menu {
+      gap: 0.4rem;
+    }
+
+    .nav__link {
+      padding: 0.55rem 0.7rem;
+      font-size: 0.85rem;
+    }
+
+    .nav__icon {
+      width: 19px;
+      height: 19px;
+    }
+
+    .brand__link {
+      font-size: 1.2rem;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .navbar__brand {
+      display: none;
+    }
+
+    .navbar__container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .navbar__menu {
+      gap: 0.4rem;
+    }
+
+    .nav__link {
+      padding: 0.65rem;
+      gap: 0;
+      border-radius: 50%;
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav__link span {
+      display: none;
+    }
+
+    .nav__link:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .nav__link.active {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+    }
+
+    .nav__link.active:hover {
+      transform: scale(1.1);
+    }
+
+    .nav__icon {
+      width: 24px;
+      height: 24px;
+      stroke-width: 2.5;
+    }
+
+    .button {
+      width: 75px;
+      height: 75px;
+    }
+
+    .button__circle {
+      width: 30px;
+      height: 30px;
+    }
+
+    .button__text {
+      font-size: 0.7rem;
+    }
+
+    .button__text span {
+      transform:
+        translate(-50%, -50%)
+        rotate(calc(20deg * var(--index)))
+        translateY(-28px);
+    }
   }
 
   @media (max-width: 768px) {
@@ -523,21 +625,26 @@
     }
 
     .navbar__menu {
-      gap: 0.3rem;
+      gap: 0.35rem;
     }
 
     .nav__link {
-      padding: 0.5rem;
-      gap: 0;
+      padding: 0.6rem;
+      min-width: 42px;
+      min-height: 42px;
     }
 
-    .nav__link span {
-      display: none;
+    .nav__link:hover {
+      transform: scale(1.08);
+    }
+
+    .nav__link.active:hover {
+      transform: scale(1.08);
     }
 
     .nav__icon {
-      width: 22px;
-      height: 22px;
+      width: 23px;
+      height: 23px;
     }
 
     .brand__link {
@@ -555,11 +662,69 @@
     }
 
     .button__text {
-      font-size: 0.6rem;
+      font-size: 0.65rem;
+    }
+
+    .button__text span {
+      transform:
+        translate(-50%, -50%)
+        rotate(calc(20deg * var(--index)))
+        translateY(-26px);
     }
 
     .notification-wrapper {
-      margin-left: 0.3rem;
+      position: relative;
+      margin-left: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .navbar__menu {
+      gap: 0.3rem;
+    }
+
+    .nav__link {
+      padding: 0.55rem;
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .nav__link:hover {
+      transform: scale(1.06);
+    }
+
+    .nav__link.active:hover {
+      transform: scale(1.06);
+    }
+
+    .nav__icon {
+      width: 21px;
+      height: 21px;
+    }
+
+    .button {
+      width: 60px;
+      height: 60px;
+    }
+
+    .button__circle {
+      width: 24px;
+      height: 24px;
+    }
+
+    .button__text {
+      font-size: 0.6rem;
+    }
+
+    .button__text span {
+      transform:
+        translate(-50%, -50%)
+        rotate(calc(20deg * var(--index)))
+        translateY(-22px);
+    }
+
+    .brand__link {
+      font-size: 1rem;
     }
   }
 
@@ -569,16 +734,32 @@
     }
 
     .navbar__menu {
-      gap: 0.2rem;
+      gap: 0.25rem;
     }
 
     .nav__link {
-      padding: 0.4rem;
+      padding: 0.5rem;
+      min-width: 38px;
+      min-height: 38px;
+    }
+
+    .nav__link:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .nav__link.active {
+      transform: scale(1.02);
+    }
+
+    .nav__link.active:hover {
+      transform: scale(1.05);
     }
 
     .nav__icon {
       width: 20px;
       height: 20px;
+      stroke-width: 2.5;
     }
 
     .brand__link {
@@ -596,8 +777,14 @@
     }
 
     .button__text {
-      font-size: 1rem;
+      font-size: 0.5rem;
     }
 
+    .button__text span {
+      transform:
+        translate(-50%, -50%)
+        rotate(calc(20deg * var(--index)))
+        translateY(-18px);
+    }
   }
 </style>
