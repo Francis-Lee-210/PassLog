@@ -32,10 +32,11 @@ function buildCommentTree(comments) {
  * SELECT 1 在这里其实是一个 无意义的“占位写法” —— 它不是真的要取出数字 1，而是告诉数据库：“只要能查到符合条件的行，我就认为这个子查询有结果
  */
 export async function getCommentsByArticleId(articleId, currentUserId) {
-  const db = await getDatabase();  // 获取数据库连接
+  const db = await getDatabase();
+
   const sql = `
     SELECT c.*, u.username, u.profile_pic_url,
-           (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.comment_id) AS like_count, 
+           (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.comment_id) AS like_count,
            EXISTS(
              SELECT 1 FROM comment_likes cl2
              WHERE cl2.comment_id = c.comment_id AND cl2.user_id = ?
@@ -45,8 +46,9 @@ export async function getCommentsByArticleId(articleId, currentUserId) {
     WHERE c.article_id = ?
     ORDER BY c.created_at ASC;
   `;
-  const comments = await db.all(sql, [currentUserId, articleId]); //执行SQL查询，获取所有匹配的评论， [articleId] 是SQL中 ? 占位符的参数值
-  return buildCommentTree(comments);  //将获取到的扁平评论列表转换为树状结构并返回这个树状结构
+
+  const comments = await db.all(sql, [currentUserId, articleId]);
+  return buildCommentTree(comments);
 }
 
 /**
@@ -133,50 +135,81 @@ export async function getCommentWithArticleAuthor(commentId) {
 }
 
 /**
- *  点赞评论（避免重复点赞）
+ *  Toggle comment like (点赞/取消点赞评论)
+ *  Similar to article likes - single endpoint that handles both like/unlike
+ *  Returns the current state after operation
+ *  接收参数 commentId： comment_id --评论ID
+ *  userId： user_id --用户ID
+ *  返回 {liked: boolean, like_count: number}
+ */
+export async function toggleCommentLike(commentId, userId) {
+  const db = await getDatabase();
+  const now = getCurrentTimestamp();
+
+  // Check if user has already liked this comment
+  const existingLike = await db.get(
+    "SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?",
+    [commentId, userId]
+  );
+
+  if (existingLike) {
+    // Unlike: remove the like
+    await db.run(
+      "DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?",
+      [commentId, userId]
+    );
+  } else {
+    // Like: insert new like
+    await db.run(
+      "INSERT INTO comment_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)",
+      [commentId, userId, now]
+    );
+
+    // Create notification (only when liking, not unliking)
+    const commentInfo = await db.get("SELECT user_id FROM comments WHERE comment_id = ?", [commentId]);
+    if (commentInfo && commentInfo.user_id !== userId) {
+      const senderInfo = await db.get("SELECT username FROM users WHERE user_id = ?", [userId]);
+      await notificationsDao.createNotification({
+        recipientId: commentInfo.user_id,
+        senderId: userId,
+        type: 'comment_like',
+        content: `${senderInfo.username} liked your comment`,
+        relatedId: commentId
+      });
+    }
+  }
+
+  // Get current state after operation
+  const likeCount = await db.get(
+    "SELECT COUNT(*) as count FROM comment_likes WHERE comment_id = ?",
+    [commentId]
+  );
+
+  const liked = await db.get(
+    "SELECT 1 as liked FROM comment_likes WHERE comment_id = ? AND user_id = ?",
+    [commentId, userId]
+  );
+
+  return {
+    liked: !!liked,
+    like_count: likeCount?.count || 0
+  };
+}
+
+/**
+ *  点赞评论（避免重复点赞）- DEPRECATED, use toggleCommentLike instead
  *  接收参数 commentId： comment_id --评论ID
  *  userId： user_id --用户ID
  */
 export async function likeComment(commentId, userId) {
-    const db = await getDatabase();
-    const now = getCurrentTimestamp();
-    const sql = `
-    INSERT OR IGNORE INTO comment_likes (comment_id, user_id, created_at)
-    VALUES (?, ?, ?)
-  `;
-    // Sprint 2 新增：检查是否已经点赞过
-    const existingLike = await db.get("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?", [commentId, userId]);
-    
-    if (!existingLike) {
-      await db.run(sql, [commentId, userId, now]);
-      
-      // 创建通知
-      const commentInfo = await db.get("SELECT user_id FROM comments WHERE comment_id = ?", [commentId]);
-      if (commentInfo && commentInfo.user_id !== userId) { // 不给自己发通知
-        const senderInfo = await db.get("SELECT username FROM users WHERE user_id = ?", [userId]);
-        await notificationsDao.createNotification({
-          recipientId: commentInfo.user_id,
-          senderId: userId,
-          type: 'comment_like',
-          content: `${senderInfo.username} liked your comment`,
-          relatedId: commentId
-        });
-      }
-    }
-    
-    return true;
-  }
+  return toggleCommentLike(commentId, userId);
+}
 
 /**
- *  取消点赞
+ *  取消点赞 - DEPRECATED, use toggleCommentLike instead
  *  接收参数 commentId： comment_id --评论ID
  *  userId： user_id --用户ID
  */
 export async function unlikeComment(commentId, userId) {
-  const db = await getDatabase();
-  const sql = `
-    DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?
-  `;
-  await db.run(sql, [commentId, userId]);
-  return true;
+  return toggleCommentLike(commentId, userId);
 }

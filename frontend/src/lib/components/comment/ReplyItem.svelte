@@ -6,6 +6,16 @@
     export let onDelete = null;
     export let onReply = null;
 
+    // Extract depth from reply object, default to 1 if not provided
+    $: depth = reply.depth ?? 1;
+
+    // Reactive local state for like button styling
+    $: liked = !!reply.liked_by_current_user;
+    $: likeCount = reply.likes ?? 0;
+
+    // Reactive class computation to ensure Svelte re-evaluates on every change
+    $: likeButtonClass = `like_reply_button ${liked ? 'liked' : ''}`;
+
     const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
 
     // 处理头像URL
@@ -20,7 +30,7 @@
     $: letterAvatar = reply.username?.substring(0, 2).toUpperCase() || 'AN';
 </script>
 
-<div class="reply_item">
+<div class="reply_item" style="margin-left: {(depth - 1) * 2}rem;">
     <a href={`/profile?userId=${reply.user_id}`} class="reply_avatar_link">
         {#if hasProfilePic}
             <img src={avatarUrl(hasProfilePic)} alt={reply.username} class="reply_avatar_img" />
@@ -40,11 +50,11 @@
         </div>
         <p class="reply_text">{@html reply.content}</p>
         <div class="reply_footer">
-            <button class="like_reply_button" on:click={onLike}>
+            <button class={likeButtonClass} on:click={onLike}>
                 <svg class="like_icon" viewBox="0 0 24 24">
                     <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
                 </svg>
-                <span class="like_count">{reply.likes ?? 0}</span>
+                <span class="like_count">{likeCount}</span>
             </button>
             {#if onReply}
                 <button class="reply_reply_button" on:click={onReply}>
@@ -74,12 +84,12 @@
     .reply_item {
         display: flex;
         gap: 1em;
-        padding: 1em 0;
+        padding: 1em 0 1em 1.5rem;
         border-bottom: 1px solid #e0e0e0;
         background: none;
         box-shadow: none;
         border-radius: 0;
-        border-left: none;
+        border-left: 3px solid var(--accent-blue, #3b82f6);
         border-right: none;
         border-top: none;
     }
@@ -189,12 +199,35 @@
         opacity: 0.7;
     }
 
-    .like_reply_button:hover,
+    /* Hover states for buttons */
+    .like_reply_button:hover {
+        background-color: var(--accent-red, #ef4444);
+        color: var(--paper-white, #fff);
+        opacity: 1;
+    }
+
+    .like_reply_button:hover .like_icon {
+        fill: var(--paper-white, #fff);
+        stroke: var(--paper-white, #fff);
+    }
+
     .reply_reply_button:hover,
     .delete_reply_button:hover {
         background-color: var(--accent-blue, #3b82f6);
         color: var(--paper-white, #fff);
         opacity: 1;
+    }
+
+    /* Liked state for like button */
+    .like_reply_button.liked {
+        background-color: var(--accent-red, #ef4444);
+        color: var(--paper-white, #fff);
+        opacity: 1;
+    }
+
+    .like_reply_button.liked .like_icon {
+        fill: var(--paper-white, #fff);
+        stroke: var(--paper-white, #fff);
     }
 
     .like_icon,

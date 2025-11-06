@@ -92,7 +92,7 @@
 
   // 处理用户确认登录
   function handleLoginConfirm() {
-    window.location.href = "/login";
+    window.location.href = "/";
   }
 
   // 处理用户取消登录

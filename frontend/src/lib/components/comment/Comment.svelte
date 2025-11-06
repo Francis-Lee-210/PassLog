@@ -1,36 +1,54 @@
 <script>
-  import { createEventDispatcher } from "svelte";
+  import { createEventDispatcher, onMount } from "svelte";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
-  import ReplyItem from "./comment/ReplyItem.svelte";
 
   import urls from "$lib/js/api-urls.js";
   import { makeClient } from "$lib/js/http.js";
+  import ReplyItem from "$lib/components/comment/ReplyItem.svelte";
 
   export let c, user, art; // c means comment
+
   const dispatch = createEventDispatcher();
   const http = makeClient();
 
   let working = false;
   let error = "";
 
+  // Local state like LikeButton
+  let liked = false;
+  let likeCount = 0;
+  let likeButtonClass = "action_btn like_btn";
+
+  // Initialize state on mount
+  onMount(() => {
+    liked = !!c.liked_by_current_user;
+    likeCount = c.like_count ?? 0;
+  });
+
+  // Sync local state with prop - runs whenever c changes
+  $: {
+    if (c) {
+      liked = !!c.liked_by_current_user;
+      likeCount = c.like_count ?? 0;
+    }
+  }
+
+  // Reactive class computation to ensure Svelte re-evaluates on every change
+  $: likeButtonClass = `action_btn like_btn ${liked ? 'liked' : ''}`;
+
   async function toggleLike() {
     working = true;
     try {
-      const liked = !!c.liked_by_current_user; // 判断是否当前用户已经点赞
-      const endpoint = liked
-        ? urls.comments.unlike(c.comment_id)
-        : urls.comments.like(c.comment_id); // 如果点赞，点击就是取消点赞，反之点赞
+      const endpoint = urls.comments.like(c.comment_id);
+      const data = await http.post(endpoint, {});
 
-      if (liked) {
-        await http.del(endpoint);
-      } else {
-        await http.post(endpoint, {});
-      }
+      // Update local state
+      liked = data.liked;
+      likeCount = data.like_count;
 
-      // 乐观更新 UI， 在接口返回成功后立即更新 UI，让用户看到即时反馈，而无需等待重新拉取数据
-      c.liked_by_current_user = !liked;  
-      const next = (c.like_count ?? 0) + (liked ? -1 : 1);
-      c.like_count = next < 0 ? 0 : next;
+      // Update the prop for parent component
+      c.liked_by_current_user = data.liked;
+      c.like_count = data.like_count;
     } catch (err) {
       if (err?.status === 401) {
         error = "Please sign in first";
@@ -55,22 +73,24 @@
   // 展示删除按钮（只有评论作者或文章作者才有删除按钮，其他用户不展示）
   $: canDelete = user && (user.id === c.user_id || user.id === art.user_id);
 
-  // 扁平化replies，保持插入顺序
-  function flattenReplies(replies, parentUsername = null, result = []) {
+  // 扁平化replies，保持插入顺序，并添加深度信息
+  function flattenReplies(replies, parentUsername = null, depth = 1, result = []) {
     if (!replies || !replies.length) return result;
 
     for (const reply of replies) {
-      // 添加当前回复到结果数组
+      // 添加当前回复到结果数组，包含深度和父用户名信息
       result.push({
         ...reply,
-        replied_to_username: parentUsername
+        replied_to_username: parentUsername,
+        depth: depth
       });
 
-      // 递归处理子回复
+      // 递归处理子回复，深度+1
       if (reply.children?.length || reply.replies?.length) {
         flattenReplies(
           reply.children || reply.replies,
           reply.username,
+          depth + 1,
           result
         );
       }
@@ -79,40 +99,38 @@
     return result;
   }
 
-  // 获取扁平化的回复列表
-  $: flatReplies = flattenReplies(c.children || c.replies || []);
+  // 获取扁平化的回复列表，传入父评论的用户名
+  $: flatReplies = flattenReplies(c.children || c.replies || [], c.username);
 
   // 点赞回复评论（支持扁平化结构）
   async function toggleReplyLike(commentId) {
     working = true;
     try {
-      // 在扁平化的列表中查找
-      const replyIndex = flatReplies.findIndex(r => r.comment_id === commentId);
-      if (replyIndex === -1) return;
+      // Use POST endpoint for toggle (following article like pattern)
+      const endpoint = urls.comments.like(commentId);
+      const data = await http.post(endpoint, {});
 
-      const reply = flatReplies[replyIndex];
-      const liked = !!reply.liked_by_current_user;
-      const endpoint = liked
-        ? urls.comments.unlike(commentId)
-        : urls.comments.like(commentId);
-
-      if (liked) {
-        await http.del(endpoint);
-      } else {
-        await http.post(endpoint, {});
+      // Update the reply's state in the nested structure
+      function updateReplyInTree(replies) {
+        for (const reply of replies) {
+          if (reply.comment_id === commentId) {
+            reply.liked_by_current_user = data.liked;
+            reply.like_count = data.like_count;
+            return true;
+          }
+          if (reply.children?.length || reply.replies?.length) {
+            if (updateReplyInTree(reply.children || reply.replies)) {
+              return true;
+            }
+          }
+        }
+        return false;
       }
 
-      // 更新回复的点赞状态
-      reply.liked_by_current_user = !liked;
-      const next = (reply.like_count ?? 0) + (liked ? -1 : 1);
-      reply.like_count = next < 0 ? 0 : next;
+      updateReplyInTree(c.children || c.replies || []);
 
-      // 触发响应式更新
-      if (c.children) {
-        c.children = [...c.children];
-      } else if (c.replies) {
-        c.replies = [...c.replies];
-      }
+      // Force deep reactivity by reassigning the parent comment object
+      c = { ...c };
     } catch (err) {
       if (err?.status === 401) {
         error = "Please sign in first";
@@ -142,14 +160,14 @@
 
   <div class="actions">
     <button
-      class="action_btn like_btn {c.liked_by_current_user ? 'liked' : ''}"
+      class={likeButtonClass}
       on:click={toggleLike}
       disabled={working}
     >
       <svg class="btn_icon" viewBox="0 0 24 24">
         <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
       </svg>
-      <span class="btn_count">{c.like_count ?? 0}</span>
+      <span class="btn_count">{likeCount}</span>
     </button>
     <button class="action_btn reply_btn" on:click={() => dispatch("reply", c.comment_id)}>
       <svg class="btn_icon" viewBox="0 0 24 24">
@@ -184,7 +202,9 @@
             content: r.content,
             timestamp: new Date(r.created_at).toLocaleString(),
             likes: r.like_count ?? 0,
-            replied_to_username: r.replied_to_username
+            liked_by_current_user: r.liked_by_current_user,
+            replied_to_username: r.replied_to_username,
+            depth: r.depth
           }}
           onLike={() => toggleReplyLike(r.comment_id)}
           onReply={() => dispatch("reply", r.comment_id)}
@@ -323,16 +343,6 @@
     color: var(--ink-black, #000);
   }
 
-  .like_btn.liked {
-    background-color: var(--accent-red, #ef4444);
-    color: var(--paper-white, #fff);
-  }
-
-  .like_btn.liked .btn_icon {
-    fill: var(--paper-white, #fff);
-    stroke: var(--paper-white, #fff);
-  }
-
   .like_btn:hover {
     background-color: var(--accent-red, #ef4444);
     color: var(--paper-white, #fff);
@@ -341,6 +351,17 @@
   .like_btn:hover .btn_icon {
     fill: var(--paper-white, #fff);
     stroke: var(--paper-white, #fff);
+  }
+
+  /* Liked state - must come after hover for proper specificity */
+  .like_btn.liked {
+    background-color: var(--accent-red, #ef4444) !important;
+    color: var(--paper-white, #fff) !important;
+  }
+
+  .like_btn.liked .btn_icon {
+    fill: var(--paper-white, #fff) !important;
+    stroke: var(--paper-white, #fff) !important;
   }
 
   /* Reply Button */
@@ -372,10 +393,7 @@
   /* Replies Section - 简洁样式容器 */
   .replies {
     margin-top: 1rem;
-    margin-left: 2.5rem;
-    padding-left: 1.5rem;
     padding-top: 0.5rem;
-    border-left: 3px solid var(--accent-blue, #3b82f6);
   }
 
   /* Responsive Design */

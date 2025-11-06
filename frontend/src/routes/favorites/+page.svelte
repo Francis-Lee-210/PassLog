@@ -4,7 +4,7 @@
   import { makeClient } from "$lib/js/http.js";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
-  import ArticleCard from "$lib/components/ArticleCard.svelte";
+  import ArticleCard from "$lib/components/others/ArticleCard.svelte";
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");

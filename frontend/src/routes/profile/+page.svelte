@@ -10,13 +10,11 @@
   import { onMount } from 'svelte';
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
-  import AvatarUpload from '$lib/components/AvatarUpload.svelte';
-  import Navigation from '$lib/components/Navigation.svelte';
-  import NotificationDropdown from '$lib/components/NotificationDropdown.svelte';
+  import AvatarUpload from '$lib/components/others/AvatarUpload.svelte';
+  import NotificationDropdown from '$lib/components/others/NotificationDropdown.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { PUBLIC_API_BASE_URL } from '$env/static/public';
-  import LoginPrompt from '$lib/components/LoginPrompt.svelte';
 
   const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");

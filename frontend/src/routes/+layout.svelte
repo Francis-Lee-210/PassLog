@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import "$lib/css/app.css";
   import SettingSidebar from "$lib/components/settings/SettingSidebar.svelte";
-  import NotificationDropdown from "$lib/components/NotificationDropdown.svelte";
+  import NotificationDropdown from "$lib/components/others/NotificationDropdown.svelte";
 
   import { page } from "$app/stores";
   $: path = $page.url.pathname;
@@ -383,25 +383,6 @@
     height: 20px;
     stroke-width: 2;
     flex-shrink: 0;
-  }
-
-  .nav__link--disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    background: #f5f5f5 !important;
-    color: #999 !important;
-    border: none;
-  }
-
-  .nav__link--disabled:hover {
-    background: #f5f5f5 !important;
-    color: #999 !important;
-    transform: none !important;
-    box-shadow: none !important;
-  }
-
-  .nav__link--disabled::before {
-    display: none;
   }
 
   /* Setting Button CSS */

@@ -3,7 +3,6 @@
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
   import { goto } from '$app/navigation';
-  import Navigation from '$lib/components/Navigation.svelte';
   import AvatarUpload from '$lib/components/AvatarUpload.svelte';
   
   // 导入表单验证工具

@@ -6,8 +6,8 @@
     import { makeClient } from "$lib/js/http.js";
     import urls from "$lib/js/api-urls.js";
     import { PUBLIC_API_BASE_URL } from "$env/static/public";
-    import TagList from "$lib/components/TagList.svelte";
-    import TagsFilter from "$lib/components/TagsFilter.svelte";
+    import TagList from "$lib/components/tags/TagList.svelte";
+    import TagsFilter from "$lib/components/tags/TagsFilter.svelte";
 
     const http = makeClient();
     const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");

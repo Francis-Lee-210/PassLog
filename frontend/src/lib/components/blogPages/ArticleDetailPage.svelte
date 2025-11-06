@@ -2,11 +2,11 @@
     import "$lib/css/app.css";
     import { page } from "$app/stores";
     import { goto } from "$app/navigation";
-    import LikeButton from "$lib/components/LikeButton.svelte";
-    import Comment from "$lib/components/Comment.svelte";
-    import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
-    import ErrorToast from "$lib/components/ErrorToast.svelte";
-    import TagList from "$lib/components/TagList.svelte";
+    import LikeButton from "$lib/components/others/LikeButton.svelte";
+    import Comment from "$lib/components/comment/Comment.svelte";
+    import ConfirmDialog from "$lib/components/others/ConfirmDialog.svelte";
+    import ErrorToast from "$lib/components/others/ErrorToast.svelte";
+    import TagList from "$lib/components/tags/TagList.svelte";
     import { onMount } from "svelte";
     import { makeClient } from "$lib/js/http.js";
     import urls from "$lib/js/api-urls.js";
@@ -126,7 +126,7 @@
     // 切换收藏状态
     async function toggleFavorite() {
         if (!user) {
-            goto("/login");
+            goto("/");
             return;
         }
 
@@ -188,7 +188,7 @@
     // 跳转编辑页
     function goEdit() {
         if (!canEditDelete) return;
-        window.location.href = `/articles/${art.article_id}/edit`;
+        window.location.href = `/articles/edit?id=${art.article_id}`;
     }
 
     // 点击头像跳转到用户profile页面
@@ -333,7 +333,7 @@
     // 登录确认对话框
     let showLoginConfirm = false;
     function handleLoginConfirm() {
-        window.location.href = "/login";
+        window.location.href = "/";
     }
     
     function cancelLoginConfirm() {
@@ -344,10 +344,25 @@
     function formatDate(dt) {
         return new Date(dt).toLocaleString();
     }
-    
+
+    // 监听用户登录状态变化，重新加载评论数据以获取正确的点赞状态
+    let previousUserId = null;
+    $: {
+        const currentUserId = user?.id ?? null;
+        // 只有当用户 ID 真正变化时才重新加载（避免初始化时重复加载）
+        if (previousUserId !== null && previousUserId !== currentUserId) {
+            const id = $page.params.id || $page.url.searchParams.get('id');
+            if (id) {
+                loadData();
+            }
+        }
+        previousUserId = currentUserId;
+    }
+
     // 生命周期
     onMount(async () => {
         user = getCurrentUser();
+        previousUserId = user?.id ?? null;
 
         // 如果用户已登录，获取完整的用户信息（包括头像）
         if (user) {
@@ -553,7 +568,7 @@
                             </div>
                         {:else}
                             <div class="login_prompt">
-                                <p><a href="/login">Login</a> to leave a comment.</p>
+                                <p><a href="/">Login</a> to leave a comment.</p>
                             </div>
                         {/if}
                         
@@ -561,10 +576,10 @@
                         <div class="comments_list">
                             {#if commentTree && commentTree.length}
                                 {#each commentTree as comment (comment.comment_id)}
-                                    <Comment 
-                                        c={comment} 
-                                        {user} 
-                                        art={art || {article_id: article.id, user_id: null}} 
+                                    <Comment
+                                        c={comment}
+                                        {user}
+                                        art={art || {article_id: article.id, user_id: null}}
                                         on:reply={(e) => setReplyTo(e.detail)}
                                         on:delete={(e) => showDeleteConfirmation(e.detail)}
                                     />
@@ -784,21 +799,6 @@
         color: var(--ink-black);
         margin-bottom: 0.5em;
         display: block;
-    }
-
-    .article_tags {
-        display: flex;
-        gap: 0.5em;
-        flex-wrap: wrap;
-    }
-
-    .tag {
-        background-color: var(--primary-yellow);
-        border: var(--border-stroke) solid var(--ink-black);
-        padding: 0.3em 0.6em;
-        border-radius: 1em;
-        font-size: 0.8em;
-        font-weight: 500;
     }
 
     /* Hero Image Section */
@@ -1053,7 +1053,7 @@
         align-items: flex-start;
     }
     
-    .user_avatar, .comment_avatar {
+    .user_avatar {
         width: 2.5em;
         height: 2.5em;
         border-radius: 50%;
@@ -1147,7 +1147,7 @@
         opacity: 0.6;
     }
     
-    .submit_button, .cancel_reply_button {
+    .submit_button {
         background-color: var(--accent-blue);
         border: var(--border-stroke) solid var(--ink-black);
         color: var(--paper-white);
@@ -1160,11 +1160,11 @@
         transition: all 0.1s ease;
     }
     
-    .submit_button:hover, .cancel_reply_button:hover {
+    .submit_button:hover {
         background-color: var(--accent-red);
     }
     
-    .submit_button:active, .cancel_reply_button:active {
+    .submit_button:active {
         transform: translate(0.1em, 0.1em);
         box-shadow: none;
     }
@@ -1173,10 +1173,6 @@
         background-color: #ccc;
         cursor: not-allowed;
         opacity: 0.6;
-    }
-    
-    .cancel_reply_button {
-        background-color: #6c757d;
     }
     
     .login_prompt {
@@ -1216,95 +1212,6 @@
     .no_comments p {
         margin: 0;
         font-size: 1.1em;
-    }
-
-    .comment_item {
-        margin-bottom: 1.5em;
-    }
-    
-    .comment_item:last-child {
-        margin-bottom: 0;
-    }
-    
-    .comment_card {
-        background-color: var(--paper-white);
-        border: var(--border-stroke) solid var(--ink-black);
-        border-radius: 0.5em;
-        padding: 1.5em;
-        box-shadow: 0.2em 0.2em 0 var(--ink-black);
-        transition: transform 0.2s ease;
-    }
-    
-    .comment_card:hover {
-        transform: translateY(-2px);
-    }
-    
-    .comment_content {
-        display: flex;
-        gap: 1em;
-        align-items: flex-start;
-    }
-    
-    .comment_body {
-        flex: 1;
-    }
-    
-    .comment_meta {
-        display: flex;
-        gap: 1em;
-        margin-bottom: 0.5em;
-        align-items: center;
-    }
-    
-    .comment_username {
-        font-weight: 600;
-        color: var(--ink-black);
-    }
-    
-    .comment_timestamp {
-        font-size: 0.8em;
-        color: var(--ink-black);
-        opacity: 0.6;
-    }
-    
-    .comment_text {
-        margin: 0 0 1em 0;
-        line-height: 1.6;
-        color: var(--ink-black);
-    }
-    
-    .comment_footer {
-        display: flex;
-        gap: 1em;
-        align-items: center;
-    }
-    
-    .like_comment_button, .reply_button {
-        background: none;
-        border: none;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 0.3em;
-        padding: 0.3em 0.5em;
-        border-radius: 0.3em;
-        transition: background-color 0.2s ease;
-        font-size: 0.9em;
-        color: var(--ink-black);
-    }
-    
-    .like_comment_button:hover, .reply_button:hover {
-        background-color: var(--primary-yellow);
-    }
-    
-    .like_icon {
-        width: 1em;
-        height: 1em;
-        stroke: var(--ink-black);
-        stroke-width: 2;
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
     }
 
     .hidden {

@@ -3,11 +3,11 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
-  import TinyEditor from "$lib/components/TinyEditor.svelte";
+  import TinyEditor from "$lib/components/others/TinyEditor.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.create 等）
-  import TagsFilter from "$lib/components/TagsFilter.svelte";
+  import TagsFilter from "$lib/components/tags/TagsFilter.svelte";
   import urls from "$lib/js/api-urls.js";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
 

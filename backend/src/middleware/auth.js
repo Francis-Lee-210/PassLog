@@ -32,3 +32,27 @@ export function adminRequired(req, res, next) {
     next(err);
   }
 }
+
+// Optional auth: parse token if present, but don't require it
+export function authOptional(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+
+    if (token) {
+      try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = payload;
+      } catch (err) {
+        // Token is invalid, but we don't throw error - just proceed without user
+        req.user = undefined;
+      }
+    } else {
+      req.user = undefined;
+    }
+
+    next();
+  } catch (err) {
+    next(err);
+  }
+}

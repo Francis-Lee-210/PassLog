@@ -42,9 +42,11 @@
       await http.put(urls.notifications.markRead(notificationId));
       // 更新本地状态
       const notification = notifications.find(n => n.notification_id === notificationId);
-      if (notification) {
+      if (notification && !notification.is_read) {
         notification.is_read = true;
         unreadCount = Math.max(0, unreadCount - 1);
+        // 触发响应式更新
+        notifications = [...notifications];
       }
     } catch (err) {
       console.error('Failed to mark as read:', err);
