@@ -4,9 +4,8 @@
   import { page } from "$app/stores";
   import { goto } from "$app/navigation";
   // 引入富文本编辑器组件，用于编辑正文内容（HTML）
-  import TinyEditor from "$lib/components/TinyEditor.svelte";
-  import LoginPrompt from "$lib/components/LoginPrompt.svelte";
-  import TagsFilter from "$lib/components/TagsFilter.svelte";
+  import TinyEditor from "$lib/components/others/TinyEditor.svelte";
+  import TagsFilter from "$lib/components/tags/TagsFilter.svelte";
   // 引入封装的 HTTP 客户端，带授权头与 JSON/上传封装
   import { makeClient } from "$lib/js/http.js";
   // 引入统一的 API 路径配置（articles.update 等）
@@ -27,7 +26,7 @@
     return BASE + url;
   }
 
-  const id = $page.params.id; // 获取文章ID
+  const id = $page.url.searchParams.get('id'); // 获取文章ID（从查询参数）
 
   // 页面状态：标题、正文、头图文件、保存中状态、错误信息、加载状态
   let loading = true;
@@ -39,7 +38,7 @@
   let removeHeaderImage = false; // 新增：移除头图标记
   let saving = false; // 保存按钮禁用与"Saving..."显示依据
   let error = ""; // 错误提示文案
-  let showLoginPrompt = false; // 控制登录提示组件显示
+  let loginError = null; // 登录相关错误信息
 
   // 标签状态
   let allTags = [];
@@ -171,7 +170,7 @@
     } catch (e) {
       // 异常情况：显示错误提示
       if (e.status === 401) {
-        showLoginPrompt = true;
+        loginError = "Session expired, please login again";
         return;
       }
       console.error("Update failed:", e);
@@ -206,7 +205,7 @@
       e.target.value = "";
     } catch (e2) {
       if (e2.status === 401) {
-        showLoginPrompt = true;
+        loginError = "Session expired, please login again";
         return;
       }
       alert(e2.message || "Image upload failed");
@@ -227,6 +226,14 @@
   <div class="loading_container">
     <div class="loading_spinner"></div>
     <p>Loading article...</p>
+  </div>
+{:else if loginError}
+  <!-- 登录保护提示 -->
+  <div class="error-container">
+    <div class="error-card">
+      <p class="error-message">Please Login To Edit Your Article</p>
+    </div>
+    <button class="login-button" on:click={() => goto('/')}>Go to Login</button>
   </div>
 {:else}
   <div class="page_container">
@@ -366,14 +373,11 @@
       </div>
     </div>
   </div>
-
-  <!-- 登录提示组件：当登录过期时显示 -->
-  {#if showLoginPrompt}
-    <LoginPrompt message="Session expired, please login again" loginUrl="/login?expired=1" />
-  {/if}
 {/if}
 
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap');
+
   /* 加载状态样式 */
   .loading_container {
     display: flex;
@@ -709,6 +713,74 @@
   .required_asterisk {
     color: #dc2626;
     font-weight: 700;
+  }
+
+  /* Error State / Login Protection */
+  .error-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--login-button-purple) 0%, var(--signup-button-red) 100%);
+    padding: 3rem;
+    gap: 2rem;
+    z-index: 9999;
+  }
+
+  .error-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .error-message {
+    font-size: 2.5em;
+    text-align: center;
+    margin: 0;
+    padding: 0.5em 1em;
+    background-color: var(--paper-white);
+    color: var(--accent-red);
+    border: var(--border-stroke, 0.2em) solid var(--ink-black);
+    border-radius: 0.5em;
+    box-shadow: 0.3em 0.3em 0 var(--ink-black);
+    font-family: 'Rock Salt', cursive;
+    font-weight: 700;
+    animation: shake 0.5s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+  }
+
+  .login-button {
+    cursor: pointer;
+    margin-top: 20px;
+    padding: 0.8rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    background: var(--accent-blue);
+    border: 2px solid var(--ink-black);
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 0 var(--ink-black);
+    transition: all 0.2s ease;
+  }
+
+  .login-button:hover {
+    background: var(--accent-red);
+    transform: translateY(-2px);
+  }
+
+  .login-button:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--ink-black);
   }
 
   /* 响应式设计 */

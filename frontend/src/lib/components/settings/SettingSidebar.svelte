@@ -36,17 +36,17 @@
 
     <div class="sidebar_content">
         <div class="sidebar_section">
-            <h3>View All</h3>
+            <h3>More For Account</h3>
             <ul class="sidebar_menu">
-                <li><a href="/ArticleAbstracts" on:click={closeSidebar}>View Blogs</a></li>
+                <li><a href="/AccountSetting" on:click={closeSidebar}>Account Setting</a></li>
             </ul>
         </div>
 
         <div class="sidebar_section">
-            <h3>More</h3>
+            <h3>More For This Website</h3>
             <ul class="sidebar_menu">
                 <li><a href="/" on:click={closeSidebar}>Back to Home</a></li>
-                <li><a href="/ProfilePage" on:click={closeSidebar}>About Us</a></li>
+                <li><a href="/AboutUs" on:click={closeSidebar}>About Us</a></li>
         </div>
     </div>
 </div>

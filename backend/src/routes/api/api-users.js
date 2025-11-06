@@ -1,5 +1,5 @@
 import express from "express";
-import { findUserByUsername, findUserById, updateUserProfile } from "../../data/users-dao.js";
+import { findUserByUsername, findUserById, updateUserProfile, deleteUser } from "../../data/users-dao.js";
 
 import multer from "multer";
 import path from "path";
@@ -155,19 +155,46 @@ router.put("/me", authRequired, async (req, res) => {
   try {
     const userId = req.user.id;
     const { real_name = '', birthday = null, bio = '' } = req.body || {};
-    
+
     const updatedUser = await updateUserProfile(userId, { real_name, birthday, bio });
-    
+
     if (!updatedUser) {
       return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
     }
-    
+
     // 排除敏感字段
     const { password, ...userInfo } = updatedUser;
     return res.json(userInfo);
   } catch (e) {
     console.error("Update user profile failed:", e);
     return res.status(500).json({ code: "SERVER_ERROR", message: "Server error" });
+  }
+});
+
+// 删除当前用户账号 DELETE /api/users/me
+router.delete("/me", authRequired, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // 确认用户存在
+    const user = await findUserById(userId);
+    if (!user) {
+      return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
+    }
+
+    // 执行联级删除
+    await deleteUser(userId);
+
+    return res.json({
+      success: true,
+      message: "Account and all associated data deleted successfully"
+    });
+  } catch (e) {
+    console.error("Delete user account failed:", e);
+    return res.status(500).json({
+      code: "SERVER_ERROR",
+      message: "Failed to delete account. Please try again later."
+    });
   }
 });
 

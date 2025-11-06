@@ -1,12 +1,12 @@
 import express from "express";
 import * as commentsDao from "../../data/comments-dao.js";
-import { authRequired } from "../../middleware/auth.js";
+import { authRequired, authOptional } from "../../middleware/auth.js";
 import { getDatabase } from "../../data/database.js";
 
 const router = express.Router();
 
 // 获取某篇文章的全部评论
-router.get("/:id/comments", async (req, res) => {
+router.get("/:id/comments", authOptional, async (req, res) => {
   try {
     const { id } = req.params;
     if (!id) {
@@ -108,26 +108,38 @@ router.delete("/comments/:id", authRequired, async (req, res) => {
 
 /**
  * POST /api/articles/comments/:commentId/like
- * 点赞评论（需登录）
+ * Toggle comment like (点赞/取消点赞评论)
+ * Returns current state after operation: {liked: boolean, like_count: number}
  */
 router.post("/comments/:commentId/like", authRequired, async (req, res) => {
-  const commentId = Number(req.params.commentId);
-  const userId = req.user.id;
+  try {
+    const commentId = Number(req.params.commentId);
+    const userId = req.user.id;
 
-  await commentsDao.likeComment(commentId, userId);
-  res.json({ message: "Liked successfully" });
+    const result = await commentsDao.toggleCommentLike(commentId, userId);
+    res.json(result);
+  } catch (err) {
+    console.error("Error toggling comment like:", err);
+    res.status(500).json({ error: "Failed to toggle like" });
+  }
 });
 
 /**
  * DELETE api/articles/comments/:commentId/like
- * 取消点赞（需登录）
+ * Toggle comment like (same as POST, for backward compatibility)
+ * Returns current state after operation: {liked: boolean, like_count: number}
  */
 router.delete("/comments/:commentId/like", authRequired, async (req, res) => {
-  const commentId = Number(req.params.commentId);
-  const userId = req.user.id;
+  try {
+    const commentId = Number(req.params.commentId);
+    const userId = req.user.id;
 
-  await commentsDao.unlikeComment(commentId, userId);
-  res.json({ message: "Unliked successfully" });
+    const result = await commentsDao.toggleCommentLike(commentId, userId);
+    res.json(result);
+  } catch (err) {
+    console.error("Error toggling comment like:", err);
+    res.status(500).json({ error: "Failed to toggle like" });
+  }
 });
 
 

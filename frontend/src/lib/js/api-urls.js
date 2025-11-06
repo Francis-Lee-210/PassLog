@@ -12,6 +12,7 @@ const urls = {
     uploadProfilePic: `${API}/users/me/profile-pic`,
     currentUser: `${API}/users/me`,
     updateProfile: `${API}/users/me`,
+    deleteAccount: `${API}/users/me`,
     getUserById: (id) => `${API}/users/${id}`,
     getUserInteractions: (id) => `${API}/users/${id}/interactions`
   },
