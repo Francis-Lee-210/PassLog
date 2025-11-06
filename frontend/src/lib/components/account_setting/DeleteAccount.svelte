@@ -195,6 +195,7 @@
       transition:fade={{ duration: 200 }}
     >
       <!-- svelte-ignore a11y-no-static-element-interactions -->
+      <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
       <div
         class="dialog_content"
         role="dialog"
@@ -672,7 +673,26 @@
     cursor: not-allowed;
   }
 
-  /* Responsive Design */
+  @media (max-width: 1024px) {
+    .delete_account_container {
+      max-width: 700px;
+      padding: 1.5em 1em;
+    }
+
+    .user_info_card {
+      padding: 1.8em;
+    }
+
+    .card_title {
+      font-size: 1.8em;
+    }
+
+    .user_avatar {
+      width: 100px;
+      height: 100px;
+    }
+  }
+
   @media (max-width: 768px) {
     .delete_account_container {
       padding: 1em 0.5em;
@@ -682,16 +702,27 @@
       padding: 1.5em;
     }
 
+    .card_title {
+      font-size: 1.5em;
+    }
+
     .user_content {
       flex-direction: column;
       align-items: center;
       text-align: center;
+      gap: 1.5em;
+    }
+
+    .user_avatar {
+      width: 90px;
+      height: 90px;
     }
 
     .info_item {
       flex-direction: column;
       align-items: center;
       text-align: center;
+      padding: 0.6em;
     }
 
     .info_label {
@@ -702,11 +733,30 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
+      padding: 1.2em;
+    }
+
+    .warning_icon {
+      width: 2.2em;
+      height: 2.2em;
+    }
+
+    .warning_text h3 {
+      font-size: 1.1em;
+    }
+
+    .delete_button {
+      padding: 0.9em 1.8em;
+      font-size: 1em;
     }
 
     .dialog_content {
       padding: 1.5em;
       max-width: 95%;
+    }
+
+    .dialog_title {
+      font-size: 1.3em;
     }
 
     .dialog_buttons {
@@ -725,6 +775,126 @@
 
     .countdown_number {
       font-size: 2.5em;
+    }
+
+    .ready_icon {
+      width: 2.5em;
+      height: 2.5em;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .delete_account_container {
+      padding: 0.8em 0.3em;
+    }
+
+    .user_info_card {
+      padding: 1.2em;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black, #212121);
+    }
+
+    .card_title {
+      font-size: 1.3em;
+      margin-bottom: 0.8em;
+    }
+
+    .user_content {
+      gap: 1.2em;
+      margin-bottom: 1.5em;
+    }
+
+    .user_avatar {
+      width: 80px;
+      height: 80px;
+      box-shadow: 0.25em 0.25em 0 var(--ink-black, #212121);
+    }
+
+    .info_item {
+      padding: 0.5em;
+      gap: 0.4em;
+    }
+
+    .info_label {
+      font-size: 0.9em;
+    }
+
+    .info_value {
+      font-size: 0.9em;
+    }
+
+    .warning_section {
+      padding: 1em;
+      margin-bottom: 1.5em;
+    }
+
+    .warning_icon {
+      width: 2em;
+      height: 2em;
+    }
+
+    .warning_text h3 {
+      font-size: 1em;
+    }
+
+    .warning_text p {
+      font-size: 0.9em;
+    }
+
+    .delete_button {
+      padding: 0.8em 1.5em;
+      font-size: 0.95em;
+    }
+
+    .dialog_content {
+      padding: 1.2em;
+      max-width: 98%;
+    }
+
+    .dialog_title {
+      font-size: 1.1em;
+    }
+
+    .close_button svg {
+      width: 1.3em;
+      height: 1.3em;
+    }
+
+    .countdown_display {
+      padding: 1em;
+      margin-bottom: 1.5em;
+    }
+
+    .countdown_circle {
+      width: 70px;
+      height: 70px;
+    }
+
+    .countdown_number {
+      font-size: 2em;
+    }
+
+    .ready_icon {
+      width: 2em;
+      height: 2em;
+    }
+
+    .countdown_text {
+      font-size: 1em;
+    }
+
+    .dialog_message {
+      font-size: 0.9em;
+    }
+
+    .deletion_list {
+      padding-left: 1.2em;
+      font-size: 0.9em;
+    }
+
+    .cancel_button,
+    .confirm_delete_button {
+      padding: 0.6em 1.2em;
+      font-size: 0.9em;
     }
   }
 </style>

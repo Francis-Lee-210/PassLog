@@ -269,4 +269,122 @@
       transform: translateY(-50%) scale(1, 1);
     }
   }
+
+  /* Responsive Design */
+  @media (max-width: 1024px) {
+    .action_button {
+      padding: 0.75em;
+    }
+
+    .action_button_icon {
+      width: 1.25em;
+      height: 1.25em;
+    }
+
+    .like_tooltip {
+      min-width: 75px;
+      height: 18px;
+      padding: 13px 22px;
+      left: -140px;
+    }
+
+    .like_count {
+      font-size: 0.85em;
+    }
+
+    .like_tooltip::after {
+      width: 13px;
+      height: 13px;
+      margin-top: -6.5px;
+      right: -4.5px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .action_button {
+      padding: 0.7em;
+    }
+
+    .action_button_icon {
+      width: 1.2em;
+      height: 1.2em;
+    }
+
+    .like_tooltip {
+      min-width: 70px;
+      height: 16px;
+      padding: 11px 18px;
+      left: -120px;
+    }
+
+    .like_count {
+      font-size: 0.8em;
+    }
+
+    .like_tooltip::after {
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      right: -4px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .action_button {
+      padding: 0.6em;
+    }
+
+    .action_button_icon {
+      width: 1.1em;
+      height: 1.1em;
+    }
+
+    .like_tooltip {
+      min-width: 55px;
+      height: 12px;
+      padding: 8px 12px;
+      left: 50%;
+      top: auto;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+    }
+
+    .like_count {
+      font-size: 0.7em;
+    }
+
+    .like_tooltip::after {
+      width: 9px;
+      height: 9px;
+      left: 50%;
+      top: auto;
+      bottom: -4px;
+      right: auto;
+      margin-top: 0;
+      margin-left: -4.5px;
+    }
+
+    /* Update animation for top position */
+    .action_button.liked ~ .like_tooltip {
+      animation: stretch-animation-top 1s ease-out forwards 0.15s;
+    }
+  }
+
+  @keyframes stretch-animation-top {
+    0% {
+      transform: translateX(-50%) scale(1, 1);
+    }
+    10% {
+      transform: translateX(-50%) scale(1.1, 0.9);
+    }
+    30% {
+      transform: translateX(-50%) scale(0.9, 1.1);
+    }
+    50% {
+      transform: translateX(-50%) scale(1.05, 0.95);
+    }
+    100% {
+      transform: translateX(-50%) scale(1, 1);
+    }
+  }
 </style>

@@ -86,6 +86,8 @@
     isMarkingAllRead = true;
     try {
       await notificationStore.markAllAsRead();
+      // 刷新通知列表以显示更新后的状态
+      await fetchNotifications();
     } catch (err) {
       console.warn('Failed to mark all as read:', err);
     } finally {
@@ -535,12 +537,205 @@
   }
 
   /* Responsive Design */
-  @media (max-width: 480px) {
+  @media (max-width: 1024px) {
     .notification-dropdown {
-      width: 90vw;
-      max-width: 350px;
+      width: 320px;
+    }
+
+    .dropdown-header {
+      padding: 0.9em 1em;
+    }
+
+    .dropdown-header h3 {
+      font-size: 1em;
+    }
+
+    .mark-all-read-button {
+      font-size: 0.7em;
+      padding: 0.35em 0.7em;
+    }
+
+    .notification-icon {
+      width: 1.1em;
+      height: 1.1em;
+    }
+
+    .notification-list {
+      max-height: 350px;
+    }
+
+    .notification-item {
+      padding: 0.9em 1em;
+    }
+
+    .notification-text {
+      font-size: 0.85em;
+    }
+
+    .notification-preview {
+      font-size: 0.8em;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .notification-button {
+      padding: 0.65em 0.85em;
+    }
+
+    .notification-icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .unread-badge {
+      font-size: 0.65em;
+      padding: 0.15em 0.4em;
+    }
+
+    .unread-dot {
+      width: 0.7em;
+      height: 0.7em;
+    }
+
+    .notification-dropdown {
+      width: 280px;
+      box-shadow: 0.4em 0.4em 0 var(--ink-black, #212121);
+    }
+
+    .dropdown-header {
+      padding: 0.8em 0.9em;
+    }
+
+    .dropdown-header h3 {
+      font-size: 0.95em;
+    }
+
+    .mark-all-read-button {
+      font-size: 0.65em;
+      padding: 0.3em 0.6em;
+    }
+
+    .notification-list {
+      max-height: 300px;
+    }
+
+    .notification-item {
+      padding: 0.8em 0.9em;
+    }
+
+    .notification-text {
+      font-size: 0.8em;
+    }
+
+    .notification-preview {
+      font-size: 0.75em;
+    }
+
+    .notification-time {
+      font-size: 0.7em;
+    }
+
+    .dropdown-footer {
+      padding: 0.7em 0.9em;
+    }
+
+    .view-all-button {
+      font-size: 0.8em;
+      padding: 0.5em 1em;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .notification-button {
+      padding: 0.5em 0.7em;
+    }
+
+    .notification-icon {
+      width: 0.9em;
+      height: 0.9em;
+    }
+
+    .unread-badge {
+      font-size: 0.6em;
+      padding: 0.1em 0.35em;
+      top: -0.25em;
+      right: -0.25em;
+    }
+
+    .unread-dot {
+      width: 0.65em;
+      height: 0.65em;
+      top: -0.15em;
+      right: -0.15em;
+    }
+
+    .notification-dropdown {
+      width: 95vw;
+      max-width: 320px;
       right: 50%;
+      left: auto;
       transform: translateX(50%);
+      box-shadow: 0.3em 0.3em 0 var(--ink-black, #212121);
+    }
+
+    .dropdown-header {
+      padding: 0.7em 0.8em;
+      flex-wrap: wrap;
+      gap: 0.5em;
+    }
+
+    .dropdown-header h3 {
+      font-size: 0.85em;
+    }
+
+    .mark-all-read-button {
+      font-size: 0.6em;
+      padding: 0.3em 0.5em;
+    }
+
+    .notification-list {
+      max-height: 250px;
+    }
+
+    .notification-item {
+      padding: 0.7em 0.8em;
+    }
+
+    .notification-text {
+      font-size: 0.75em;
+      gap: 0.2em;
+    }
+
+    .notification-preview {
+      font-size: 0.7em;
+      padding: 0.2em 0;
+    }
+
+    .notification-time {
+      font-size: 0.65em;
+    }
+
+    .loading-item, .empty-item {
+      padding: 1.5em 0.8em;
+      font-size: 0.85em;
+    }
+
+    .dropdown-footer {
+      padding: 0.6em 0.8em;
+    }
+
+    .view-all-button {
+      font-size: 0.75em;
+      padding: 0.5em 0.9em;
+      box-shadow: 0.1em 0.1em 0 var(--ink-black, #212121);
+    }
+
+    .view-all-button:hover {
+      box-shadow: 0.15em 0.15em 0 var(--ink-black, #212121);
+    }
+
+    .view-all-button:active {
+      transform: translate(0.1em, 0.1em);
     }
   }
 </style>

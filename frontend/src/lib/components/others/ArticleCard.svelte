@@ -1,12 +1,29 @@
 <script>
   import { goto } from '$app/navigation';
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import { makeClient } from "$lib/js/http.js";
+  import urls from "$lib/js/api-urls.js";
+  import TagList from "$lib/components/tags/TagList.svelte";
 
   export let article;
   export let showUnfavoriteButton = false;
   export let onUnfavorite = null;
+  export let likeState = null; // { liked: boolean, likes: number }
+  export let onLikeChange = null;
 
+  const http = makeClient();
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
+
+  // 获取当前用户
+  function getCurrentUser() {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return null;
+      return JSON.parse(atob(token.split(".")[1]));
+    } catch {
+      return null;
+    }
+  }
 
   // 格式化日期函数 - 使用新西兰时区
   function formatDate(dateString) {
@@ -94,24 +111,29 @@
     }
   }
 
-  // 暂时注释掉点赞、评论、收藏数量相关函数
-  // // 提取点赞数量，支持多种可能的字段名，确保返回数字
-  // function getLikesCount() {
-  //   const value = article.likes_count ?? article.likes ?? 0;
-  //   return Number(value) || 0;
-  // }
+  // 切换点赞
+  async function toggleLike(event) {
+    event.stopPropagation();
 
-  // // 提取评论数量，支持多种可能的字段名，确保返回数字
-  // function getCommentsCount() {
-  //   const value = article.comments_count ?? article.comments ?? 0;
-  //   return Number(value) || 0;
-  // }
+    const user = getCurrentUser();
+    if (!user) {
+      goto("/");
+      return;
+    }
 
-  // // 提取收藏数量，支持多种可能的字段名，确保返回数字
-  // function getFavoritesCount() {
-  //   const value = article.favorites_count ?? article.favorites ?? 0;
-  //   return Number(value) || 0;
-  // }
+    try {
+      const data = await http.post(urls.likes.like(getArticleId()), {});
+
+      if (onLikeChange) {
+        onLikeChange(getArticleId(), {
+          liked: data.liked,
+          likes: Math.max(0, data.likes || 0)
+        });
+      }
+    } catch (err) {
+      console.error("Toggle like failed:", err);
+    }
+  }
 </script>
 
 <div class="article_card" role="article" aria-labelledby="card_title_{getArticleId()}">
@@ -157,23 +179,20 @@
   </div>
 
   <div class="card_actions">
-    <button class="action_button like_button" aria-label="Like Post">
+    <button
+      class="action_button like_button {likeState?.liked ? 'liked' : ''}"
+      aria-label="Like Post"
+      on:click={toggleLike}
+    >
       <svg class="action_button_icon" viewBox="0 0 24 24">
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
       </svg>
+      <span class="like_count">{likeState?.likes || 0}</span>
     </button>
 
-    <button class="action_button comment_button" aria-label="Comment on Post">
-      <svg class="action_button_icon" viewBox="0 0 24 24">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-      </svg>
-    </button>
-
-    <button class="action_button favorite_button" aria-label="Favorite Post">
-      <svg class="action_button_icon" viewBox="0 0 24 24">
-        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path>
-      </svg>
-    </button>
+    <div class="tags_container">
+      <TagList articleId={getArticleId()} compact={true} clickable={false} />
+    </div>
   </div>
 
   {#if showUnfavoriteButton}
@@ -351,10 +370,19 @@
 
   .card_actions {
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
+    align-items: center;
     margin-top: auto;
     padding-top: 0.4em;
     flex-shrink: 0;
+    gap: 0.5em;
+  }
+
+  .tags_container {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    overflow: hidden;
   }
 
   .action_button {
@@ -368,6 +396,9 @@
       transform 0.1s ease,
       box-shadow 0.1s ease,
       background-color 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
   }
 
   .action_button:hover {
@@ -394,8 +425,34 @@
     stroke: var(--paper-white);
   }
 
+  /* 点赞按钮样式 */
+  .like_button {
+    position: relative;
+  }
+
+  .like_button.liked {
+    background-color: var(--accent-red);
+  }
+
+  .like_button.liked .action_button_icon {
+    fill: var(--paper-white);
+    stroke: var(--paper-white);
+  }
+
   .like_button:hover .action_button_icon {
     fill: var(--paper-white);
+  }
+
+  .like_count {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ink-black);
+    transition: color 0.2s ease;
+  }
+
+  .like_button:hover .like_count,
+  .like_button.liked .like_count {
+    color: var(--paper-white);
   }
 
   .unfavorite_section {
@@ -424,5 +481,142 @@
   .unfavorite_button:active {
     transform: translate(0.2em, 0.2em);
     box-shadow: none;
+  }
+
+  @media (max-width: 1024px) {
+    .article_card {
+      width: 350px;
+      min-height: 450px;
+      padding: 1em;
+    }
+
+    .card_title {
+      font-size: 1em;
+    }
+
+    .card_username {
+      font-size: 0.85em;
+    }
+
+    .card_caption {
+      font-size: 0.9em;
+      padding: 0.9em 1.2em 1.2em 1.2em;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .article_card {
+      width: 100%;
+      max-width: 500px;
+      min-height: 400px;
+      padding: 0.9em;
+    }
+
+    .card_avatar {
+      width: 2.2em;
+      height: 2.2em;
+      margin-right: 0.6em;
+    }
+
+    .card_title {
+      font-size: 0.95em;
+    }
+
+    .card_username {
+      font-size: 0.8em;
+    }
+
+    .card_image_container {
+      margin: 0.2em 0.2em 0.8em 0.2em;
+    }
+
+    .card_caption {
+      font-size: 0.85em;
+      padding: 0.8em 1em 1em 1em;
+      -webkit-line-clamp: 3;
+    }
+
+    .card_meta {
+      font-size: 0.8em;
+      margin-bottom: 0.8em;
+    }
+
+    .action_button {
+      padding: 0.35em;
+    }
+
+    .action_button_icon {
+      width: 1em;
+      height: 1em;
+    }
+
+    .like_count {
+      font-size: 0.8em;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .article_card {
+      width: 100%;
+      min-height: 350px;
+      padding: 0.8em;
+      box-shadow: 0.6em 0.6em 0 var(--ink-black);
+    }
+
+    .article_card:hover {
+      transform: translateY(-0.4em) rotate(-1deg);
+      box-shadow: 0.6em 0.6em 0 0.1em var(--accent-red);
+    }
+
+    .card_avatar {
+      width: 2em;
+      height: 2em;
+      margin-right: 0.5em;
+    }
+
+    .card_title {
+      font-size: 0.9em;
+    }
+
+    .card_username {
+      font-size: 0.75em;
+    }
+
+    .card_image_container {
+      margin: 0.1em 0.1em 0.6em 0.1em;
+    }
+
+    .card_caption {
+      font-size: 0.8em;
+      padding: 0.7em 0.9em 0.9em 0.9em;
+      -webkit-line-clamp: 2;
+    }
+
+    .card_meta {
+      font-size: 0.75em;
+      margin-bottom: 0.6em;
+      flex-direction: column;
+      gap: 0.3em;
+      align-items: flex-start;
+    }
+
+    .action_button {
+      padding: 0.3em;
+      gap: 0.25em;
+    }
+
+    .action_button_icon {
+      width: 0.9em;
+      height: 0.9em;
+    }
+
+    .like_count {
+      font-size: 0.75em;
+    }
+
+    .unfavorite_button {
+      padding: 0.5em 1em;
+      font-size: 0.9em;
+    }
   }
 </style>

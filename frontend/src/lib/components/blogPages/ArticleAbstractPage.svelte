@@ -1000,4 +1000,241 @@
     .retry-button:active {
         transform: translateY(0);
     }
+
+    @media (max-width: 1024px) {
+        .card_3d {
+            width: 350px;
+            height: 180px;
+        }
+
+        .article_card {
+            max-width: 300px;
+            height: 550px;
+        }
+
+        .button_container {
+            gap: 3rem;
+            margin-top: 250px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .wrapper {
+            padding-top: 70px;
+        }
+
+        .card_3d {
+            width: 280px;
+            height: 150px;
+            transform: perspective(600px) translateZ(-700px);
+        }
+
+        .article_card {
+            width: 18em;
+            max-width: 280px;
+            height: 500px;
+            padding: 0.8em;
+        }
+
+        .article_card:nth-child(1),
+        .article_card:nth-child(2),
+        .article_card:nth-child(3),
+        .article_card:nth-child(4),
+        .article_card:nth-child(5),
+        .article_card:nth-child(6),
+        .article_card:nth-child(7),
+        .article_card:nth-child(8),
+        .article_card:nth-child(9),
+        .article_card:nth-child(10) {
+            transform-origin: center center;
+        }
+
+        .article_card:nth-child(1) {
+            transform: translate(-50%, -50%) rotateY(0deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(2) {
+            transform: translate(-50%, -50%) rotateY(36deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(3) {
+            transform: translate(-50%, -50%) rotateY(72deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(4) {
+            transform: translate(-50%, -50%) rotateY(108deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(5) {
+            transform: translate(-50%, -50%) rotateY(144deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(6) {
+            transform: translate(-50%, -50%) rotateY(180deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(7) {
+            transform: translate(-50%, -50%) rotateY(216deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(8) {
+            transform: translate(-50%, -50%) rotateY(252deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(9) {
+            transform: translate(-50%, -50%) rotateY(288deg) translateZ(600px);
+        }
+
+        .article_card:nth-child(10) {
+            transform: translate(-50%, -50%) rotateY(324deg) translateZ(600px);
+        }
+
+        .card_header {
+            height: 3em;
+            margin-bottom: 0.5em;
+        }
+
+        .card_avatar {
+            width: 2.2em;
+            height: 2.2em;
+        }
+
+        .card_title {
+            font-size: 1rem;
+        }
+
+        .card_username {
+            font-size: 0.75em;
+        }
+
+        .card_caption {
+            font-size: 0.85rem;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+        }
+
+        .button_container {
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 200px;
+        }
+
+        .view_all_button,
+        .refresh_button {
+            width: 200px;
+            height: 50px;
+            font-size: 1.1rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .article_container {
+            margin-top: 10px;
+        }
+
+        .card_3d {
+            width: 220px;
+            height: 120px;
+            transform: perspective(500px) translateZ(-500px);
+        }
+
+        .article_card {
+            width: 16em;
+            max-width: 240px;
+            height: 450px;
+            padding: 0.7em;
+        }
+
+        .article_card:nth-child(1) {
+            transform: translate(-50%, -50%) rotateY(0deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(2) {
+            transform: translate(-50%, -50%) rotateY(36deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(3) {
+            transform: translate(-50%, -50%) rotateY(72deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(4) {
+            transform: translate(-50%, -50%) rotateY(108deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(5) {
+            transform: translate(-50%, -50%) rotateY(144deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(6) {
+            transform: translate(-50%, -50%) rotateY(180deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(7) {
+            transform: translate(-50%, -50%) rotateY(216deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(8) {
+            transform: translate(-50%, -50%) rotateY(252deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(9) {
+            transform: translate(-50%, -50%) rotateY(288deg) translateZ(450px);
+        }
+
+        .article_card:nth-child(10) {
+            transform: translate(-50%, -50%) rotateY(324deg) translateZ(450px);
+        }
+
+        .card_header {
+            height: 2.5em;
+            margin-bottom: 0.4em;
+        }
+
+        .card_avatar {
+            width: 2em;
+            height: 2em;
+        }
+
+        .card_title {
+            font-size: 0.9rem;
+            padding: 0.2em 0.4em;
+        }
+
+        .card_username {
+            font-size: 0.7em;
+        }
+
+        .card_caption {
+            font-size: 0.8rem;
+            padding: 0.7em;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+        }
+
+        .button_container {
+            gap: 1.2rem;
+            margin-top: 150px;
+            margin-bottom: 15px;
+        }
+
+        .view_all_button,
+        .refresh_button {
+            width: 160px;
+            height: 45px;
+            font-size: 1rem;
+            box-shadow: 0 6px 0 #4836bb;
+        }
+
+        .refresh_button {
+            box-shadow: 0 6px 0 #bb4848;
+        }
+
+        .view_all_button:active {
+            transform: skew(-10deg) translateY(6px);
+        }
+
+        .refresh_button:active {
+            transform: skew(-10deg) translateY(6px);
+        }
+    }
 </style>

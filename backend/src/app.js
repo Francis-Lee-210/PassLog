@@ -49,7 +49,7 @@ import multer from "multer";
 import fs from "fs";
 import { authRequired } from "./middleware/auth.js";
 
-const uploadDir = path.join(__dirname, "..", "uploads");
+const uploadDir = path.join(__dirname, "..", "uploads/covers");
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -70,7 +70,7 @@ app.post("/api/upload/image", authRequired, upload.single("image"), async (req, 
       throw new ApiError(400, "VALIDATION_ERROR", "No image file provided");
     }
 
-    const imageUrl = `/uploads/${req.file.filename}`;
+    const imageUrl = `/uploads/covers/${req.file.filename}`;
     res.json({ code: "SUCCESS", url: imageUrl });
   } catch (err) {
     next(err);

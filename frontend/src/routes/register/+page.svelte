@@ -3,7 +3,7 @@
   import { makeClient } from '$lib/js/http.js';
   import urls from '$lib/js/api-urls.js';
   import { goto } from '$app/navigation';
-  import AvatarUpload from '$lib/components/AvatarUpload.svelte';
+  import AvatarUpload from '$lib/components/others/AvatarUpload.svelte';
   
   // 导入表单验证工具
   import {
@@ -693,5 +693,121 @@
   
   .login-link a:hover {
     text-decoration: underline;
+  }
+
+  @media (max-width: 1024px) {
+    .register-card {
+      min-width: 90%;
+      max-width: 90%;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .register-container {
+      padding: 15px;
+      margin-top: 10px;
+    }
+
+    .register-card {
+      min-width: 100%;
+      max-width: 100%;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-input, .form-textarea {
+      font-size: 14px;
+      padding: 8px;
+    }
+
+    .submit-button {
+      width: 100%;
+      height: 42px;
+      font-size: 16px;
+    }
+
+    .avatar-upload-container {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .login-link {
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .register-container {
+      padding: 10px;
+      margin-top: 5px;
+    }
+
+    .register-card {
+      padding: 15px;
+      box-shadow: 3px 3px #323232;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .form-input, .form-textarea {
+      font-size: 13px;
+      padding: 7px;
+    }
+
+    .status-message {
+      font-size: 12px;
+    }
+
+    .strength-text {
+      font-size: 12px;
+    }
+
+    .strength-feedback {
+      font-size: 11px;
+    }
+
+    .help-text {
+      font-size: 11px;
+    }
+
+    .alert {
+      padding: 10px;
+      font-size: 13px;
+    }
+
+    .submit-button {
+      height: 40px;
+      font-size: 15px;
+      box-shadow: 3px 3px #323232;
+    }
+
+    .submit-button:active {
+      transform: translate(2px, 2px);
+    }
+
+    .login-link {
+      font-size: 13px;
+      margin-top: 15px;
+    }
   }
 </style>
