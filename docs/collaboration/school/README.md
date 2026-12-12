@@ -1,0 +1,63 @@
+# UOA-PGCIT-S2-2025/pgcit-final-project-we-shall-pass
+
+Source repository: https://github.com/UOA-PGCIT-S2-2025/pgcit-final-project-we-shall-pass
+
+This archive records GitHub metadata and text available at export time. Links may require access to the original repository.
+
+## Issues
+
+- [#1 Understand the requirements and discuss the project OKR](issues/1.md)
+- [#2 12344](issues/2.md)
+- [#3 test](issues/3.md)
+- [#4 1234](issues/4.md)
+- [#5 Project design](issues/5.md)
+- [#6 Risk plan (finalization & submission) - 风险计划（定稿并提交）](issues/6.md)
+- [#7 ER diagram (main) - ER 图（主图）](issues/7.md)
+- [#8 Test](issues/8.md)
+- [#9 T1: Posts list — 文章列表](issues/9.md)
+- [#10 T2: Post detail — 文章详情（Stretch）](issues/10.md)
+- [#11 T3U: Upload cover image — 上传封面图](issues/11.md)
+- [#12 T4: Comments list — 评论列表](issues/12.md)
+- [#13 T5: Add comment — 发表评论](issues/13.md)
+- [#14 T6: Admin list users — 管理员查看用户列表](issues/14.md)
+- [#15 T7: Admin delete user (cascade) — 管理员删除用户（级联）](issues/15.md)
+- [#16 T8: DB schema (SQLite) — 数据库结构（SQLite）](issues/16.md)
+- [#17 T9: API doc update — API 文档更新](issues/17.md)
+- [#18 T10: UI style & App Shell & Lint — UI 风格与壳 + Lint](issues/18.md)
+- [#19 Users table schema & indexes - 用户表结构与索引（db-init.sql）](issues/19.md)
+- [#20 Auth API: login and register with JWT - 认证接口（登录 注册 与 JWT）](issues/20.md)
+- [#21 Username availability endpoint - 用户名可用性接口](issues/21.md)
+- [#22 Auth forms with instant validation - 登录 注册表单与即时校验](issues/22.md)
+- [#23 Avatar upload API - 头像上传接口](issues/23.md)
+- [#24 Avatar upload component - 头像上传组件](issues/24.md)
+- [#25 Site theme and responsive baseline - 站点主题与响应式基线](issues/25.md)
+- [#26 Articles list API: search and pagination - 文章列表读取接口（搜索 分页）](issues/26.md)
+- [#27 Article detail API - 文章详情接口](issues/27.md)
+- [#28 Articles table schema and indexes - 文章表结构与索引](issues/28.md)
+- [#29 Articles CRUD with images - 文章增删改查与图片上传](issues/29.md)
+- [#30 Rich text editor integration (TinyMCE) - 富文本编辑器集成](issues/30.md)
+- [#31 Article create and edit page - 文章创建与编辑页面](issues/31.md)
+- [#32 Error handler and request logging middleware - 错误处理与请求日志中间件](issues/32.md)
+- [#33 Public author profile API - 作者公开信息接口](issues/33.md)
+- [#34 Comments and likes tables - 评论与点赞表结构](issues/34.md)
+- [#35 Comments API with unlimited nesting - 评论接口（任意层级）](issues/35.md)
+- [#36 Likes API (like and unlike) - 点赞接口（点赞 取消点赞）](issues/36.md)
+- [#37 Recursive comments component - 递归评论组件](issues/37.md)
+- [#38 Like button and state display - 点赞按钮与状态展示](issues/38.md)
+- [#39 Swing admin: login and user table - Swing 管理端（登录 与 用户列表）](issues/39.md)
+- [#40 Swing admin: delete user - Swing 管理端（删除用户）](issues/40.md)
+- [#41 JWT integration test (auth x articles) - 鉴权联调（认证 与 文章）](issues/41.md)
+- [#42 Cascade delete test (articles x comments) - 级联删除联调（文章 与 评论）](issues/42.md)
+- [#43 CSS variables baseline commit - CSS 变量基线提交](issues/43.md)
+
+## Pull requests
+
+- [#44 Merge/main draft favorite jessie](pull-requests/44.md)
+- [#45 Merge/commentlike sprint2 dahlia](pull-requests/45.md)
+- [#46 feat: New user personal homepage and favorite function](pull-requests/46.md)
+- [#47 修复用户详情页面点赞和评论统计显示问题](pull-requests/47.md)
+- [#48 Feat/frontend-backend-final-merge-Ryan](pull-requests/48.md)
+- [#49 feat(ui): Fix likes count display and notification updates](pull-requests/49.md)
+- [#50 feat: update TinyMCE editor and improve component structure](pull-requests/50.md)
+- [#51 feat(ui): Comprehensive responsive design improvements and content updates](pull-requests/51.md)
+- [#52 refactor: reorganize project documentation and update components](pull-requests/52.md)
