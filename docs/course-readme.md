@@ -7,10 +7,10 @@ TEAM WE SHALL PASS
 ![alt text](<../WE SHALL PASS.png>)
 
 ### Team Members
-- Xinping Ji _(xji262@aucklanduni.ac.nz)_
-- Francis Lee _(tli174@aucklanduni.ac.nz)_
-- Aoran Li _(ali409@aucklanduni.ac.nz)_
-- Danyang Li _(dli904@aucklanduni.ac.nz)_
+- Xinping Ji
+- Francis Lee
+- Aoran Li
+- Danyang Li
 
 ## Special Setup Instructions
 
@@ -20,7 +20,7 @@ TEAM WE SHALL PASS
      - `PORT`: Backend server port, default 3000
      - `DB_FILENAME`: SQLite database file name
      - `DB_INIT_SCRIPT`: Path to the SQL script for initializing the database
-     - `DB_FRONTEND_ORIGIN`: Frontend origin URL
+     - `FRONTEND_ORIGIN`: Frontend origin URL
      - `JWT_SECRET`: JWT signing key
 
 2. **Frontend Configuration**

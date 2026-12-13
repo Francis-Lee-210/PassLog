@@ -30,13 +30,11 @@ The browser and desktop client communicate with the Express API. The backend use
 
 This is an archived course project. You need Node.js and npm for the web application, and a JDK if you want to run the desktop client.
 
-1. Configure `backend/.env`. The backend uses `PORT`, `DB_FILENAME`, `DB_INIT_SCRIPT`, `FRONTEND_ORIGIN` and `JWT_SECRET`. For a local installation, point `DB_INIT_SCRIPT` to `src/sql/init-db.sql` and set a fresh JWT secret.
-2. In `backend/`, run `npm install` and `npm start`. The default port is 3000. A new database is created when the configured database file does not exist.
-3. Configure `frontend/.env` with `PUBLIC_API_BASE_URL=http://localhost:3000/api`, `PUBLIC_IMAGES_URL=http://localhost:3000/uploads` and `VITE_API_BASE_URL=http://localhost:3000/api`.
+1. Copy `backend/.env.example` to `backend/.env`. Generate a fresh signing key with `openssl rand -hex 32` and set it as `JWT_SECRET`.
+2. In `backend/`, run `npm install` and `npm start`. The example uses port 3000 and initializes a SQLite database on first run.
+3. Copy `frontend/.env.example` to `frontend/.env`. Set `PUBLIC_TINYMCE_API_KEY` to your own Tiny Cloud key for the rich-text editor. The browser receives this public configuration value.
 4. In `frontend/`, run `npm install` and `npm run dev`. Open the address printed by Vite.
 5. To use the Java Swing client, open `java-client/` in a Java IDE and run `Main.java` from `java-client/src/`. The client expects the API on localhost port 3000.
-
-The preserved implementation includes an original TinyMCE client key in its source and course configuration. Use your own configuration before deploying and avoid treating the historical key as a private credential.
 
 The [original course README](docs/course-readme.md) contains the team's detailed API and interface notes.
 

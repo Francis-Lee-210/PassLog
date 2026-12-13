@@ -1,18 +1,17 @@
 <!-- src/lib/components/TinyEditor.svelte -->
 <script>
   import Editor from "@tinymce/tinymce-svelte";
-  import { PUBLIC_API_BASE_URL } from "$env/static/public";
+  import { PUBLIC_API_BASE_URL, PUBLIC_TINYMCE_API_KEY } from "$env/static/public";
 
   export let value = "";
   export let height = 400;
 
-  const TINYMCE_API_KEY = "p562o07zo7stglighu39wxi7s1kuka8gkrbvuyoa8yochbri";
   const BASE = (PUBLIC_API_BASE_URL || "http://localhost:3000/api").replace("/api", "");
 </script>
 
 <!-- TinyMCE Editor with Lists Plugin -->
 <Editor
-  apiKey={TINYMCE_API_KEY}
+  apiKey={PUBLIC_TINYMCE_API_KEY}
   bind:value={value}
   conf={{
     height,

@@ -115,10 +115,10 @@ COMMIT;
 INSERT INTO users (username, password_hash, real_name, birthday, is_admin, bio, profile_pic_url)
 VALUES
   ('Admin', '$2b$10$ZNC0Jsrp.uo0q/PCeo9xlOeo198OprbL4A4nzO0Eq1eJcylKc0a26', 'Admin', '2002-02-02', 1, 'Blog admin', 'uploads/profile/Admin.png'),
-  ('Francis', '$2b$10$TrCVMQcjaTTaiF8jyIHituZtVDKJc/DTrSbChXB7TTegxWhvVGWcG', 'Francis Lee', '2002-02-10', 0, 'Hey there, I am Francis', 'uploads/profile/Francis Lee.jpeg'),
-  ('RIOne1', '$2b$10$GJidfg9qfwbWzwUUk.ayu.17shFnKeHndI7wAbfHRx7IIBCbq8EZC', 'Ryan Li', '2000-11-27', 0, 'Be RIO and Keey RIO', 'uploads/profile/Aoran Li.jpeg'),
-  ('Dahlia', '$2b$10$D.L.rbjgK3wejUS8/v4x4.DkANWBE3AO8YhhhifAuXJTZTlTKLR6i', 'Danyang Li', '2000-06-12', 0, 'Hey there, I am Dahlia', 'uploads/profile/Danyang Li.jpeg'),
-  ('Jessie', '$2b$10$uTNJLmRFohveFYVCgl1JZuQDVM2t89bRJIbks9HW.EvJavKaTUP4W', 'Xinping Ji', '2001-05-24', 0, 'Hey there, I am Jessie', 'uploads/profile/Xinping Ji.jpeg'),
+  ('Francis', '$2b$10$TrCVMQcjaTTaiF8jyIHituZtVDKJc/DTrSbChXB7TTegxWhvVGWcG', 'Francis Lee', '2000-01-01', 0, 'Hey there, I am Francis', 'uploads/profile/Francis Lee.jpeg'),
+  ('RIOne1', '$2b$10$GJidfg9qfwbWzwUUk.ayu.17shFnKeHndI7wAbfHRx7IIBCbq8EZC', 'Ryan Li', '2000-01-01', 0, 'Be RIO and Keey RIO', 'uploads/profile/Aoran Li.jpeg'),
+  ('Dahlia', '$2b$10$D.L.rbjgK3wejUS8/v4x4.DkANWBE3AO8YhhhifAuXJTZTlTKLR6i', 'Danyang Li', '2000-01-01', 0, 'Hey there, I am Dahlia', 'uploads/profile/Danyang Li.jpeg'),
+  ('Jessie', '$2b$10$uTNJLmRFohveFYVCgl1JZuQDVM2t89bRJIbks9HW.EvJavKaTUP4W', 'Xinping Ji', '2000-01-01', 0, 'Hey there, I am Jessie', 'uploads/profile/Xinping Ji.jpeg'),
   ('Andrew', '$2b$10$NfhJZ68Dl7SWYPE0wbIvE.2CZ4xP8pHRqZH6N9tyr1AwIMA97eO6O', 'Andrew Meads', '1999-12-31', 0, 'I am a software engineer with a keen interest in the latest industry trends.', 'uploads/profile/Andrew Meads.jpeg'),
   ('Yu-Cheng', '$2b$10$UgmIP5bO4klLJlO3xqN6YOwbIFI0PX6EShq.z/UdZD/rC4V16SibW', 'Yu-Cheng Tu', '1999-12-31', 0, 'I am a Professional Teaching Fellow in the School of Computer Science and the Director for the Auckland ICT Graduate School.', 'uploads/profile/Yu-Cheng Tu.jpeg'),
   ('Michael', '$2b$10$NsLPANrZs0wTpu7F0ZkJ8.j6en1zy3NduZiTpZR7Rr5in7x48dzJa', 'Michael Wang', '1999-12-31', 0, 'Professional Teaching Fellow Faculty of Science, Computer Science, New Zealand', 'uploads/profile/Michael Wang.jpeg'),
